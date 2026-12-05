@@ -104,7 +104,6 @@ type Formatted<B extends string> = string & { readonly [brand]: B }
 export type MachineId = Formatted<'MachineId'>
 export type AppVersion = Formatted<'AppVersion'>
 
-export type UsageLicensing = 'eap' | 'trial' | 'licensed' | 'expired'
 export type UsageCrashProcess = 'main' | 'renderer' | 'gpu' | 'utility'
 
 export const UPTIME_BUCKETS = ['<5m', '5-30m', '30m-2h', '2-8h', '8h+'] as const
@@ -113,7 +112,6 @@ export type UptimeBucket = (typeof UPTIME_BUCKETS)[number]
 export type UsageEvent =
   | { name: 'first_launch' }
   | { name: 'crash'; process: UsageCrashProcess }
-  | { name: 'licensing_state_change'; from: UsageLicensing; to: UsageLicensing }
   | { name: 'quit'; via: 'user' | 'shutdown'; uptime: UptimeBucket; busy: boolean }
   | { name: 'unclean_exit' }
 
@@ -125,7 +123,6 @@ export interface UsageContext {
   os: 'darwin' | 'win32' | 'linux'
   osMajor: number
   arch: 'arm64' | 'x64' | 'other'
-  licensing: UsageLicensing
 }
 
 export interface UsageErrorLine {

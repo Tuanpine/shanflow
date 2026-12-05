@@ -86,7 +86,7 @@ export const terminalEvents: EventHandlers<
       reloadCompacted(get, sid)
     }
     if (e.checkpointUuid) stampAnchor(set, sid, e.turnId, e.checkpointUuid)
-    set((s) => patchPhase(s, sid, { suggestOnIdle: true }))
+    set((s) => patchPhase(s, sid, { suggestOnIdle: true, turnDone: true }))
   },
 
   'turn.work': (set, _get, e) => {

@@ -222,8 +222,7 @@ export class AnalyticsService implements UsageCounter {
       channel: this.config.channel === 'stable' ? 'stable' : 'eap',
       platform,
       osVersion,
-      arch,
-      licensing: 'eap'
+      arch
     })
   }
 

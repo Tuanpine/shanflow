@@ -51,6 +51,7 @@ export const runEvents: EventHandlers<
             }
           }
     })
+    set((s) => patchPhase(s, sid, { turnDone: undefined }))
   },
 
   'turn.handoff': (set, _get, e) => {

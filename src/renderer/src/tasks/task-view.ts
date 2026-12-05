@@ -2,7 +2,7 @@
 import type { AgentEngine, SessionTask, SubAgentMeta } from '@shared/protocol'
 import type { ThreadItem } from '../store/thread-types'
 import { buildInfo, topLevelAgents, type SubAgentInfo } from './roster-agents'
-import { taskDisplayLabel, taskKind, type TaskKind } from './task-kind'
+import { taskDisplayLabel, taskKind, taskKindLabel, type TaskKind } from './task-kind'
 import { findTask } from './task-fold'
 import { isTaskLive, isTaskRunning } from './task-status'
 import { collectTaskCards, delegatedPrompt, returnedResult, taskOutput, transcriptItems } from './task-transcript'
@@ -45,6 +45,7 @@ export interface TaskView extends TaskLive {
   info: SubAgentInfo | undefined
   taskOnly: boolean
   subject: string
+  heading: string
   title: string
   command: string | undefined
   prompt: string | undefined
@@ -90,6 +91,7 @@ export function deriveTaskView(
   const type = info?.type ?? liveTask?.subagentType ?? (liveTask ? taskDisplayLabel(liveTask, card?.tool) : undefined)
   const title = info?.task ?? liveTask?.description ?? 'Background task'
   const subject = subjectOf(kind, type, title, liveTask)
+  const shell = kind === 'command' || kind === 'monitor'
   const run = data.runs[currentId]
   return {
     ...live,
@@ -97,8 +99,9 @@ export function deriveTaskView(
     info,
     taskOnly: !card && !!liveTask,
     subject,
+    heading: shell ? taskKindLabel(kind) : subject,
     title,
-    command: kind === 'command' && liveTask?.command !== subject ? liveTask?.command : undefined,
+    command: shell ? liveTask?.command : undefined,
     prompt: delegatedPrompt(run) ?? card?.prompt ?? liveTask?.prompt,
     result: resultOf(data, live, run),
     transcript: transcriptItems(run),

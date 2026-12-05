@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useCallback, useEffect, useMemo } from 'react'
 import { useStore, type ThreadItem } from '../../store'
-import { sessionStatus } from '../../store/session-status'
+import { turnUnderWay } from '../../store/session-status'
 import { useHeldItems } from '../../store/live-hold'
 import { ThreadEngineContext, useSessionEngine } from './thread-engine'
 import { Composer } from '../Composer'
@@ -46,7 +46,7 @@ export function Thread({ sessionId }: { sessionId: string }) {
   )
   const engine = useSessionEngine(sessionId)
   const scope = useMemo(() => ({ sessionId, engine }), [sessionId, engine])
-  const running = useStore((s) => sessionStatus(s, sessionId) === 'running')
+  const running = useStore((s) => turnUnderWay(s, sessionId))
   const compacting = useStore((s) => !!s.runPhase[sessionId]?.compacting)
   const manualCompact = useStore((s) => !!s.runPhase[sessionId]?.awaitingCompact)
   const foldedRepeats = useMemo(() => foldedRepeatIds(items), [items])

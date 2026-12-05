@@ -71,10 +71,11 @@ function OutputFile({ path, onOpen }: { path: string; onOpen: TaskDetailActs['on
 }
 
 function TaskTop({ view, runState, now, model, effort }: { view: TaskView; runState: RunState; now: number; model: string | undefined; effort: string | undefined }) {
-  const { liveTask, command, title, subject, meta } = view
+  const { liveTask, command, title, heading, meta } = view
   return (
     <div className="bt-top">
-      {command !== undefined ? <div className="bt-title mono">{command}</div> : title !== subject && <div className="bt-title">{title}</div>}
+      {title !== heading && title !== command && <div className="bt-title">{title}</div>}
+      {command !== undefined && <div className="bt-title mono">{command}</div>}
       <BgTaskMeta
         runState={runState}
         elapsedMs={liveTask ? taskElapsedMs(liveTask, now) : meta?.durationMs}
@@ -125,7 +126,7 @@ export function TaskDetailView(props: TaskDetailProps) {
 
   return (
     <div className="bt-detail">
-      <BgTaskHead name={view.subject} parentName={view.parentName} onBack={acts.onBack} controls={props.controls} />
+      <BgTaskHead name={view.heading} parentName={view.parentName} onBack={acts.onBack} controls={props.controls} />
       <TaskTop view={view} runState={runState} now={now} model={model ? modelFactLabel(model, props.supportedModels) : undefined} effort={props.effort} />
 
       <div className="bt-body" ref={scrollRef}>

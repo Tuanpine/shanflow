@@ -44,6 +44,11 @@ export function settleIdlePatch(s: State, sid: string): Partial<State> {
   return {
     ...settleSteers(s, sid),
     runMeta: without(s.runMeta, sid),
-    ...patchPhase(s, sid, { recompacted: undefined, suggestOnIdle: undefined, clearingContext: undefined })
+    ...patchPhase(s, sid, {
+      recompacted: undefined,
+      suggestOnIdle: undefined,
+      clearingContext: undefined,
+      turnDone: undefined
+    })
   }
 }

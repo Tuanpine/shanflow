@@ -7,7 +7,6 @@ import {
   type UsageBatch,
   type UsageContext,
   type UsageErrorLine,
-  type UsageLicensing,
   type UsageSampleMetric
 } from '@shared/protocol'
 import type { UsageTally } from '../ports'
@@ -20,7 +19,6 @@ export interface UsageFacts {
   platform: string
   osVersion: string
   arch: string
-  licensing: UsageLicensing
 }
 
 const MACHINE = /^[0-9a-f]{64}$/
@@ -44,8 +42,7 @@ export function usageContext(facts: UsageFacts): UsageContext {
     channel: facts.channel,
     os: osOf(facts.platform),
     osMajor: majorOf(facts.platform, facts.osVersion),
-    arch: archOf(facts.arch),
-    licensing: facts.licensing
+    arch: archOf(facts.arch)
   }
 }
 

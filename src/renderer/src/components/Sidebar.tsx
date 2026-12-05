@@ -5,6 +5,7 @@ import { Plus, Search, BarChart } from './icons'
 import { AccountFoot } from './sidebar/AccountFoot'
 import { EngineUsageBox } from './sidebar/EngineUsageBox'
 import { ProjectRow } from './sidebar/ProjectRow'
+import { focusedProject } from '../store/slices/project-focus'
 import { ScheduledNavRow } from './sidebar/ScheduledNavRow'
 import { ListLabel, useSideFind } from './sidebar/SideFind'
 import { startResize } from './sidebar/resize'
@@ -29,13 +30,14 @@ export function Sidebar() {
   const sessionSort = useStore((s) => s.sessionSort)
   const engAlways = useStore((s) => s.sessionEngineIcons === 'always')
   const firstRun = useStore((s) => s.firstRun)
+  const focus = useStore(focusedProject)
   const tree = useSessionTree()
   const find = useSideFind(tree.focus)
   useAltPeek()
 
   const projects = useMemo(
-    () => projectsForWorkspace(allProjects, activeWorkspaceId),
-    [allProjects, activeWorkspaceId]
+    () => projectsForWorkspace(allProjects, activeWorkspaceId).filter((p) => !focus || p.id === focus),
+    [allProjects, activeWorkspaceId, focus]
   )
 
   const q = find.q

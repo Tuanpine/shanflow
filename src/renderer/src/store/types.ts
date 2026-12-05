@@ -19,6 +19,7 @@ import type { SmartRunAgentSlice } from './slices/smartrun-agent'
 import type { TerminalSlice } from './slices/terminal'
 import type { ShellSlice } from './slices/shell'
 import type { RailSlice } from './slices/rail'
+import type { ProjectFocusSlice } from './slices/project-focus'
 import type { GlanceSlice } from './slices/glance'
 import type { NavHistorySlice } from './slices/nav-history'
 import type { TasksSurfaceSlice } from './slices/tasks-surface'
@@ -101,6 +102,7 @@ export interface State
     TerminalSlice,
     ShellSlice,
     RailSlice,
+    ProjectFocusSlice,
     GlanceSlice,
     NavHistorySlice,
     TasksSurfaceSlice,

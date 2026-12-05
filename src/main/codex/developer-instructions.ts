@@ -17,7 +17,10 @@ export interface ThreadInstructions {
 
 const BASE_GUIDANCE = `${DIAGRAM_GUIDANCE}\n\n${OTHER_SESSIONS_GUIDANCE}\n\n${NESTED_SESSIONS_GUIDANCE}\n\n${CODEX_BROWSER_GUIDANCE}\n\n${CODEX_TERMINAL_GUIDANCE}\n\n${CODEX_FILE_EDIT_GUIDANCE}\n\n${CODEX_PLAN_GUIDANCE}`
 
-export const CODEX_APP_GUIDANCE = `${BASE_GUIDANCE}\n\n${NEXT_STEP_GUIDANCE}`
+export const CODEX_WRAP_UP_LINE =
+  '`wrap_up` is the `mcp__shanflow_bus__wrap_up` tool: call it directly, without searching `ALL_TOOLS` for it first, as `await tools.mcp__shanflow_bus__wrap_up({recap: "..."})` in `exec`.'
+
+export const CODEX_APP_GUIDANCE = `${BASE_GUIDANCE}\n\n${NEXT_STEP_GUIDANCE}\n${CODEX_WRAP_UP_LINE}`
 
 const ADOPTED_INTRO = [
   '## ShanFlow',

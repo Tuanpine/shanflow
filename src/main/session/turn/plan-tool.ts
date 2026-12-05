@@ -6,29 +6,45 @@ import { MESSAGE_BUS_SERVER } from '../../app-mcp-names'
 import { applyPlanUpdate, shownPlans } from '../../transcript'
 
 const ITEM = z.object({
-  content: z.string(),
-  status: z.enum(['pending', 'in_progress', 'completed']),
+  content: z.string().describe('The step: a short imperative, about 7 words.'),
+  status: z
+    .enum(['pending', 'in_progress', 'completed'])
+    .describe('"in_progress" for the one step you are on, "completed" for finished steps, "pending" for the rest.'),
   session: z
     .string()
     .optional()
     .describe(
-      "When you delegated this step to a session you started: that session's short name (from start_session's result). The app shows its live state on the step."
+      'For a step handed to a session you started: its title as start_session\'s result quotes it (Started "<title>"), not its session id. The step then shows that session\'s live state.'
     )
 })
 
 const UPDATE_PLAN_SHAPE = {
-  items: z.array(ITEM).optional().describe('The whole plan, in order (1–12 steps); replaces the previous list.'),
-  scope: z.string().optional().describe('Optional; what this request is to the session.'),
-  advance: z.boolean().optional().describe('Completes the in_progress step and starts the next pending one.'),
-  done: z.array(z.number().int()).optional().describe('Steps to mark completed, counted from 1.'),
-  start: z.number().int().optional().describe('The step to start, counted from 1.')
+  items: z
+    .array(ITEM)
+    .optional()
+    .describe("The whole plan in order, 1–12 steps. Replaces the list and every step's status."),
+  scope: z.string().optional(),
+  advance: z
+    .boolean()
+    .optional()
+    .describe(
+      'Completes the step in progress and starts the next pending one. Send it with the first tool call of each new step.'
+    ),
+  done: z.array(z.number().int()).optional().describe('Step numbers to complete, counted from 1.'),
+  start: z
+    .number()
+    .int()
+    .optional()
+    .describe(
+      "The step number to start, counted from 1. It doesn't complete the step in progress: put that one in done."
+    )
 }
 
 export const UPDATE_PLAN_TOOLS: readonly AppToolDef[] = [
   {
     name: 'update_plan',
     description:
-      'Keep the task list the app shows under the status line while you work: {"items": [...]} with the whole plan on the first call of the turn and whenever it changes, {"advance": true} alongside the call that begins the next step, {"done": [n], "start": m} out of order (1-based). Always send it in the same message as another tool call, never alone. Keep exactly one step in_progress; leave the last one in_progress: the app checks it off when your turn ends normally.',
+      "Updates the live task list the user follows. Use it in every turn that edits a file, or runs two or more commands, searches or file reads in all, whoever started it; only a turn with no edits and at most one command, search or read skips it. Whole plan: {\"items\": [...]} with the turn's first tool call and whenever the plan changes. Every time you start the next step: {\"advance\": true} in the same message as that step's first tool call (it completes the step in progress and starts the next one); skipping it leaves the list stuck on an old step. Several steps finished, or out of order: {\"done\": [n, …], \"start\": m}, counted from 1. Always send it alongside another tool call, never alone. Keep exactly one step \"in_progress\". Last update, with wrap_up or your last tool call: every finished step done and only the step you are finishing \"in_progress\"; the app checks that one off when the turn ends normally, and steps left \"pending\" show as not done.",
     shape: UPDATE_PLAN_SHAPE,
     annotations: { title: 'Update plan', readOnlyHint: true, openWorldHint: false },
     alwaysLoad: true

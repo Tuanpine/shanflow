@@ -4,7 +4,7 @@ const { beforePack } = require('./scripts/bytecode-arch-guard.cjs')
 const flavor = process.env.APP_FLAVOR === 'shanflow' ? 'shanflow' : 'prime'
 
 const IDENTITY = {
-  prime: { appId: 'com.loimai.claudecoffee.prime', productName: 'Claude Coffee Prime' },
+  prime: { appId: 'com.loimai.claudecoffee.prime', productName: 'ShanFlow Prime' },
   shanflow: { appId: 'com.loimai.shanflow', productName: 'ShanFlow' }
 }
 
@@ -20,6 +20,7 @@ module.exports = {
     output: `release/${flavor}`
   },
   files: APP_FILES,
+  publish: null,
   extraResources: [
     { from: 'build/THIRD-PARTY-NOTICES.txt', to: 'THIRD-PARTY-NOTICES.txt' },
     { from: 'node_modules/electron/dist/LICENSE', to: 'LICENSE.electron.txt' },

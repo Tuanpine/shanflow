@@ -66,7 +66,9 @@ const START_TASK = z.object({
     .describe('A short name for the task (3-8 words, under 60 characters), e.g. "Review the login redirect fix". Shown on the card and as the session\'s name.'),
   kind: z
     .enum(['task', 'review'])
-    .describe('review: check work without changing anything (it runs read-only, in this folder). task: anything that may change files.'),
+    .describe(
+      'review: check changes without editing anything. It runs read-only in this folder and is pointed at `review_target` (the uncommitted changes unless you set it). task: anything else, including read-only research or analysis (say in the brief if it must not change files).'
+    ),
   brief: z
     .string()
     .describe(
@@ -79,7 +81,10 @@ const START_TASK = z.object({
     .describe(
       "A model id for that engine, only if a specific one matters, e.g. a cheaper one for mechanical or read-only work. Leave it out to use this session's model (same engine) or that engine's default."
     ),
-  effort: z.enum(['low', 'medium', 'high', 'extra']).optional().describe('Reasoning effort. Leave it out for the default.'),
+  effort: z
+    .enum(['low', 'medium', 'high', 'extra'])
+    .optional()
+    .describe("Reasoning effort. Leave it out to use this session's effort (same engine) or that engine's default."),
   review_target: REVIEW_TARGET.optional().describe('For a review: what to look at. Leave it out for the uncommitted changes.')
 })
 
@@ -98,14 +103,14 @@ export const CROSS_SESSION_TOOLS: readonly AppToolDef[] = [
   {
     name: 'send_message_to_session',
     description:
-      "Message ANOTHER session — in this project, or in a project linked to it (to notify, hand off to, or ask it something). Call this ONCE with the full message text — there are no files to write; we record it durably and deliver it directly to the recipient. The user must confirm every send. `target` is the other session's id, or its name (fuzzy-matched). Related points usually fit in one message, and a reply that only acknowledges isn't needed.",
+      "Message ANOTHER session — in this project, or in a project linked to it (to notify, hand off to, or ask it something). Call this ONCE with the full message text — there are no files to write; we record it durably and deliver it directly to the recipient. The user confirms each send unless they trust that session; a session you started, or the one that started you, needs no confirm. `target` is the other session's id, or its name (if the name matches several sessions or none, the user picks). Related points usually fit in one message, and a reply that only acknowledges isn't needed.",
     shape: SEND_SHAPE,
     annotations: { title: 'Send message to session', openWorldHint: false }
   },
   {
     name: 'start_session',
     description:
-      'Start a nested session for a task while you stay with the user (when: see "Nested sessions" in your instructions). A nested session is a real, separate session listed under this one in the user\'s sidebar; the user can open it, talk to it and stop it. Each call shows the user a card with your title and brief and waits for their answer, per task: Start (with the engine, model and folder they confirm), Do it here (the result gives you the brief to do in this session), or Cancel. Pass several independent tasks in one call to offer them together. A started session works on its own and reports back to you here each time its turn ends, so don\'t wait for it, poll it or ask it to report. The brief is all it gets: it starts with none of this conversation. A nested session can\'t start nested sessions of its own. The result says, per task, whether it started (with its session id), that you should do it here (with its brief), or that it wasn\'t started and why.',
+      'Start a nested session for a task of its own while you stay with the user (when: see "Nested sessions" in your instructions). A nested session is a real, separate session; the user can open it, talk to it and stop it. Each call shows the user a card with your title and brief and waits for their answer, per task: Start (with the engine, model and folder they confirm), Do it here (the result gives you the brief to do in this session), or Cancel. Pass several independent tasks in one call to offer them together. A started session works on its own and reports back to you here each time its turn ends, so don\'t wait for it, poll it or ask it to report. The brief is all it gets: it starts with none of this conversation. A nested session can\'t start nested sessions of its own. The result says, per task, whether it started (with its session id), that you should do it here (with its brief), or that it wasn\'t started and why.',
     shape: START_SHAPE,
     annotations: { title: 'Start nested session', openWorldHint: false }
   }

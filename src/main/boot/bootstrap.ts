@@ -1,14 +1,17 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { app } from 'electron'
 import { join } from 'path'
-import { existsSync, renameSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import {
   resolveFlavor,
   productNameFor,
   sharedUserDataDir,
   devUserDataDir,
-  seedDevStore
+  seedDevStore,
+  LEGACY_SHARED_DIRS,
+  LEGACY_DEV_DIRS
 } from './flavor'
+import { adoptUserDataDir } from './user-data-dir'
 import { loadDotenv } from './load-dotenv'
 import { registerDemoScheme } from '../file-viewer/demo-protocol'
 import { logger } from '../platform/logger'
@@ -26,7 +29,7 @@ app.setName(productNameFor(flavor))
 if (!app.commandLine.hasSwitch('user-data-dir')) {
   const appData = app.getPath('appData')
   if (flavor === 'dev') {
-    const devData = join(appData, devUserDataDir())
+    const devData = adoptUserDataDir(appData, devUserDataDir(), LEGACY_DEV_DIRS)
     if (!existsSync(devData)) {
       mkdirSync(devData, { recursive: true })
       const sharedApp = join(appData, sharedUserDataDir(), 'app.json')
@@ -40,23 +43,7 @@ if (!app.commandLine.hasSwitch('user-data-dir')) {
     }
     app.setPath('userData', devData)
   } else {
-    const userData = join(appData, sharedUserDataDir())
-
-    const LEGACY_DIRS = ['ClaudeCoffeeDev', 'Claude Code Coffee', 'claude-code-ui']
-    if (!existsSync(userData)) {
-      for (const name of LEGACY_DIRS) {
-        const legacyPath = join(appData, name)
-        if (existsSync(legacyPath)) {
-          try {
-            renameSync(legacyPath, userData)
-          } catch {
-          }
-          break
-        }
-      }
-    }
-
-    app.setPath('userData', userData)
+    app.setPath('userData', adoptUserDataDir(appData, sharedUserDataDir(), LEGACY_SHARED_DIRS))
   }
 }
 

@@ -25,6 +25,7 @@ import { createSmartRunAgentSlice } from './store/slices/smartrun-agent'
 import { createTerminalSlice } from './store/slices/terminal'
 import { createShellSlice } from './store/slices/shell'
 import { createRailSlice } from './store/slices/rail'
+import { createProjectFocusSlice } from './store/slices/project-focus'
 import { createGlanceSlice } from './store/slices/glance'
 import { createNavHistorySlice } from './store/slices/nav-history'
 import { createTasksSurfaceSlice } from './store/slices/tasks-surface'
@@ -136,6 +137,7 @@ export const useStore = create<State>((set, get, store) => ({
   ...createTerminalSlice(set, get, store),
   ...createShellSlice(set, get, store),
   ...createRailSlice(set, get, store),
+  ...createProjectFocusSlice(set, get, store),
   ...createGlanceSlice(set, get, store),
   ...createNavHistorySlice(set, get, store),
   ...createTasksSurfaceSlice(set, get, store),

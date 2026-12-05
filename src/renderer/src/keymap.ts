@@ -26,6 +26,7 @@ import { menuBindings } from './shortcuts/menu-bindings'
 import { openWorkflow } from './components/composer/app-commands'
 import { enterByKey, installPanelMemory, newInPanel } from './shortcuts/newInPanel'
 import { newPageIn } from './components/browser/newPage'
+import { focusedProject } from './store/slices/project-focus'
 
 const log = trace('app')
 
@@ -97,7 +98,7 @@ const zoom = (step: BrowserZoomStep): Binding<AppState> => ({
 })
 
 function newSession(s: AppState): void {
-  const pid = s.selectedProjectId ?? s.projects.find((p) => p.workspaceId === s.activeWorkspaceId)?.id
+  const pid = focusedProject(s) ?? s.selectedProjectId ?? s.projects.find((p) => p.workspaceId === s.activeWorkspaceId)?.id
   if (!pid) return void s.addProject()
   s.selectProject(pid)
   s.openNew()

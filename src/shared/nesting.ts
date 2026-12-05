@@ -79,7 +79,7 @@ export type StartResultLine =
   | { verb: 'not-started'; title: string; why: NotStartedWhy }
 
 const REPORTS_BACK =
-  "It works on its own and reports back to you here each time its turn ends. Don't wait for it, poll it or ask it to report: at most one line on how you'll hear back, then carry on or end your turn."
+  "It works on its own and reports back to you here each time its turn ends. Don't wait for it, poll it or ask it to report: at most one line on how you'll hear back, then carry on, or end your turn as usual (the wrap-up rules still apply)."
 const DO_IT_HERE = 'The user wants you to do this task yourself, in this session; its brief is below.'
 const WHY_TEXT: Record<Exclude<NotStartedWhy['kind'], 'failed'>, string> = {
   declined: "the user declined. Don't start it again, wait for it, or do it here unless they ask you to.",

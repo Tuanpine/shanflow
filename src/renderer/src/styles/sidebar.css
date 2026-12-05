@@ -505,6 +505,26 @@ html[data-theme='light'] .from-msg .user-bubble,
   width: 14px;
   height: 14px;
 }
+.proj-h .proj-focus[aria-pressed='true'] {
+  background: var(--sidebar-sel);
+  color: var(--text);
+}
+.proj-h:has(.proj-focus[aria-pressed='true']) .proj-actions {
+  opacity: 1;
+  width: auto;
+  min-width: calc(3 * 22px + 2px);
+}
+.proj-h:has(.proj-focus[aria-pressed='true']) .proj-badge {
+  order: 1;
+  justify-content: flex-end;
+  min-width: calc(2 * 22px + 1px);
+  margin-left: calc(-2 * 22px - 1px - 7px);
+}
+.proj-h:has(.proj-focus[aria-pressed='true']):not(:hover, :focus-visible, :has(:focus-visible), :has(.proj-link[aria-expanded='true']))
+  .proj-actions
+  > :not(.proj-focus) {
+  display: none;
+}
 .proj-sessions {
   display: none;
   padding: 1px 0 4px 0;

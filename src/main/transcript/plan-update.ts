@@ -68,14 +68,22 @@ function where(steps: PlanStep[]): string {
 const outOfRange = (length: number | undefined): string =>
   `Error: nothing changed: done and start take whole step numbers counted from 1, and ${length === undefined ? `a list has at most ${MAX_PLAN_STEPS} steps` : `the list has ${length} step${length === 1 ? '' : 's'}`}. Send the update again with numbers that name a step, or the whole list ({"items": [...]}) if the plan changed.`
 
+function nextHint(steps: PlanStep[]): string {
+  const now = steps.findIndex((s) => s.status === 'in-progress')
+  if (now < 0 || steps.filter((s) => s.status === 'in-progress').length > 1) return ''
+  const after = steps.findIndex((s, i) => i > now && s.status === 'pending')
+  const next = after >= 0 ? after : steps.findIndex((s) => s.status === 'pending')
+  return next >= 0
+    ? ` When you start step ${next + 1}, send {"advance": true} with its first tool call.`
+    : ' That is the last step: leave it in_progress, and the app checks it off when the turn ends normally.'
+}
+
 function shown(steps: PlanStep[], update: boolean): string {
-  const now = steps.filter((s) => s.status === 'in-progress').length
   return [
-    `Plan shown (${steps.length} steps).`,
-    ...(now > 1 ? ['Keep only one step in_progress.'] : []),
+    `Plan shown: ${where(steps)}.${nextHint(steps)}`,
     ...(update
       ? [
-          "items sets every step's status, so the advance / done / start sent with it changed nothing; send that update again without items if it still applies."
+          "`advance`, `done` and `start` were ignored because `items` sets every step's status; if they still apply, send them without `items` alongside your next tool call."
         ]
       : [])
   ].join(' ')
@@ -91,9 +99,11 @@ export function applyPlanUpdate(prev: PlanStep[] | undefined, args: Record<strin
     return { steps, reply: shown(steps, update) }
   }
   if (!update)
-    return { reply: 'Error: Pass {"items": [...]} (whole plan), {"advance": true}, or {"done": [n], "start": m}.' }
+    return {
+      reply: 'Error: nothing to apply. Send the whole plan as {"items": [...]}, or {"advance": true}, or {"done": [n], "start": m}.'
+    }
   if (numbers.some((n) => !isStep(n, prev?.length ?? MAX_PLAN_STEPS))) return { reply: outOfRange(prev?.length) }
   if (!prev) return { reply: 'Error: no plan is shown yet. Send the whole list first: {"items": [...]}.' }
   const steps = advanced(prev, args, advance)
-  return { steps, reply: `Plan updated: ${where(steps)}.` }
+  return { steps, reply: `Plan updated: ${where(steps)}.${nextHint(steps)}` }
 }

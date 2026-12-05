@@ -22,6 +22,7 @@ export function busServerConfig(endpoint: AppToolEndpoint, nextStepsOff = false)
       required: false,
       startup_timeout_sec: 10,
       tool_timeout_sec: 86_400,
+      omit_tools_from: ['deferred'],
       tools: {
         send_message_to_session: { approval_mode: 'approve' },
         start_session: { approval_mode: 'approve' },

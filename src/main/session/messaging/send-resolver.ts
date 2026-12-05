@@ -25,7 +25,7 @@ const dlog = logger('send-resolver')
 const SEND_ABORTED = 'Cancelled: the call ended before the send was confirmed — nothing was sent.'
 
 const SEND_HELD =
-  "Not sent yet — the user hasn't confirmed it and may be away. The send stays open on their screen and goes out if they approve it, so don't send it again. A one-line acknowledgment is enough."
+  "Not sent yet — the user hasn't confirmed it and may be away. It goes out if they approve it, so don't send it again; say in your reply that it's waiting for them."
 
 interface ConfirmedSend {
   from: Session
@@ -132,7 +132,7 @@ export class SendResolver {
     if (!targetSession || targetSession.archived) {
       const goneName = candidates.find((c) => c.id === targetId)?.title ?? target
       this.deps.emit({ type: 'message.blocked', sessionId: fromSessionId, targetTitle: goneName, body })
-      return 'Failed: target session is no longer running — nothing was sent.'
+      return 'Failed: that session was archived or deleted — nothing was sent.'
     }
 
     const mentioned = pinned && pinned.id !== targetId ? pinned.title : undefined
@@ -205,7 +205,7 @@ export class SendResolver {
 
   private queuedSaid(target: Session): string {
     if (this.deps.queue.isPaused(target.id)) return `Queued for "${target.title}" — its queue is paused; will deliver when resumed.`
-    if (this.deps.host.isStopped(target.id)) return `Queued for "${target.title}" — its user stopped it; will deliver when it resumes.`
+    if (this.deps.host.isStopped(target.id)) return `Queued for "${target.title}" — the user stopped it; will deliver when it resumes.`
     return `Queued for "${target.title}" — it's busy; will deliver when its current turn finishes.`
   }
 

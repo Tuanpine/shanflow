@@ -5,6 +5,8 @@ except for these parts, which keep their own licences:
 
 - `src/main/codex/server/protocol/` — types generated from OpenAI Codex, Apache License 2.0.
 - Third-party artwork listed in `build/THIRD-PARTY-NOTICES.txt`, under the licences given there.
+- The Claude and Codex logos in `src/renderer/src/components/icons/engine.tsx` — trademarks of Anthropic PBC and
+  OpenAI. They are not licensed here.
 
 The licences grant no rights to the ShanFlow name or logo.
 

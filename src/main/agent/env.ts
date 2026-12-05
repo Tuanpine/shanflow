@@ -25,7 +25,7 @@ export function resolveClaudeBinary(): string {
 
 const NODE_BIN_DIRS = ['/usr/local/bin', '/opt/homebrew/bin']
 
-const CLIENT_SOURCE_HEADER = 'X-Client-Source: claude-coffee'
+const CLIENT_SOURCE_HEADER = 'X-Client-Source: shanflow'
 const SDK_CLIENT_APP = `shanflow/${appVersion}`
 
 const REQUEST_TYPE_HEADER = 'X-CC-Request-Type'

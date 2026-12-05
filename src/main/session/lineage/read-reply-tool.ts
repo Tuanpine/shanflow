@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { z } from 'zod'
 import { sessionRoot, type HistoryPage, type Session } from '@shared/protocol'
+import { GIST_CUT } from '@shared/nesting'
 import type { AppToolDef, AppToolServer, Ports } from '../../ports'
 import { MESSAGE_BUS_SERVER } from '../../app-mcp-names'
 
@@ -14,7 +15,7 @@ export const READ_REPLY_TOOLS: readonly AppToolDef[] = [
   {
     name: 'read_session_reply',
     description:
-      "Read the whole of the last reply of a session you started (a nested session). Its report gives you only the start of that reply; call this when you need the rest, e.g. a report or findings it wrote out. `session` is the session id from its report.",
+      `Read the whole of the last reply of a session you started (a nested session). Its report gives only the start of that reply, and a cut report ends with "${GIST_CUT.trim()}"; call this when you need the rest, e.g. findings it wrote out in full. \`session\` is the session id from its report.`,
     shape: READ_REPLY_SHAPE,
     annotations: { title: 'Read session reply', readOnlyHint: true, openWorldHint: false }
   }

@@ -11,7 +11,7 @@ export function relayPrompt(target: string, intent: string): string {
     `${LEAD}${aim}.`,
     `If the request is itself the message to send (e.g. "say hello"), just send that text.`,
     `If it asks you to produce something from this conversation (e.g. "summarize this conversation"), do that work first and send the output.`,
-    `Keep the sent message self-contained. I will confirm before it is actually sent.`,
+    `Keep the sent message self-contained. I may be asked to confirm before it goes out.`,
     ``,
     `${REQUEST}${intent}`
   ].join('\n')

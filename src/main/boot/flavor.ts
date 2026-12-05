@@ -2,12 +2,15 @@
 export type Flavor = 'prime' | 'shanflow' | 'dev'
 
 const PRODUCT_NAME: Record<Flavor, string> = {
-  prime: 'Claude Coffee Prime',
+  prime: 'ShanFlow Prime',
   shanflow: 'ShanFlow',
   dev: 'ShanFlow Dev'
 }
 
-const SHARED_USER_DATA_DIR = 'ClaudeCoffee'
+const SHARED_USER_DATA_DIR = 'ShanFlow'
+
+export const LEGACY_SHARED_DIRS = ['ClaudeCoffee', 'ClaudeCoffeeDev', 'Claude Code Coffee', 'claude-code-ui']
+export const LEGACY_DEV_DIRS = ['ClaudeCoffee-Dev']
 
 export function resolveFlavor(isPackaged: boolean, baked: string | undefined): Flavor {
   if (!isPackaged) return 'dev'

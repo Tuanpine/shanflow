@@ -10,7 +10,7 @@ import {
 } from '../../store'
 import type { Project, Session } from '@shared/protocol'
 import { childrenOf, nestedIds } from '../../store/nesting'
-import { Plus, Folder, FolderOpen, Gear } from '../icons'
+import { Plus, Folder, FolderOpen, Viewfinder } from '../icons'
 import type { MenuPos } from './RailMenu'
 import { ProjectMenu } from './ProjectMenu'
 import { LinkProjectsSheet, ProjectLinkChain } from './ProjectLinks'
@@ -43,7 +43,8 @@ export function ProjectRow({ project, filter = '' }: { project: Project; filter?
   const selectProject = useStore((s) => s.selectProject)
   const renameProject = useStore((s) => s.renameProject)
   const openNew = useStore((s) => s.openNew)
-  const openSettings = useStore((s) => s.openSettings)
+  const focused = useStore((s) => s.projectFocus[s.activeWorkspaceId] === project.id)
+  const focusProject = useStore((s) => s.focusProject)
   const createGroup = useStore((s) => s.createGroup)
   const [editing, setEditing] = useState(false)
   const [menu, setMenu] = useState<MenuPos | null>(null)
@@ -142,17 +143,19 @@ export function ProjectRow({ project, filter = '' }: { project: Project; filter?
             )}
             <div className="proj-actions">
               <ProjectLinkChain project={project} onManage={() => setLinkSheet(true)} />
+              {}
               <button
-                className="proj-action-btn"
+                className="proj-action-btn proj-focus"
                 tabIndex={-1}
-                data-tip="Project settings"
+                aria-pressed={focused}
+                data-tip={focused ? 'Show all projects' : 'Focus on this project'}
+                aria-label={focused ? 'Show all projects' : 'Focus on this project'}
                 onClick={(e) => {
                   e.stopPropagation()
-                  selectProject(project.id)
-                  openSettings('project')
+                  focusProject(focused ? null : project.id)
                 }}
               >
-                <Gear />
+                <Viewfinder />
               </button>
               <RowMore className="proj-action-btn" onOpen={setMenu} />
               <button

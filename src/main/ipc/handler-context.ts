@@ -1,0 +1,106 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { BrowserWindow, WebContents } from 'electron'
+import type {
+  AccountFacts,
+  AgentEvent,
+  Api,
+  ClaudeLogin,
+  ClaudeSignIn,
+  ClaudeSignInOutcome,
+  CommandName,
+  ContextFilters,
+  ContextStats,
+  FileContent,
+  ScheduleAnswer,
+  SupportedModel,
+  UsageFilters,
+  UsageStats
+} from '@shared/protocol'
+import type { SessionManager } from '../session/session-manager'
+import type { RemoteSyncCoordinator } from '../session/remote-sync/remote-sync-coordinator'
+import type { NearLimitMonitor } from '../session/plan/near-limit-monitor'
+import type {
+  SessionStore,
+  ProjectStore,
+  ProjectLinkStore,
+  WorkspaceStore,
+  GroupStore,
+  SettingsStore,
+  StagingService,
+  CodexEnginePort,
+  BrowserPort
+} from '../ports'
+import type { TerminalManager } from '../terminal/terminal-manager'
+import type { PtyCommand } from '../ports'
+import type { SmartRunManager } from '../smart-run/smart-run-manager'
+import type { UpdateCheck } from '../updates/update-check'
+import type { AnalyticsService } from '../analytics/analytics-service'
+import type { ChangesWatchRegistry } from '../changes/changes-watch-registry'
+import type { TimelineConsumers } from '../platform/push-consumers'
+import type { LocalHistoryCapture } from '../history/local-history'
+import type { QuitGate } from '../boot/app-lifecycle'
+import type { ScheduleService } from '../schedule/schedule-service'
+import type { ToolWindowRegistry } from '../windows/tool-windows'
+import type { ProviderManager } from '../provider/manager'
+
+export interface ScheduleIpc
+  extends Pick<ScheduleService, 'list' | 'save' | 'delete' | 'setEnabled' | 'runNow' | 'removeForProjects'> {
+  answerProposal(requestId: string, answer: ScheduleAnswer): void
+}
+
+export type HandlerMap = {
+  [K in CommandName]: (
+    ...args: [...Parameters<Api[K]>, sender?: WebContents]
+  ) => Awaited<ReturnType<Api[K]>> | Promise<Awaited<ReturnType<Api[K]>>>
+}
+
+export type HandlersFor<K extends CommandName> = Pick<HandlerMap, K>
+
+export interface HandlerContext {
+  manager: SessionManager
+  sessionStore: SessionStore
+  projectStore: ProjectStore
+  projectLinkStore: ProjectLinkStore
+  workspaceStore: WorkspaceStore
+  workspacesChanged?: () => void
+  groupStore: GroupStore
+  settingsStore: SettingsStore
+  staging: StagingService
+  terminalManager: TerminalManager
+  smartRuns: SmartRunManager
+  schedules: ScheduleIpc
+  remoteSync: RemoteSyncCoordinator
+  updates: UpdateCheck
+  analytics: AnalyticsService
+  quit: QuitGate
+  watches: ChangesWatchRegistry
+  timelineConsumers: TimelineConsumers
+  localHistory: LocalHistoryCapture
+  nearLimit: NearLimitMonitor
+  codexEngine: CodexEnginePort
+  browser: BrowserPort
+  toolWindows: ToolWindowRegistry
+  providers: ProviderManager
+  emit(event: AgentEvent): void
+  getMainWindow(): BrowserWindow | null
+  readImageData(path: string): string | null
+  readReviewFile(sessionId: string, relPath: string): FileContent
+  detectAccount(): Promise<AccountFacts>
+  reconcileLocalHistory(): void
+  supportedModels(): Promise<SupportedModel[]>
+  claudeAuth(): Promise<ClaudeLogin>
+  claudeSignIn: ClaudeSignInPort
+  contextStats(filters?: ContextFilters): Promise<ContextStats>
+  usageStats(filters?: UsageFilters): Promise<UsageStats>
+  cachedUsageStats(filters?: UsageFilters): UsageStats | null
+}
+
+export interface ClaudeSignInPort {
+  status(): Promise<ClaudeSignIn | null>
+  startConsole(): Promise<ClaudeSignInOutcome>
+  link(): string | null
+  submitCode(code: string): void
+  cancel(): void
+  terminalCommand(): PtyCommand
+  claudeCodeFound(): boolean
+}

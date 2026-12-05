@@ -1,0 +1,120 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { AvailableUpdate } from "@shared/protocol";
+import type { MachineIdentity } from "../ports";
+import { logger } from "../platform/logger";
+import { systemClock, type TimerClock } from "../platform/timer-clock";
+
+const log = logger("updates");
+
+export const UPDATE_POLICY = {
+  checkEveryMs: 6 * 60 * 60 * 1000,
+  timeoutMs: 10_000,
+  linkHosts: ["shanflow.dev", "www.shanflow.dev", "downloads.shanflow.dev"],
+} as const;
+
+export interface UpdateCheckConfig {
+  apiUrl: string;
+  appVersion: string;
+  os: string;
+  arch: string;
+}
+
+export type UpdateFetch = (url: string, init: RequestInit) => Promise<Response>;
+
+export interface UpdateCheckPorts {
+  identity: MachineIdentity;
+  fetch: UpdateFetch;
+}
+
+const parts = (version: string): number[] | null => {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  return match ? match.slice(1).map(Number) : null;
+};
+
+export function isNewer(latest: string, running: string): boolean {
+  const a = parts(latest);
+  const b = parts(running);
+  if (!a || !b) return false;
+  const i = a.findIndex((n, k) => n !== b[k]);
+  return i >= 0 && a[i]! > b[i]!;
+}
+
+const isLink = (url: string): boolean => {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return (
+      protocol === "https:" &&
+      (UPDATE_POLICY.linkHosts as readonly string[]).includes(hostname)
+    );
+  } catch {
+    return false;
+  }
+};
+
+function updateOf(body: unknown, running: string): AvailableUpdate | null {
+  const { version, url } = (
+    typeof body === "object" && body !== null ? body : {}
+  ) as Record<string, unknown>;
+  if (typeof version !== "string" || typeof url !== "string" || !isLink(url))
+    return null;
+  return isNewer(version, running) ? { version, url } : null;
+}
+
+export class UpdateCheck {
+  private found: AvailableUpdate | null = null;
+  private cancel = (): void => undefined;
+
+  public constructor(
+    private readonly config: UpdateCheckConfig,
+    private readonly ports: UpdateCheckPorts,
+    private readonly onFound: (update: AvailableUpdate) => void,
+    private readonly clock: TimerClock = systemClock,
+  ) {}
+
+  public start(): void {
+    void this.check();
+  }
+
+  public stop(): void {
+    this.cancel();
+  }
+
+  public current(): AvailableUpdate | null {
+    return this.found;
+  }
+
+  private async check(): Promise<void> {
+    try {
+      const update = updateOf(await this.ask(), this.config.appVersion);
+      if (update && update.version !== this.found?.version) {
+        this.found = update;
+        log.info(`a newer version is out: ${update.version}`);
+        this.onFound(update);
+      }
+    } catch (err) {
+      log.info("the update check failed; trying again later", err);
+    }
+    this.cancel = this.clock.after(
+      UPDATE_POLICY.checkEveryMs,
+      () => void this.check(),
+    );
+  }
+
+  private async ask(): Promise<unknown> {
+    const { apiUrl, appVersion, os, arch } = this.config;
+    const query = new URLSearchParams({
+      v: appVersion,
+      os,
+      arch,
+      machine: await this.ports.identity.id(),
+    });
+    const reply = await this.ports.fetch(
+      `${apiUrl.replace(/\/+$/, "")}/v1/updates?${query}`,
+      {
+        method: "GET",
+        signal: AbortSignal.timeout(UPDATE_POLICY.timeoutMs),
+      },
+    );
+    return reply.ok ? reply.json() : null;
+  }
+}

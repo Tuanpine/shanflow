@@ -1,0 +1,242 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.sched-chip .ck,
+.q-list .sch .ck {
+  flex: none;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav .nav-ck {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav .marks {
+  margin-left: auto;
+  margin-right: -2px;
+  display: inline-flex;
+  align-items: center;
+}
+.nav .marks .s-dot {
+  margin-inline: 2.5px;
+}
+.nav .marks .s-dot.wait {
+  width: 7px;
+  height: 7px;
+  border-width: 1.5px;
+  margin-inline: 2px;
+}
+.nav .marks + .nav-key {
+  display: none;
+}
+.nav a:is(:hover, :focus-visible) .marks {
+  display: none;
+}
+.nav a:is(:hover, :focus-visible) .marks + .nav-key {
+  display: inline;
+}
+
+.s-item.task .task-ck {
+  position: absolute;
+  left: calc(var(--seat-x) - 0.5px);
+  top: 50%;
+  translate: 0 -50%;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.s-item.task:hover .task-ck,
+.s-item.task.active .task-ck {
+  stroke: var(--text-2);
+}
+.s-item .rep {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-3);
+}
+.s-item .rep .rep-ck {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sched-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  max-width: 40%;
+}
+.sched-wrap.lead {
+  margin-left: -7px;
+}
+.sched-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 7px;
+  border: 0;
+  background: none;
+  border-radius: var(--r-2);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+}
+.sched-chip .ck {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+}
+.sched-chip .sc-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sched-chip:hover,
+.sched-chip[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.sched-chip:focus-visible {
+  box-shadow: var(--ring);
+}
+
+.sched-pop {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  z-index: 200;
+  width: 340px;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-3);
+  font-weight: var(--fw-regular);
+  user-select: text;
+  cursor: auto;
+}
+.sp-sec {
+  padding: var(--sp-3);
+}
+.sp-sec + .sp-sec {
+  border-top: 1px solid var(--border);
+}
+.sp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sp-head b {
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-head .switch {
+  margin-left: auto;
+}
+.sp-line {
+  margin-top: 5px;
+  font-size: var(--fs-label);
+  line-height: var(--lh-ui);
+  color: var(--text-2);
+}
+.sp-line .x {
+  color: var(--text-3);
+}
+.sp-q {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border-strong);
+  font-size: var(--fs-label);
+  line-height: var(--lh-ui);
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sp-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.sp-acts .btn {
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--fs-label);
+}
+.sp-acts .sp-link {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+.sp-acts .sp-link:hover {
+  color: var(--text);
+}
+.sched-pop .switch {
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  border-radius: var(--r-pill);
+  flex: none;
+  padding: 0;
+  background: var(--card-2);
+  border: 1px solid var(--border-strong);
+  position: relative;
+  cursor: pointer;
+}
+.sched-pop .switch i {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-2);
+  transition: left var(--t-fast) var(--ease);
+}
+.sched-pop .switch.on {
+  background: var(--text-3);
+  border-color: var(--text-3);
+}
+.sched-pop .switch.on i {
+  left: 16px;
+  background: var(--text);
+}
+
+.q-list .sch .nm {
+  color: var(--text-2);
+}
+.q-list .sch .ck {
+  width: 13px;
+  height: 13px;
+  stroke: var(--text-3);
+}

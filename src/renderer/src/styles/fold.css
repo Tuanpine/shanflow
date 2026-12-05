@@ -1,0 +1,189 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.act-h.expandable {
+  border-radius: var(--r-2);
+}
+.act-h.expandable:hover {
+  background: var(--surface-hover);
+}
+
+.fold-chev {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.fold-chev:focus-visible {
+  outline: 1px solid var(--border-strong);
+  outline-offset: 2px;
+  border-radius: var(--r-1);
+  box-shadow: none;
+}
+.act-h .act-chev,
+.grp-row .grp-chev,
+.act-sub .sp-exp {
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease), transform 0.15s var(--ease);
+}
+.act-h:hover .act-chev,
+.grp-row:hover .grp-chev,
+.act-sub:hover .sp-exp,
+.fold-chev:focus-visible .act-chev,
+.fold-chev:focus-visible .grp-chev,
+.sp-exp:focus-visible {
+  opacity: 1;
+}
+
+.fold.grp {
+  margin: 1px 0;
+}
+.grp-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  border-radius: var(--r-2);
+  cursor: pointer;
+  color: var(--text-3);
+  font-size: var(--fs-read);
+}
+.grp-row:hover {
+  background: var(--surface-hover);
+}
+.grp-chev {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--text-3);
+  transition: transform 0.15s var(--ease);
+}
+.fold.grp.open .grp-chev {
+  transform: rotate(90deg);
+}
+.gsum {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gsum b {
+  color: var(--text-2);
+  font-weight: var(--fw-regular);
+}
+.grp-stat {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.grp-cards {
+  padding-left: 22px;
+}
+.grp-cards.grp-steps {
+  margin: var(--sp-1) calc(-1 * var(--sp-2)) 0;
+  padding: 3px var(--sp-2);
+  background: var(--tray);
+  border-radius: var(--r-3);
+}
+.grp-steps :is(.act-h.expandable, .act-sub .sub-head):hover {
+  background: var(--tray-hover);
+}
+.act-xmark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  stroke: var(--danger);
+  stroke-width: 1.7;
+}
+
+.g-live {
+  color: var(--text-2);
+}
+.er-count {
+  flex: none;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+.er-stat {
+  flex: none;
+}
+.er-count::before,
+.er-stat::before {
+  content: '·' / '';
+  color: var(--text-3);
+  margin: 0 9px 0 2px;
+}
+
+.er-path {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0 6px;
+}
+.er-path-t {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-code);
+  color: var(--text-2);
+  word-break: break-all;
+}
+.act-live {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: var(--fs-read);
+}
+.act-live > .crest {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.act-live .lv-obj {
+  font-size: 1em;
+  color: var(--text-object);
+}
+.act-live .lv-verb {
+  margin-right: 4.5px;
+}
+.act-fail {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.act-cmd {
+  padding: var(--sp-3) calc(var(--sp-4) + 48px) var(--sp-3) var(--sp-4);
+  font-family: var(--font-mono);
+  font-size: var(--fs-code);
+  line-height: var(--lh-read);
+  color: var(--term-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.act-cmd .cmd-w {
+  display: inline-block;
+  max-width: 100%;
+}
+.act-cmd .cmd-flag {
+  color: var(--term-text-2);
+}
+.act-cmd:has(+ .term) {
+  border-bottom: 1px solid var(--term-rule);
+}
+.act-cmd-sig {
+  color: var(--term-text-3);
+  user-select: none;
+}

@@ -1,0 +1,661 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.review-diff.reader {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface);
+  --ed: var(--surface);
+  --gt: var(--panel);
+  --b-mod: color-mix(in srgb, var(--mod-text) 15%, var(--ed));
+  --b-mod-out: color-mix(in srgb, var(--mod-text) 5%, var(--ed));
+  --cols: 12px minmax(0, 1fr) 30px minmax(0, 1fr) 12px;
+}
+.md-pane .review-diff.reader,
+.md-pane .tm-reader {
+  background: var(--panel);
+  --ed: var(--panel);
+  --gt: var(--card-2);
+}
+.reader.empty {
+  flex: 1;
+}
+
+.review-diff.tm-reader {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.tm-reader > .reader {
+  flex: 1;
+}
+.tm-reader > .review-empty {
+  padding: var(--sp-5) var(--sp-4);
+}
+.reader .tp-head {
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: 0;
+}
+
+.reader .bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+.reader .bar .row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  height: 26px;
+}
+.reader .bar {
+  container: rbar / inline-size;
+}
+.review-view.review-dock {
+  container: rhead / inline-size;
+}
+.reader .bar .vm-btn {
+  white-space: nowrap;
+}
+.reader .bar .grp {
+  display: contents;
+}
+@container rbar (max-width: 559px) {
+  .reader .bar .r2 .vm-tag {
+    display: none;
+  }
+}
+@container rhead (max-width: 439px) {
+  .stepper.files .pos,
+  .ladder-head .back-btn .bk-word {
+    display: none;
+  }
+  .review-dock .ladder-head.dock,
+  .review-dock .ladder-head.dock .right {
+    gap: 4px;
+  }
+  .rev-head-acts .stepper.files {
+    margin-left: 0;
+  }
+  .review-dock .ladder-head .fname {
+    gap: 5px;
+    margin-right: 0;
+  }
+}
+@container rbar (max-width: 439px) {
+  .stepper.files .pos {
+    display: none;
+  }
+  .reader .bar .row.r2:has(.g1 .vm) {
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+    gap: 2px;
+  }
+  .reader .bar .r2:has(.g1 .vm) .grp {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    height: 26px;
+  }
+  .reader .bar .g2 > .sep:first-child {
+    display: none;
+  }
+  .reader .bar .g1 .vm {
+    min-width: 0;
+  }
+  .reader .bar .g1 .vm-btn {
+    max-width: 100%;
+  }
+  .reader .bar .g1 .vm-cur {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.reader .grow {
+  flex: 1;
+}
+.reader .bar .sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 5px;
+  flex: none;
+  background: var(--border);
+}
+.reader .dfind {
+  display: flex;
+  align-items: center;
+  margin-top: 2px;
+}
+.reader .dfind > * {
+  flex: 1;
+}
+
+.rev-head-title {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+.rev-head-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.fname {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  padding-left: 2px;
+  margin-right: 4px;
+}
+.fname .b {
+  flex: 0 1 auto;
+  min-width: 2ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-ui);
+  color: var(--text);
+  white-space: nowrap;
+}
+.fname .kind {
+  flex: none;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.icon-btn.rd-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--text-2);
+}
+.icon-btn.rd-btn:hover {
+  background: var(--card-2);
+  color: var(--text);
+}
+.icon-btn.rd-btn.tg[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.icon-btn.rd-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.4;
+}
+.icon-btn.rd-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+  color: var(--text-2);
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.stepper.files {
+  margin-left: var(--sp-1);
+}
+.stepper .pos {
+  min-width: 38px;
+  padding: 0 2px;
+  text-align: center;
+  white-space: nowrap;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.reader .chg-count {
+  flex: none;
+  padding: 0 var(--sp-1) 0 var(--sp-2);
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.reader .titles {
+  flex: none;
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  height: 26px;
+  background: var(--card-2);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+.reader .titles .t {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 var(--sp-3) 0 var(--sp-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.reader .titles .t.l {
+  grid-column: 1 / 3;
+}
+.reader .titles .t.r {
+  grid-column: 4 / 6;
+}
+.reader .titles .t.u {
+  grid-column: 1 / 6;
+}
+.reader .titles .ref {
+  font-family: var(--font-mono);
+  font-size: var(--fs-code-meta);
+  line-height: 16px;
+  padding: 0 5px;
+  border-radius: var(--r-1);
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+}
+.reader .titles .now {
+  color: var(--text-2);
+}
+
+.reader .dbody {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--cols);
+  grid-template-rows: minmax(0, 1fr);
+}
+.reader .dbody.uni {
+  grid-template-columns: minmax(0, 1fr) 12px;
+}
+.reader > .md-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.reader .dbody-note {
+  padding: var(--sp-7) var(--sp-5);
+  color: var(--text-3);
+  font-size: var(--fs-ui);
+}
+.reader .pane {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  background: var(--ed);
+  outline: none;
+}
+.reader .pane::-webkit-scrollbar {
+  display: none;
+}
+.reader .pane.pl {
+  grid-column: 2;
+}
+.reader .pane.pr {
+  grid-column: 4;
+}
+.reader .pane.pu {
+  grid-column: 1;
+}
+.reader .lines {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  font: var(--fs-code) / 20px var(--font-mono);
+}
+.reader .r.tail {
+  flex: 1 0 var(--sp-8);
+}
+.reader.wrap .lines {
+  width: 100%;
+}
+.reader .r {
+  display: flex;
+  min-height: 20px;
+}
+.reader .tx {
+  flex: 1 0 auto;
+  white-space: pre;
+  padding: 0 var(--sp-3);
+  color: var(--text-2);
+  background: var(--band, transparent);
+}
+.reader.wrap .tx {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reader .gut {
+  position: sticky;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  background: linear-gradient(var(--band, transparent), var(--band, transparent)), var(--gt);
+}
+.reader .pl .gut {
+  right: 0;
+  border-left: 1px solid var(--border);
+}
+.reader .pr .gut,
+.reader .pu .gut {
+  left: 0;
+  border-right: 1px solid var(--border);
+}
+.reader .g {
+  width: 40px;
+  flex: none;
+  padding-right: 9px;
+  text-align: right;
+  color: var(--text-3);
+  font-size: var(--fs-code-meta);
+  user-select: none;
+}
+.reader .pu .g {
+  width: 38px;
+}
+.reader .g.open {
+  cursor: pointer;
+}
+.reader .g.open:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.reader .sg {
+  display: inline-block;
+  width: 14px;
+  margin-left: calc(-1 * var(--sp-2));
+  text-align: center;
+  color: var(--text-3);
+  user-select: none;
+}
+.reader .chk {
+  position: relative;
+  width: 0;
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding-top: 3px;
+}
+.reader.keeping .chk {
+  width: 22px;
+}
+.reader .chk .keep {
+  width: 13px;
+  height: 13px;
+  border-width: 1px;
+  border-radius: 3px;
+  padding: 0;
+}
+.reader .chk .keep.on {
+  background: var(--text-3);
+  border-color: var(--text-3);
+}
+
+.reader .seam {
+  grid-column: 3;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--gt);
+}
+.reader .seam .f-mod {
+  fill: var(--b-mod);
+}
+.reader .seam .f-add {
+  fill: var(--add-bg);
+}
+.reader .seam .f-del {
+  fill: var(--del-bg);
+}
+.reader .seam .e {
+  fill: none;
+  stroke-width: 1;
+}
+.reader .seam .e-mod {
+  stroke: color-mix(in srgb, var(--mod-text) 35%, transparent);
+}
+.reader .seam .e-add {
+  stroke: color-mix(in srgb, var(--add-text) 45%, transparent);
+}
+.reader .seam .e-del {
+  stroke: color-mix(in srgb, var(--del-text) 45%, transparent);
+}
+.reader .seam .left-out {
+  opacity: 0.35;
+}
+
+.reader .r.mod {
+  --band: var(--b-mod);
+}
+.reader .r.add {
+  --band: var(--add-bg);
+}
+.reader .r.del {
+  --band: var(--del-bg);
+}
+.reader.split .blk .tx {
+  color: var(--text);
+}
+.reader .pu .r.del .gut {
+  --band: var(--del-gutter);
+}
+.reader .pu .r.add .gut {
+  --band: var(--add-gutter);
+}
+.reader .pu .r.del .tx,
+.reader .pu .r.del .sg {
+  color: var(--del-text);
+}
+.reader .pu .r.add .tx,
+.reader .pu .r.add .sg {
+  color: var(--add-text);
+}
+.reader mark.ild {
+  color: inherit;
+  background: none;
+  border-radius: 2px;
+}
+.reader .r.mod mark.ild {
+  background: color-mix(in srgb, var(--mod-text) 30%, transparent);
+}
+.reader .pu .r.del mark.ild {
+  background: color-mix(in srgb, var(--del-text) 30%, transparent);
+}
+.reader .pu .r.add mark.ild {
+  background: color-mix(in srgb, var(--add-text) 30%, transparent);
+}
+
+.reader .blk {
+  position: relative;
+}
+.reader .blk.nil::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.5px;
+  height: 1px;
+  z-index: 2;
+  pointer-events: none;
+}
+.reader .blk.k-add.nil::after {
+  background: color-mix(in srgb, var(--add-text) 45%, transparent);
+}
+.reader .blk.k-del.nil::after {
+  background: color-mix(in srgb, var(--del-text) 45%, transparent);
+}
+.reader .r.z {
+  min-height: 0;
+  height: 0;
+}
+.reader .r.z .gut {
+  z-index: 3;
+  margin-left: auto;
+  background: none;
+  border-color: transparent;
+}
+.reader .r.z .chk {
+  padding-top: 0;
+}
+.reader .r.z .keep {
+  margin-top: -7px;
+}
+.reader .blk.cur .g {
+  color: var(--text);
+}
+.reader .blk.left-out .tx,
+.reader .blk.left-out .g {
+  opacity: 0.4;
+}
+.reader .blk.left-out.mod {
+  --band: var(--b-mod-out);
+}
+.reader .blk.left-out.add {
+  --band: color-mix(in srgb, var(--add-bg) 45%, var(--ed));
+}
+.reader .blk.left-out.del {
+  --band: color-mix(in srgb, var(--del-bg) 45%, var(--ed));
+}
+.reader .blk.left-out.nil::after {
+  opacity: 0.4;
+}
+.reader .lo-tag {
+  position: absolute;
+  z-index: 2;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: var(--r-1);
+  white-space: nowrap;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font: var(--fw-medium) var(--fs-label) / 14px var(--font-ui);
+}
+.reader .pl .lo-tag {
+  right: calc(100% + 4px);
+  top: 1px;
+}
+.reader .pl .r.z .lo-tag {
+  top: -8px;
+}
+.reader .pu .lo-tag {
+  right: var(--sp-3);
+  top: 2px;
+}
+
+.reader .r.fold {
+  height: 24px;
+  min-height: 24px;
+  --band: var(--card-2);
+  border-block: 1px solid var(--border);
+}
+.reader .r.fold:not(.fixed) {
+  cursor: pointer;
+}
+.reader .r.fold .tx {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-3);
+  font: var(--fs-label) / 1 var(--font-ui);
+}
+.reader .r.fold:not(.fixed):hover .tx,
+.reader .r.fold:focus-visible .tx {
+  color: var(--text);
+}
+.reader .r.fold:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.reader .r.fold svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.reader .r.fold .fold-scope {
+  font-family: var(--font-mono);
+  font-size: var(--fs-code-meta);
+}
+
+.reader .ov {
+  position: relative;
+  background: var(--ed);
+  cursor: pointer;
+}
+.reader .ov.l {
+  grid-column: 1;
+  border-right: 1px solid var(--border);
+}
+.reader .ov.r {
+  grid-column: 5;
+  border-left: 1px solid var(--border);
+}
+.reader .dbody.uni .ov.r {
+  grid-column: 2;
+}
+.reader .ov .th {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  pointer-events: none;
+}
+.reader .ov i {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  min-height: 2px;
+  border-radius: 1px;
+  opacity: 0.6;
+}
+.reader .ov i.mod {
+  background: var(--mod-text);
+}
+.reader .ov i.add {
+  background: var(--add-text);
+}
+.reader .ov i.del {
+  background: var(--del-text);
+}
+.reader .ov i.z {
+  transform: translateY(-50%);
+}
+.reader .ov i.cur {
+  left: 1px;
+  right: 1px;
+  opacity: 1;
+}
+.reader .ov i.left-out {
+  opacity: 0.2;
+}

@@ -1,0 +1,80 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.ins-view .sk {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--card);
+  border-radius: var(--r-2);
+}
+.ins-view .sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--text-3) 15%, transparent),
+    transparent
+  );
+  animation: sk-sheen 1.3s var(--ease) infinite;
+}
+@keyframes sk-sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ins-view .sk::after {
+    animation: none;
+  }
+}
+.ins-view .ins-skel .sk-div {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-6);
+  padding: var(--sp-2) 2px;
+}
+.ins-view .ins-skel .sk-div .rule {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.ins-view .ins-skel .sk-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+.ins-view .ins-skel .sk-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ins-view .ins-skel .sk-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 128px;
+  margin-top: var(--sp-4);
+}
+.ins-view .ins-skel .sk-bars .sk {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+}
+.ins-view .ins-skel .sk-cards2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.ins-view .ins-skel .sk-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+.ins-view .ins-skel .sk-rows .sk {
+  height: 12px;
+}

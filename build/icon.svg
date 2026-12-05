@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ShanFlow app icon">
+  <title>ShanFlow — App Icon (Q6 ruling: the Live Dot on ink)</title>
+  <!-- Ground: ink #101418 (the app bg token). Corner radius 114 approximates the macOS
+       superellipse safe area; export the square Windows tile from the same art with rx=0.
+       One engineered hairline (border token #242C37), no shadow. The D disc (Q6, ratified
+       2026-08-04) sits at ~67% of the tile; the void is the Q7-tuned period, tails running
+       past the disc edge so it exits both sides. -->
+  <rect x="0" y="0" width="512" height="512" rx="114" fill="#101418"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="112.5" fill="none" stroke="#242C37" stroke-width="3"/>
+  <defs>
+    <mask id="signal-void">
+      <rect width="512" height="512" fill="#fff"/>
+      <g transform="translate(83.2 83.2) scale(2.7)">
+        <path d="M10 64 L34 64 C43 64 45 48 52 48 C61 48 67 80 76 80 C83 80 85 64 94 64 L118 64"
+              fill="none" stroke="#000" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </mask>
+  </defs>
+  <circle cx="256" cy="256" r="124.2" fill="#D9A441" mask="url(#signal-void)"/>
+</svg>

@@ -1,0 +1,242 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import './boot/bootstrap'
+import { app } from 'electron'
+import { join } from 'path'
+import { homedir } from 'os'
+import { type FileContent, sessionRoot } from '@shared/protocol'
+import { SessionManager } from './session/session-manager'
+import { wireTerminals } from './boot/terminal-wiring'
+import { SmartRunManager } from './smart-run/smart-run-manager'
+import { wireUpdateCheck } from './boot/update-wiring'
+import { claudeSignInCounter, wireAnalytics } from './boot/analytics-wiring'
+import { UsageEventTap } from './analytics/usage-event-tap'
+import { signedInOnce } from './analytics/signed-in'
+import { SmartRunStore } from './smart-run/smart-run-store'
+import { resolveLoginShellEnv } from './boot/shell-env'
+import { countEngineAuth, wireEngineEvents, wireMcpRosterEvents } from './boot/engine-events'
+import { wireNearLimit } from './boot/near-limit-wiring'
+import { fanOutSessionEvents } from './boot/session-event-fanout'
+import { modelCatalog } from './boot/model-catalog'
+import {
+  adoptLoginShellEnv,
+  analyzeSmartRun,
+  claudeAccount,
+  claudeLogin,
+  ClaudeSignInService,
+  forgetClaudeAccount,
+  diagnoseSmartRunFailure,
+  getSupportedModels,
+  isSupportedModel,
+  proposeStdinAnswers,
+  steerSmartRun
+} from './agent-adapter'
+import { defaultPorts, toolWindowPorts } from './wiring'
+import { getContextStats } from './stats/context-stats'
+import { getUsageStats } from './stats/usage-stats'
+import { UsageStatsCache } from './stats/usage-stats-cache'
+import { readImageData } from './allowed-root'
+import { readFileForViewer, resolveWithin } from './file-viewer/file-viewer'
+import { ChangesWatchers } from './changes/changes-watcher'
+import { LocalHistoryCapture, defaultLocalHistoryGit } from './history/local-history'
+import { emit, getMainWindow, hasLiveMainWindow, pushPtyData, reopenMainWindow, showSession, wireMainWindow } from './windows/main-window'
+import { ToolWindowRegistry } from './windows/tool-windows'
+import { TOOL_WINDOW_SPECS } from './windows/tool-window-specs'
+import { wireSchedules } from './boot/schedule-wiring'
+import { electronTurnNotices } from './platform/turn-notices'
+import { followThemeOnTitleBars } from './windows/window-shared'
+import { installAppMenu, refreshAppMenu } from './menu/install-menu'
+import { closeReviewWindowIfBound, onReviewSignal, wireReviewWindow } from './windows/review-window'
+import { ChangesWatchRegistry } from './changes/changes-watch-registry'
+import { TimelineConsumers } from './platform/push-consumers'
+import { QuitGate, registerAppLifecycle } from './boot/app-lifecycle'
+import type { HandlerContext } from './ipc/handler-context'
+import { registerIpcChannels } from './ipc/register-ipc'
+import { allHandlers } from './ipc/handlers'
+
+void adoptLoginShellEnv(resolveLoginShellEnv)
+
+const ports = defaultPorts()
+ports.turnNotices = electronTurnNotices(showSession)
+ports.planUsage.recall(ports.planUsageCache?.get()?.usage.modelScoped ?? [])
+const nearLimit = wireNearLimit(ports, emit, ports.planUsage)
+const updates = wireUpdateCheck(ports.machine, emit)
+const analytics = wireAnalytics(ports.analytics)
+ports.usage = analytics
+const signedIn = signedInOnce(analytics)
+const claudeSignedIn = claudeSignInCounter(analytics, signedIn, { login: claudeLogin, account: claudeAccount })
+
+const changesWatchers = new ChangesWatchers()
+const watchRegistry = new ChangesWatchRegistry(changesWatchers, { listSessions: () => manager.listSessions(), emit })
+const { terminalManager, terminalWindow } = wireTerminals(ports, { toMain: pushPtyData, runs: (projectId) => smartRuns.list(projectId) })
+const toolWindows = new ToolWindowRegistry({ ...toolWindowPorts(ports, { terminal: terminalWindow }), specs: TOOL_WINDOW_SPECS, emit, raiseMainWindow: reopenMainWindow, usage: analytics })
+
+const timelineConsumers = new TimelineConsumers({
+  sessionProjectId: (sessionId) => ports.sessionStore.getSession(sessionId)?.projectId,
+  resyncCheckpoint: (projectId, files) => void localHistory.resyncCheckpoint(projectId, files)
+})
+
+const manager: SessionManager = new SessionManager(
+  fanOutSessionEvents({ emit, watchRegistry, nearLimit, toolWindows, usage: new UsageEventTap(analytics, ports.sessionStore, signedIn) }),
+  ports,
+  onReviewSignal,
+  (projectId, body) => timelineConsumers.push(projectId, body),
+  (sessionId) => {
+    closeReviewWindowIfBound(sessionId)
+    toolWindows.closeForSession(sessionId)
+    watchRegistry.drop(sessionId)
+    terminalManager.closeForSession(sessionId)
+  }
+)
+manager.start()
+const schedules = wireSchedules({ ports, manager, emit, open: showSession, modelSupported: isSupportedModel })
+
+const smartRuns = new SmartRunManager(
+  new SmartRunStore(join(app.getPath('userData'), 'smart-runs.json')),
+  {
+    emit: (e) => {
+      emit(e)
+      terminalWindow.smartRunEvent(e)
+    },
+    getProjectPath: (projectId) => ports.projectStore.getProject(projectId)?.path,
+    helperModel: () => ports.settings.getSettings().helperModel,
+    analyze: analyzeSmartRun,
+    steer: steerSmartRun,
+    proposeAnswers: proposeStdinAnswers,
+    diagnose: diagnoseSmartRunFailure,
+    resolveEnv: resolveLoginShellEnv
+  }
+)
+
+const usageCache = new UsageStatsCache(join(app.getPath('userData'), 'usage-stats-cache.json'), app.getVersion())
+const quitGate = new QuitGate()
+
+const rendererGone = (): void => {
+  terminalManager.detachWhere((sessionId) => !terminalWindow.drawsSession(sessionId))
+  watchRegistry.releaseAll()
+  manager.asides.releaseAll()
+}
+wireMainWindow({
+  onClosed: rendererGone,
+  onRendererReload: () => {
+    rendererGone()
+    analytics.count('renderer.reloaded')
+  },
+  notifyOnNeedsYouEnabled: () => ports.settings.getSettings().notifyOnNeedsYou,
+  sessionTitle: (sessionId) => ports.sessionStore.getSession(sessionId)?.title,
+  onWebContents: (wc) => ports.browserHost.embedIn(wc),
+  onRendererReady: () => schedules.clock.start(),
+  holdClose: () => lifecycle.holdClose(),
+  machineEnding: () => lifecycle.machineEnding()
+})
+wireReviewWindow({
+  manager: () => manager,
+  sessionCwd: (sessionId) => watchRegistry.sessionCwd(sessionId),
+  acquireWatch: (cwd, onDirty) => changesWatchers.acquire(cwd, onDirty),
+  noteTurnSettled: (projectId) => localHistory.noteTurnSettled(projectId),
+  sessionProjectId: (sessionId) => ports.sessionStore.getSession(sessionId)?.projectId
+})
+
+const localHistory = new LocalHistoryCapture({
+  watchers: changesWatchers,
+  git: defaultLocalHistoryGit(),
+  shadowRoot: join(app.getPath('userData'), 'local-history'),
+  turnActive: (projectId) => manager.hasActiveTurnInProject(projectId),
+  onExternalPoint: (projectId, files) => manager.timeline.onExternalChangePoint(projectId, files)
+})
+
+function reconcileLocalHistory(): void {
+  for (const p of ports.projectStore.listProjects()) localHistory.start(p.id, p.path)
+}
+
+function readReviewFile(sessionId: string, relPath: string): FileContent {
+  const session = manager.listSessions().find((s) => s.id === sessionId)
+  if (!session) return { kind: 'missing', path: relPath }
+  const abs = resolveWithin(sessionRoot(session), relPath)
+  if (!abs) return { kind: 'missing', path: relPath }
+  return readFileForViewer(abs)
+}
+
+const ctx: HandlerContext = {
+  manager,
+  sessionStore: ports.sessionStore,
+  projectStore: ports.projectStore,
+  projectLinkStore: ports.projectLinks!,
+  workspaceStore: ports.workspaceStore,
+  workspacesChanged: refreshAppMenu,
+  groupStore: ports.groupStore,
+  settingsStore: ports.settings,
+  staging: ports.staging,
+  terminalManager,
+  smartRuns,
+  schedules: schedules.ipc,
+  remoteSync: manager.remoteSync,
+  updates,
+  analytics,
+  quit: quitGate,
+  watches: watchRegistry,
+  timelineConsumers,
+  localHistory,
+  nearLimit: nearLimit.monitor,
+  codexEngine: ports.codexEngine!,
+  browser: ports.browser,
+  toolWindows,
+  emit,
+  getMainWindow,
+  readImageData,
+  readReviewFile,
+  detectAccount: async () => ({ claude: claudeAccount() }),
+  claudeSignIn: new ClaudeSignInService(forgetClaudeAccount),
+  reconcileLocalHistory,
+  providers: ports.providers,
+  ...modelCatalog(ports, {
+    claude: () => getSupportedModels(homedir(), ports.planUsage).finally(claudeSignedIn),
+    providers: () => ports.providers.supportedModelEntries()
+  }),
+  contextStats: (filters) => getContextStats(ports.sessionStore, ports.projectStore, filters),
+  usageStats: (filters) =>
+    usageCache.remember(filters, getUsageStats(ports.sessionStore, ports.projectStore, filters, ports.usageTurns)),
+  cachedUsageStats: (filters) => usageCache.get(filters)
+}
+
+wireEngineEvents(ctx.codexEngine, emit, nearLimit.monitor, manager.projectAdmin)
+countEngineAuth(ctx.codexEngine, analytics, signedIn)
+wireMcpRosterEvents(ports.mcpRosters, ctx.codexEngine, emit)
+
+const handlers = allHandlers(ctx)
+
+registerIpcChannels(handlers, (msg, senderId) => terminalWindow.input(msg, senderId), toolWindows)
+
+if (!app.isPackaged && process.env['CCUI_DEBUG_PORT']) {
+  app.commandLine.appendSwitch('remote-debugging-port', process.env['CCUI_DEBUG_PORT'])
+}
+
+void app.whenReady().then(() => installAppMenu(() => ports.workspaceStore.listWorkspaces())).then(followThemeOnTitleBars)
+
+const lifecycle = registerAppLifecycle({
+  quit: quitGate,
+  emit,
+  quitFacts: () => ({
+    ...schedules.quitFacts(),
+    processes: terminalManager.busyCount() + smartRuns.liveCount()
+  }),
+  hasLiveWindow: hasLiveMainWindow,
+  preWarmBoot: () => manager.engine.preWarmBoot(),
+  ensureProxy: () => ports.providers.ensureProxy(),
+  reconcileLocalHistory,
+  importSessions: () => manager.projectAdmin.importAllSessions(),
+  quitting: (via, busy) => analytics.quit(via, busy),
+  shutdown: {
+    disposeManager: () => {
+      const codexGone = ports.codexEngine?.dispose()
+      manager.dispose()
+      return codexGone
+    },
+    closeAppTools: () => void ports.appTools.close(),
+    disposeDiagramValidator: () => ports.diagramValidator.dispose(),
+    stopLocalHistory: () => localHistory.stopAll(),
+    disposeTerminals: () => terminalManager.disposeAll(),
+    disposeSmartRuns: () => smartRuns.disposeAll(),
+    flushTimelineGloss: () => ports.timeline.flushGlossWrites?.(),
+    shutdownProviders: () => ports.providers.shutdown()
+  }
+})

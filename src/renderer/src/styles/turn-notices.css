@@ -1,0 +1,122 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.turn-notices {
+  position: fixed;
+  z-index: var(--z-popover);
+  top: calc(var(--titlebar-h) + 8px);
+  right: calc(var(--dock-track, 0px) + 12px);
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.tf-note {
+  position: relative;
+  pointer-events: auto;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-2);
+  animation: tf-note-in 180ms var(--ease);
+  transition:
+    opacity 160ms var(--ease),
+    transform 160ms var(--ease);
+}
+.tf-note.out {
+  opacity: 0;
+  transform: translateX(8px);
+}
+@keyframes tf-note-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+@keyframes tf-note-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf-note {
+    animation-name: tf-note-fade;
+  }
+  .tf-note.out {
+    transform: none;
+  }
+}
+.tf-note-open {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-size: var(--fs-label);
+  color: var(--text-2);
+}
+.tf-note-open:hover {
+  background: var(--card-2);
+}
+.tf-note-open .s-dot {
+  flex: none;
+  margin-top: calc((1lh - 8px) / 2);
+}
+.tf-note-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tf-note-body b {
+  padding-right: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.tf-note-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.tf-note-text em {
+  font-style: normal;
+  color: var(--text);
+}
+.tf-note-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease);
+}
+.tf-note:is(:hover, :focus-within) .tf-note-x {
+  opacity: 1;
+}
+.tf-note-x:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.tf-note-x svg {
+  width: 12px;
+  height: 12px;
+}

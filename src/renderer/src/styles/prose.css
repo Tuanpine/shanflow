@@ -1,0 +1,163 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.assist code.inl,
+.assist :not(pre) > code,
+.user-bubble.md :not(pre) > code,
+.user-bubble.md > code,
+.agent-detail-body :not(pre) > code,
+.aside-q code,
+.focused-conv .cm-bubble :not(pre) > code,
+.mag-content :not(pre) > code,
+.srun-candidates code,
+.srun-answers code,
+.srun-prose :not(pre) > code,
+.srun-trow .pat,
+.review-diff .md-preview code,
+.fv-md code,
+.rp-gist :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  background: var(--code-veil);
+  color: var(--text-strong);
+  border-radius: var(--r-1);
+  padding: 1px 5px;
+}
+
+.mag-content :not(pre) > code {
+  border-radius: 0.28em;
+  padding: 0.06em 0.3em;
+}
+
+.assist pre,
+.srun-prose pre,
+.agent-detail-body pre,
+.focused-conv .cm-bubble pre,
+.mag-content pre,
+.fv-md pre,
+.review-diff .md-preview pre,
+.rp-gist pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+  padding: 11px 13px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-code);
+  line-height: var(--lh-read);
+}
+
+.focused-conv .cm-bubble pre {
+  padding: 9px 11px;
+}
+
+.mag-content pre {
+  padding: 0.85em 1em;
+  font-size: calc(var(--fs-code) / var(--fs-read) * 1em);
+}
+
+.assist pre code,
+.srun-prose pre code,
+.agent-detail-body pre code,
+.focused-conv .cm-bubble pre code,
+.mag-content pre code,
+.fv-md pre code,
+.review-diff .md-preview pre code,
+.rp-gist pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+
+.assist strong,
+.assist b,
+.srun-prose strong,
+.user-bubble.md strong,
+.user-bubble.md b,
+.agent-detail-body strong,
+.agent-detail-body b,
+.focused-conv .cm-bubble strong,
+.focused-conv .cm-bubble b,
+.mag-content strong,
+.mag-content b,
+.review-diff .md-preview strong,
+.review-diff .md-preview b,
+.fv-md strong,
+.fv-md b {
+  font-weight: var(--fw-semibold);
+}
+
+.men {
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+.men.hash {
+  color: var(--msg);
+}
+.men.agent {
+  color: var(--agent);
+}
+
+.iref,
+.tref {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: baseline;
+  max-width: 26ch;
+  padding: 1.5px 7px;
+  margin: 0 1px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: var(--card-2);
+  font-size: var(--fs-label);
+  line-height: var(--lh-flush);
+  color: var(--text-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.iref:hover,
+.tref:hover {
+  background: var(--card);
+  border-color: var(--border-strong);
+}
+.iref .g,
+.tref .g {
+  flex: none;
+  color: var(--text-3);
+  font-family: var(--font-ui);
+}
+.tref .g {
+  font-family: var(--font-mono);
+}
+.iref .g svg,
+.ref-peek .pk-g svg {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  vertical-align: -1.5px;
+  fill: none;
+  stroke: currentColor;
+}
+.iref .prev {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.iref .nm,
+.tref .nm {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+.iref :is(.prev, .nm),
+.tref .nm {
+  padding-bottom: 3px;
+  margin-bottom: -3px;
+}
+.iref .ct {
+  flex: none;
+  color: var(--text-3);
+}

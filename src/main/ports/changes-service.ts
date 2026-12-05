@@ -1,0 +1,14 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { BranchChanges, BranchInfo, ChangesSummary, DiffIgnore, FileVsBranch, GitLogPage } from '@shared/protocol'
+
+export interface ChangesService {
+  getChanges(cwd: string, ignore?: DiffIgnore): Promise<ChangesSummary>
+  gitBranch(cwd: string): Promise<string | null>
+  listBranches(cwd: string): Promise<BranchInfo[]>
+  getBranchChanges(cwd: string, base: string, ignore?: DiffIgnore): Promise<BranchChanges>
+  gitLog(cwd: string, opts: { path?: string | undefined; skip: number }): Promise<GitLogPage>
+  commitChanges(cwd: string, hash: string): Promise<ChangesSummary>
+  fileLog(path: string, skip: number): Promise<GitLogPage>
+  listBranchesAt(path: string): Promise<BranchInfo[]>
+  diffFileWithBranch(path: string, branch: string): Promise<FileVsBranch>
+}

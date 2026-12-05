@@ -1,0 +1,134 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import type { FileContent } from '@shared/protocol'
+import { toLines, useHighlightReady, whenHighlightReady, type Line } from './highlight'
+import type { LineRange } from './fileFind'
+import { markLine } from './markLine'
+import { GutterMarks, conflictLines, type GitLines } from './gitMarks'
+import { trace } from '../components/lib/trace'
+import { useMeasuredRowHeight, useRowWindow } from '../components/lib/useRowWindow'
+
+const log = trace('fileviewer')
+const MAX_HIGHLIGHT_CHARS = 300_000
+
+export function CodeView({
+  content,
+  wrap = false,
+  noVirtual = false,
+  scrollRef,
+  matchesByLine,
+  focusLine,
+  git
+}: {
+  content: FileContent
+  wrap?: boolean | undefined
+  noVirtual?: boolean | undefined
+  scrollRef: RefObject<HTMLElement | null>
+  matchesByLine?: Map<number, LineRange[]> | undefined
+  focusLine?: number | undefined
+  git?: GitLines | undefined
+}): React.JSX.Element {
+  const target = content.line
+  const probeRef = useRef<HTMLDivElement>(null)
+  const noWindow = useRef<HTMLElement | null>(null)
+  const [hot, setHot] = useState<number | null>(null)
+  const markers = useMemo(
+    () => (git?.conflict ? conflictLines(content.text ?? '') : null),
+    [git?.conflict, content.text]
+  )
+
+  const highlightReady = useHighlightReady()
+  const lang = content.lang ?? 'plain'
+  useEffect(() => {
+    if (lang !== 'plain') void whenHighlightReady()
+  }, [lang])
+  const text = content.text ?? ''
+  const shownLang = highlightReady && text.length <= MAX_HIGHLIGHT_CHARS ? lang : 'plain'
+  const lines = useMemo(() => toLines(text, shownLang), [text, shownLang])
+
+  useEffect(() => {
+    log('code-render', { lang, lines: lines.length, truncated: !!content.truncated })
+  }, [lang, lines.length, content.truncated])
+
+  const rowHeight = useMeasuredRowHeight(probeRef)
+  const { first, end, padTop, padBottom } = useRowWindow({
+    scrollRef: wrap || noVirtual ? noWindow : scrollRef,
+    rowCount: lines.length,
+    rowHeight
+  })
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || target == null) return
+    scrollToLine(el, target, rowHeight, wrap)
+  }, [scrollRef, target, rowHeight, content, wrap])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || focusLine == null) return
+    scrollToLine(el, focusLine, rowHeight, wrap)
+  }, [scrollRef, focusLine, rowHeight, wrap])
+
+  const visible = lines.slice(first, end)
+
+  return (
+    <div className="fv-pane show">
+      {content.truncated && (
+        <div className="fv-trunc">
+          <svg fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+            <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+          </svg>
+          Large file — showing the first {lines.length.toLocaleString()} lines (5 MB preview limit).
+          Open in your editor to see the whole file.
+        </div>
+      )}
+      <div className={wrap ? 'fv-code wrap' : 'fv-code'}>
+        <div
+          ref={probeRef}
+          className="fv-line"
+          aria-hidden="true"
+          style={{ position: 'absolute', visibility: 'hidden', pointerEvents: 'none' }}
+        >
+          <span className="fv-gut">0</span>
+          <span className="fv-txt"> </span>
+        </div>
+        {padTop > 0 && <div style={{ height: padTop }} aria-hidden="true" />}
+        {visible.map((tokens, i) => {
+          const n = first + i + 1
+          const hl = target === n
+          const marks = matchesByLine?.get(n)
+          return (
+            <div key={n} data-n={n} className={`fv-line${hl ? ' hl' : ''}${markers?.has(n) ? ' conflict-mark' : ''}`}>
+              <span className="fv-gut">
+                {n}
+                {git && <GutterMarks n={n} git={git} hot={hot} onHot={setHot} />}
+              </span>
+              <span className="fv-txt">
+                {marks ? markLine(tokens, marks) : tokens.map(plainToken)}
+              </span>
+            </div>
+          )
+        })}
+        {padBottom > 0 && <div style={{ height: padBottom }} aria-hidden="true" />}
+      </div>
+    </div>
+  )
+}
+
+function scrollToLine(el: HTMLElement, n: number, rowHeight: number, wrap: boolean): void {
+  if (wrap) {
+    el.querySelector(`.fv-line[data-n="${n}"]`)?.scrollIntoView({ block: 'center' })
+  } else if (rowHeight > 0) {
+    el.scrollTop = Math.max(0, (n - 1) * rowHeight - el.clientHeight / 2)
+  }
+}
+
+function plainToken(t: Line[number], j: number): ReactNode {
+  return t.cls ? (
+    <span key={j} className={t.cls}>
+      {t.text}
+    </span>
+  ) : (
+    <span key={j}>{t.text}</span>
+  )
+}

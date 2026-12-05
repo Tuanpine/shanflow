@@ -1,0 +1,77 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.dc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+  max-height: 182px;
+  overflow: auto;
+}
+.dc-cand {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--r-2);
+  cursor: pointer;
+  color: var(--text);
+}
+.dc-cand:hover {
+  background: var(--card-2);
+}
+.dc-cand:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 1px;
+}
+.dc-cand .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  align-self: center;
+  background: var(--text-2);
+}
+.dc-cand .dot.waiting {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--text-2);
+}
+.dc-cand .dot.idle {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--text-3);
+}
+.dc-cand .nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-cand :is(.pj, .when) {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  white-space: nowrap;
+}
+.dc-cand .when {
+  margin-left: auto;
+}
+.dc-list.fixed {
+  height: 182px;
+}
+.dc-list.fixed > * {
+  flex: none;
+}
+.dc-cand.hi {
+  background: var(--surface-selected);
+}
+.dc-cand mark {
+  background: none;
+  color: inherit;
+  font-weight: var(--fw-semibold);
+}
+.dc-none {
+  padding: 6px 8px;
+  font-size: var(--fs-ui);
+  color: var(--text-3);
+}

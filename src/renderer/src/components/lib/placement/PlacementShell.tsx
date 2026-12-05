@@ -1,0 +1,202 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { useEffect, useRef, type ReactNode } from 'react'
+import type { InWindowPlacement, PlacementMode } from './mode'
+import type { PlacementWaiting } from './PlacementSwitcher'
+import { SurfaceHead, type SurfaceHeadBack } from './SurfaceHead'
+import { ToolEdge } from './ToolEdge'
+import { floatWidth } from './widths'
+import { useFloatClickAway } from './floatClickAway'
+import { usePopoverMotion, type PopoverMotion } from './popoverMotion'
+import { isComposing } from '../keyboard'
+
+export interface PlacementShellProps extends PopoverMotion {
+  placement: InWindowPlacement
+  allowedModes: PlacementMode[]
+  onPlacement: (m: PlacementMode) => void
+  label: string
+  title: ReactNode
+  meta?: ReactNode
+  actions?: ReactNode
+  waiting?: PlacementWaiting
+  widthTool?: string
+  floatOpening?: string
+  head?: ReactNode
+  focusHint?: ReactNode
+  dockFocusRing?: boolean
+  onDockEscape?: () => void
+  contentOwnsEscape?: boolean
+  backLabel?: ReactNode
+  backTitle?: string
+  onBack?: () => void
+  onClose: () => void
+  closeTitle: string
+  closeInDock?: boolean
+  overlayAbove?: (() => boolean) | undefined
+  className?: string | undefined
+  aside?: ReactNode
+  children: ReactNode
+}
+
+function claim(e: KeyboardEvent): void {
+  e.preventDefault()
+  e.stopPropagation()
+}
+
+interface EscContext {
+  shift: boolean
+  inside: boolean
+  placement: InWindowPlacement
+  shell: boolean
+  dockHandler: boolean
+}
+
+function ownsEscape(c: EscContext): boolean {
+  if (c.shell && c.inside && !c.shift) return false
+  if (c.placement !== 'dock') return true
+  return c.inside && (c.dockHandler || c.shell)
+}
+
+const focusComposer = (): void => {
+  document.querySelector<HTMLElement>('.composer-wrap [contenteditable="true"]')?.focus()
+}
+
+function useShellEscape(root: React.RefObject<HTMLElement | null>, p: PlacementShellProps): void {
+  const { placement, allowedModes, onClose, onDockEscape, onPlacement, contentOwnsEscape = false } = p
+  const overlayAboveRef = useRef(p.overlayAbove)
+  overlayAboveRef.current = p.overlayAbove
+  useEffect(() => {
+    const overlay = placement === 'popover' || placement === 'float'
+    const dockEscape = onDockEscape ?? focusComposer
+    function onKey(e: KeyboardEvent): void {
+      if (e.key !== 'Escape' || e.defaultPrevented || isComposing(e)) return
+      if (overlayAboveRef.current?.() || root.current?.querySelector('.vm.open')) return
+      const inside = root.current?.contains(document.activeElement) === true
+      if (!ownsEscape({ shift: e.shiftKey, inside, placement, shell: contentOwnsEscape, dockHandler: !!onDockEscape })) return
+      claim(e)
+      if (overlay) onClose()
+      else if (placement === 'dock') dockEscape()
+      else if (allowedModes.includes('dock')) onPlacement('dock')
+      else onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [root, placement, allowedModes, onClose, onDockEscape, onPlacement, contentOwnsEscape])
+}
+
+export function PlacementShell(props: PlacementShellProps): React.JSX.Element {
+  const { placement, allowedModes, onPlacement, label, title, meta, actions, waiting, widthTool } = props
+  const { head, backLabel, backTitle, onBack, onClose, closeTitle } = props
+  const rootRef = useRef<HTMLElement>(null)
+  useShellEscape(rootRef, props)
+  useFloatClickAway(placement === 'float', onClose)
+  const motion = usePopoverMotion(rootRef, label, placement === 'popover' ? props : {})
+
+  const cls = props.className ? ` ${props.className}` : ''
+  const switcher = {
+    placement,
+    allowedModes,
+    onPlacement,
+    switcherLabel: `${label} placement`,
+    waiting
+  }
+
+  const back = onBack ? { label: backLabel, title: backTitle, onClick: onBack } : undefined
+  const overlayHead = head ?? <SurfaceHead title={title} meta={meta} back={back} actions={actions} {...switcher} onClose={onClose} closeTitle={closeTitle} />
+
+  if (placement === 'popover')
+    return (
+      <>
+        <div className="ladder-scrim" onClick={onClose} />
+        <aside
+          ref={rootRef}
+          className={`ladder-popover${cls}`}
+          data-region="panel"
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={label}
+          {...motion.props}
+        >
+          {overlayHead}
+          <div className="ladder-body">{props.children}</div>
+          {motion.grips}
+        </aside>
+      </>
+    )
+
+  if (placement === 'float')
+    return (
+      <aside
+        ref={rootRef}
+        className={`ladder-float${cls}`}
+        data-region="panel"
+        tabIndex={-1}
+        role="dialog"
+        aria-label={label}
+        {...(widthTool ? { style: { width: floatWidth(widthTool, props.floatOpening ?? 'min(720px, 56%)') } } : {})}
+      >
+        {widthTool && <ToolEdge className="float-edge" tool={widthTool} slot="float" pane={() => rootRef.current} />}
+        {overlayHead}
+        <div className="ladder-body">{props.children}</div>
+      </aside>
+    )
+
+  return <DockedShell p={props} rootRef={rootRef} switcher={switcher} back={back} />
+}
+
+interface Switcher {
+  placement: InWindowPlacement
+  allowedModes: PlacementMode[]
+  onPlacement: (m: PlacementMode) => void
+  switcherLabel: string
+  waiting: PlacementWaiting | undefined
+}
+
+function DockedShell({
+  p,
+  rootRef,
+  switcher,
+  back
+}: {
+  p: PlacementShellProps
+  rootRef: React.RefObject<HTMLElement | null>
+  switcher: Switcher
+  back: SurfaceHeadBack | undefined
+}): React.JSX.Element {
+  const { label, title, meta, actions, focusHint, dockFocusRing, onClose, closeTitle, closeInDock = false } = p
+  const full = p.placement === 'full'
+  const aside = full ? p.aside : undefined
+  const main = (
+    <>
+      <SurfaceHead
+        dock
+        title={title}
+        back={back}
+        actions={actions}
+        focusHint={full ? undefined : focusHint}
+        {...switcher}
+        {...(closeInDock ? { onClose, closeTitle } : {})}
+      />
+      {meta && <div className="ladder-meta">{meta}</div>}
+      <div className="ladder-body">{p.children}</div>
+    </>
+  )
+  return (
+    <section
+      ref={rootRef}
+      className={`ladder-dock${full ? ' full' : ''}${aside ? ' has-aside' : ''}${dockFocusRing ? ' has-focus-ring' : ''}${p.className ? ` ${p.className}` : ''}`}
+      data-region="panel"
+      tabIndex={-1}
+      aria-label={`${label} — ${full ? 'full' : 'docked'}`}
+    >
+      {aside ? (
+        <>
+          {aside}
+          <div className="ladder-main">{main}</div>
+        </>
+      ) : (
+        main
+      )}
+    </section>
+  )
+}

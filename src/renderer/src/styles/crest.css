@@ -1,0 +1,55 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+:root {
+  --spd: 1;
+  --live-w: 7.5%;
+  --live-s: 0.7;
+  --live-white: 75%;
+  --live-ink: var(--text-2);
+  --live-every: 4s;
+  --live-tmin: 0.7s;
+  --live-tmax: 1.2s;
+}
+html[data-theme='light'] {
+  --live-white: 30%;
+}
+@property --live-u {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.crest {
+  --live-core: color-mix(in srgb, #fff var(--live-white), var(--accent));
+  color: var(--live-ink);
+  background-image: linear-gradient(
+    100deg,
+    var(--live-ink) 0%,
+    var(--live-ink) calc(50% - var(--live-w)),
+    var(--live-core) calc(50% - var(--live-w) + var(--live-w) * var(--live-s)),
+    var(--live-core) calc(50% + var(--live-w) - var(--live-w) * var(--live-s)),
+    var(--live-ink) calc(50% + var(--live-w)),
+    var(--live-ink) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  --live-m: calc(var(--live-w) * 2 + 11%);
+  background-position: calc(
+      100% + var(--live-m) - (100% + 2 * var(--live-m)) * min(1, var(--live-u) * var(--live-r, 3.333))
+    )
+    0;
+  animation: live-crest calc(var(--live-every) * var(--spd)) linear infinite;
+}
+@keyframes live-crest {
+  to {
+    --live-u: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crest {
+    animation: none;
+    -webkit-text-fill-color: currentColor;
+    background: none;
+  }
+}

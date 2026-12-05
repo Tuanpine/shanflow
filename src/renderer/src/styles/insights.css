@@ -1,0 +1,273 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.ins-view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-6);
+}
+.ins-col {
+  max-width: 880px;
+  margin: 0 auto;
+  --m-hit: var(--accent);
+  --m-miss: color-mix(in srgb, var(--accent) 30%, var(--card-2));
+}
+.ins-view .ins-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.ins-view .ins-head h1 {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.ins-view .ins-refresh {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  background: var(--card-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-label);
+  padding: 6px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+.ins-view .ins-refresh:hover,
+.ins-view .ins-refresh:focus-visible {
+  color: var(--text);
+  border-color: var(--border-strong);
+  outline: none;
+}
+.ins-view .ins-refresh:focus-visible {
+  box-shadow: var(--ring);
+}
+.ins-view .ins-refresh svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ins-view .ins-refresh.spin {
+  pointer-events: none;
+  color: var(--text-3);
+}
+.ins-view .ins-refresh.spin svg {
+  animation: ins-spin 0.9s linear infinite;
+}
+@keyframes ins-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ins-view .ins-refresh.spin svg {
+    animation: none;
+  }
+}
+
+.ins-view .num {
+  font-family: var(--font-ui);
+}
+.ins-view .card-top > .lbl,
+.ins-view .section-lbl > .lbl,
+.ins-view .win-divider > .lbl,
+.ins-view .pu-trend-h > .lbl {
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+.ins-view .stat .lbl,
+.ins-view .pu-sub .lbl {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-regular);
+  color: var(--text-2);
+}
+
+.ins-view .card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+  background: var(--card-2);
+  padding: var(--sp-4);
+}
+.ins-view .card.solo {
+  margin-top: var(--sp-3);
+}
+.ins-view .card-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ins-view .card-top .free-tag,
+.ins-view .card-top .info-i,
+.ins-view .card-top .seg {
+  margin-left: auto;
+}
+.ins-view .free-tag {
+  font-family: var(--font-ui);
+  font-size: var(--fs-label);
+  line-height: var(--lh-flush);
+  color: var(--text-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  padding: 2px 6px;
+}
+.ins-view .info-i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-family: var(--font-ui);
+  display: grid;
+  place-items: center;
+  cursor: help;
+  flex: none;
+}
+
+.ins-view .seg {
+  display: inline-flex;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: 2px;
+  gap: 2px;
+}
+.ins-view .seg button {
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-medium);
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  padding: 4px 11px;
+  border-radius: var(--r-1);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ins-view .seg button.on {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+.ins-view .seg button.on:focus-visible {
+  box-shadow: var(--shadow-1), var(--ring);
+}
+
+.ins-view .table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-label);
+}
+.ins-view .table th {
+  text-align: left;
+  padding: 0 10px 8px;
+  font: var(--fw-regular) var(--fs-label) / 1 var(--font-ui);
+  color: var(--text-3);
+}
+.ins-view .table td {
+  padding: 9px 10px;
+  border-top: 1px solid var(--border);
+  color: var(--text-2);
+}
+.ins-view .table td:first-child {
+  color: var(--text);
+}
+.ins-view .table td.num,
+.ins-view .table th.num {
+  text-align: right;
+}
+.ins-view .table td.num {
+  color: var(--text);
+}
+.ins-view .stat {
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+  background: var(--card-2);
+  padding: var(--sp-4);
+}
+.ins-view .stat .num {
+  display: block;
+  font-size: var(--fs-h2);
+  color: var(--text);
+  margin-top: 6px;
+}
+.ins-view .stat .sub {
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  margin-top: 4px;
+  display: block;
+}
+.ins-view .hbar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+.ins-view .hbar i {
+  display: block;
+  height: 100%;
+  background: var(--text-3);
+  border-radius: 3px;
+}
+.ins-view .hbar.sig i {
+  background: var(--text-2);
+}
+
+.ins-view .cards2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+.ins-view .card + .cards2,
+.ins-view .cards2 + .cards2 {
+  margin-top: var(--sp-3);
+}
+
+.ins-view .early-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: var(--sp-5);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-3);
+  padding: var(--sp-5) var(--sp-6);
+  color: var(--text-2);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+}
+.ins-view .early-panel svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  flex: none;
+  margin-top: 3px;
+}
+.ins-view .early-panel b {
+  color: var(--text);
+  font-weight: inherit;
+}
+.ins-view .ins-empty {
+  padding: 48px 8px;
+  color: var(--text-3);
+  font-size: var(--fs-ui);
+  text-align: center;
+}
+
+@media (max-width: 880px) {
+  .ins-view .cards2 {
+    grid-template-columns: 1fr;
+  }
+}

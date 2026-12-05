@@ -1,0 +1,111 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.ins-view .trend-legend {
+  display: flex;
+  gap: var(--sp-4);
+  margin-top: var(--sp-3);
+  font-size: var(--fs-label);
+  color: var(--text-2);
+}
+.ins-view .trend-legend .sw {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.ins-view .trend-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 128px;
+  margin-top: var(--sp-3);
+}
+.ins-view .tb-cell {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+}
+.ins-view .tb-cell:hover .tb-pop {
+  display: block;
+}
+.ins-view .tb-cell:hover .tb-bar {
+  filter: brightness(1.18);
+}
+.ins-view .tb-bar {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+.ins-view .tb-seg {
+  width: 100%;
+  flex: none;
+}
+.ins-view .tb-seg.s-hit,
+.ins-view .tb-seg.s-tok {
+  background: var(--m-hit);
+}
+.ins-view .tb-seg.s-miss {
+  background: var(--m-miss);
+}
+.ins-view .tb-cell.empty .tb-bar {
+  height: 3px;
+  background: var(--border);
+}
+.ins-view .tb-pop {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  white-space: nowrap;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-2);
+  box-shadow: var(--shadow-2);
+  padding: 6px 9px;
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.ins-view .tb-pop b {
+  color: var(--text);
+  font-weight: inherit;
+}
+.ins-view .tb-pop .r2 {
+  margin-top: 3px;
+}
+.ins-view .tb-cell:first-child .tb-pop {
+  left: 0;
+  transform: none;
+}
+.ins-view .tb-cell:last-child .tb-pop {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.ins-view .tb-mk {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+  margin: 0 4px 0 8px;
+  vertical-align: -1px;
+}
+.ins-view .tb-mk:first-child {
+  margin-left: 0;
+}
+.ins-view .trend-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}

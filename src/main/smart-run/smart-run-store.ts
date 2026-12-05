@@ -1,0 +1,131 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { randomUUID } from 'crypto'
+import type { SmartRunGate, SmartRunResult, SmartRunType } from '@shared/protocol'
+import { atomicWriteSync, loadJsonFileSync } from '../platform/atomic-write'
+import { gatesOf } from './risk'
+import { isRunType, typeOfContract } from './run-type'
+
+export interface SmartRunRecord {
+  id: string
+  projectId: string
+  name: string
+  description: string
+  type: SmartRunType
+  steps: string[]
+  stop: string
+  consequence: string
+  risk: boolean
+  gates: SmartRunGate[]
+  allowed: string[]
+  createdAt: number
+  lastResult?: SmartRunResult
+}
+
+function migrate(raw: Record<string, unknown>): SmartRunRecord {
+  const steps = Array.isArray(raw.steps)
+    ? (raw.steps as string[])
+    : typeof raw.start === 'string' && raw.start
+      ? [raw.start]
+      : []
+  const lastResult = lastResultOf(raw.lastResult as Partial<SmartRunResult> | undefined, steps)
+  const consequence = typeof raw.consequence === 'string' ? raw.consequence : ''
+  return {
+    id: String(raw.id),
+    projectId: String(raw.projectId),
+    name: typeof raw.name === 'string' ? raw.name : 'Run',
+    description: typeof raw.description === 'string' ? raw.description : '',
+    type: isRunType(raw.type) ? raw.type : typeOfContract(steps, consequence),
+    steps,
+    stop: typeof raw.stop === 'string' ? raw.stop : '',
+    consequence,
+    risk: raw.risk === true,
+    gates: gatesOf(raw.gates),
+    allowed: Array.isArray(raw.allowed) ? raw.allowed.filter((s): s is string => typeof s === 'string') : [],
+    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : Date.now(),
+    ...(lastResult ? { lastResult } : {})
+  }
+}
+
+function lastResultOf(last: Partial<SmartRunResult> | undefined, steps: string[]): SmartRunResult | undefined {
+  if (!last || typeof last.at !== 'number') return undefined
+  return {
+    ok: last.ok === true,
+    exitCode: typeof last.exitCode === 'number' ? last.exitCode : null,
+    at: last.at,
+    durationMs: typeof last.durationMs === 'number' ? last.durationMs : 0,
+    stopped: last.stopped === true,
+    stepStates: Array.isArray(last.stepStates) ? last.stepStates : steps.map(() => (last.ok ? 'complete' : 'failed')),
+    ...(typeof last.cwd === 'string' ? { cwd: last.cwd } : {}),
+    ...(Array.isArray(last.stepDurations) ? { stepDurations: last.stepDurations.filter((d) => typeof d === 'number') } : {})
+  }
+}
+
+export class SmartRunStore {
+  private runs: SmartRunRecord[]
+
+  constructor(private readonly path: string) {
+    this.runs = this.load()
+  }
+
+  private load(): SmartRunRecord[] {
+    const loaded = loadJsonFileSync<unknown>(this.path)
+    if (loaded.present && Array.isArray(loaded.value)) {
+      return (loaded.value as Record<string, unknown>[]).map(migrate)
+    }
+    return []
+  }
+
+  private save(): void {
+    atomicWriteSync(this.path, JSON.stringify(this.runs, null, 2))
+  }
+
+  list(projectId: string): SmartRunRecord[] {
+    return this.runs.filter((r) => r.projectId === projectId)
+  }
+
+  get(runId: string): SmartRunRecord | undefined {
+    return this.runs.find((r) => r.id === runId)
+  }
+
+  create(projectId: string, name: string, description: string): SmartRunRecord {
+    const run: SmartRunRecord = {
+      id: randomUUID(),
+      projectId,
+      name,
+      description,
+      type: 'task',
+      steps: [],
+      stop: '',
+      consequence: '',
+      risk: false,
+      gates: [],
+      allowed: [],
+      createdAt: Date.now()
+    }
+    this.runs.push(run)
+    this.save()
+    return run
+  }
+
+  update(
+    runId: string,
+    patch: Partial<
+      Pick<SmartRunRecord, 'name' | 'type' | 'steps' | 'stop' | 'consequence' | 'risk' | 'gates' | 'allowed' | 'lastResult'>
+    >
+  ): SmartRunRecord | undefined {
+    const run = this.get(runId)
+    if (!run) return undefined
+    Object.assign(run, patch)
+    run.gates = run.gates.filter((g) => run.steps.includes(g.step))
+    run.allowed = run.allowed.filter((s) => run.steps.includes(s))
+    this.save()
+    return run
+  }
+
+  delete(runId: string): void {
+    const i = this.runs.findIndex((r) => r.id === runId)
+    if (i < 0) return
+    this.runs.splice(i, 1)
+    this.save()
+  }
+}

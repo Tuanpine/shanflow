@@ -1,0 +1,133 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { InAppPlacement, OpenTerminalResult, TerminalInfo, TerminalItemRef } from '@shared/protocol'
+import { trace } from '../../components/lib/trace'
+import type { PlacementMode } from '../../components/lib/placement/mode'
+import { termDockShown, terminalOnScreen } from '../dock-visibility'
+import { refOf, selectionAfterRemoving, termShown } from '../term-items'
+import type { Slice, StoreGet, StoreSet } from './kit'
+
+const api = window.api
+const log = trace('store')
+
+export type OpenTerminalFailure = Extract<OpenTerminalResult, { unavailable: true }>['reason']
+
+export interface TerminalSlice {
+  terminals: Record<string, TerminalInfo[]>
+  termSel: TerminalItemRef | null
+  termAt: Exclude<InAppPlacement, 'dock'> | null
+
+  loadTerminals(sessionId: string): Promise<void>
+  resyncTerminals(): Promise<void>
+  createTerminal(sessionId: string): Promise<OpenTerminalFailure | null>
+  renameTerminal(sessionId: string, terminalId: string, name: string): void
+  applyTerminalState(terminalId: string, patch: Partial<Pick<TerminalInfo, 'busy' | 'exit' | 'tracked'>>): void
+  addTerminal(info: TerminalInfo): void
+  killTerminal(sessionId: string, terminalId: string): void
+  enterTerminal(terminalId: string): void
+  enterSmartRun(runId: string): void
+  backToTermList(): void
+  setTermAt(placement: InAppPlacement | null): void
+  placeTerminal(m: PlacementMode): void
+  toggleTerminalTool(): void
+  closeTerminalTool(): void
+}
+
+export const createTerminalSlice: Slice<TerminalSlice> = (set, get) => ({
+  terminals: {},
+  termSel: null,
+  termAt: null,
+
+  loadTerminals: async (sessionId) => {
+    const list = await api.listTerminals(sessionId).catch(() => null)
+    if (list) set((s) => ({ terminals: { ...s.terminals, [sessionId]: list } }))
+  },
+  resyncTerminals: async () => {
+    const s = get()
+    const ids = new Set([...Object.keys(s.terminals), ...(s.activeId ? [s.activeId] : [])])
+    await Promise.all([...ids].map((id) => s.loadTerminals(id)))
+    const { terminals, termSel } = get()
+    if (termSel?.kind === 'shell' && !Object.values(terminals).some((l) => l.some((t) => t.terminalId === termSel.id))) set({ termSel: null })
+  },
+  createTerminal: async (sessionId) => {
+    log('createTerminal', { sessionId })
+    const res = await api.openTerminal(sessionId, { cols: 80, rows: 24 }).catch(() => null)
+    if (!res) return 'no-pty'
+    if ('unavailable' in res) return res.reason
+    await get().loadTerminals(sessionId)
+    get().enterTerminal(res.terminalId)
+    return null
+  },
+  renameTerminal: (sessionId, terminalId, name) => {
+    log('renameTerminal', { terminalId, name })
+    api.renameTerminal(terminalId, name).catch(() => {})
+    set((s) => ({
+      terminals: {
+        ...s.terminals,
+        [sessionId]: (s.terminals[sessionId] ?? []).map((t) =>
+          t.terminalId === terminalId ? { ...t, name } : t
+        )
+      }
+    }))
+  },
+  applyTerminalState: (terminalId, patch) => {
+    const s = get()
+    const sessionId = Object.keys(s.terminals).find((k) => s.terminals[k]!.some((t) => t.terminalId === terminalId))
+    if (!sessionId) return void (s.activeId && s.loadTerminals(s.activeId))
+    const list = s.terminals[sessionId]!.map((t) => (t.terminalId === terminalId ? { ...t, ...patch } : t))
+    set({ terminals: { ...s.terminals, [sessionId]: list } })
+  },
+  addTerminal: (info) =>
+    set((s) => {
+      const list = s.terminals[info.sessionId] ?? []
+      if (list.some((t) => t.terminalId === info.terminalId)) return s
+      log('addTerminal', { terminalId: info.terminalId })
+      return { terminals: { ...s.terminals, [info.sessionId]: [...list, info] } }
+    }),
+  killTerminal: (sessionId, terminalId) => {
+    log('killTerminal', { terminalId })
+    api.closeTerminal(terminalId).catch(() => {})
+    set((s) => ({
+      terminals: {
+        ...s.terminals,
+        [sessionId]: (s.terminals[sessionId] ?? []).filter((t) => t.terminalId !== terminalId)
+      },
+      termSel: selectionAfterRemoving(s, { kind: 'shell', id: terminalId })
+    }))
+  },
+  enterTerminal: (terminalId) => enter(set, get, { kind: 'shell', id: terminalId }),
+  enterSmartRun: (runId) => enter(set, get, { kind: 'run', id: runId }),
+  backToTermList: () => set({ termSel: null, smartRunConfirm: null }),
+  setTermAt: (placement) => {
+    const s = get()
+    log('setTermAt', { placement })
+    const shown = s.termAt === 'full' && placement !== 'full' ? termShown(s) : null
+    if (shown) set({ termSel: refOf(shown) })
+    if (placement === 'dock') {
+      if (s.termAt) set({ termAt: null })
+      return s.revealFacet('terminal')
+    }
+    if (placement === null) return set({ termAt: null })
+    if (termDockShown(s)) s.toggleDockCollapsed()
+    if (placement === 'float') s.showSide()
+    set({ termAt: placement })
+  },
+  placeTerminal: (m) => {
+    log('placeTerminal', { m })
+    const s = get()
+    const shown = termShown(s)
+    if (m === 'window') return void s.placeToolWindow('terminal', shown ? refOf(shown) : undefined)
+    if (m !== 'popover') s.summonTool('terminal', m)
+  },
+  toggleTerminalTool: () => {
+    const s = get()
+    if (terminalOnScreen(s)) s.dismissTool('terminal')
+    else s.summonTool('terminal')
+  },
+  closeTerminalTool: () => get().dismissTool('terminal')
+})
+
+function enter(set: StoreSet, get: StoreGet, item: TerminalItemRef): void {
+  log('enterTermItem', item)
+  set({ termSel: item, smartRunConfirm: null })
+  if (!terminalOnScreen(get())) get().summonTool('terminal')
+}

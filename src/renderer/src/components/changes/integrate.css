@@ -1,0 +1,130 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.wt-scope {
+  display: grid;
+  grid-template-columns: 15px 1fr;
+  align-items: center;
+  row-gap: 1px;
+  padding: 2px 12px var(--sp-2);
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  cursor: default;
+}
+.wt-scope svg {
+  width: 11px;
+  height: 11px;
+  stroke: var(--text-3);
+}
+.wt-scope b {
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wt-scope span {
+  grid-column: 2;
+}
+
+.panel-foot .int-wrap {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.int-wrap > .btn {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+}
+
+.int-pop {
+  position: absolute;
+  z-index: 45;
+  bottom: calc(100% + 10px);
+  right: 0;
+  width: 336px;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-2);
+  padding: var(--sp-2);
+}
+.int-pop .ip-facts {
+  padding: 4px var(--sp-2) 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+.int-pop .ip-facts b {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.int-pop .m-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  padding: 6px var(--sp-2);
+  border-radius: var(--r-2);
+}
+.int-pop .m-row:hover {
+  background: var(--card-2);
+}
+.int-pop .m-row .nm {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--fs-label);
+  font-weight: 550;
+  color: var(--text);
+}
+.int-pop .m-row .nm .val {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-code-meta);
+  font-weight: 400;
+  color: var(--text-3);
+}
+.int-pop .m-row .desc {
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  line-height: 1.45;
+}
+.int-pop .m-row .ip-egress {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  line-height: 1.45;
+}
+.int-pop .m-row .ip-egress svg {
+  width: 11px;
+  height: 11px;
+  stroke: var(--text-3);
+  flex: none;
+  margin-top: 1px;
+}
+.int-pop .m-row .ip-egress b {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.int-pop .m-foot {
+  margin-top: 4px;
+  padding: 6px var(--sp-2) 2px;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+
+.pi-ask {
+  position: relative;
+  flex: none;
+}

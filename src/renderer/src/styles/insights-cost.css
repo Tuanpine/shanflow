@@ -1,0 +1,13 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.ins-col {
+  --m-out: color-mix(in srgb, var(--text-3) 45%, var(--card-2));
+}
+.ins-view .tb-seg.s-out {
+  background: var(--m-out);
+}
+.ins-view .part {
+  margin-left: 2px;
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+  cursor: help;
+}

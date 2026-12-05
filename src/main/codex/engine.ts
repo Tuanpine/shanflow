@@ -1,0 +1,295 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type {
+  AsideQuestion,
+  AutoDenialApproval,
+  EngineAuth,
+  EngineLimits,
+  EngineLimitWindow,
+  EngineRecheck,
+  PlanUsageSample,
+  SupportedModel
+} from '@shared/protocol'
+import { logger } from '../platform/logger'
+import type {
+  AgentRun,
+  AsideAnswer,
+  AsideStream,
+  CodexAsideSource,
+  CodexEnginePort,
+  CrossAgentOutcome,
+  CrossAgentSink,
+  CrossAgentSpec,
+  StartTurnParams
+} from '../ports'
+import { AdoptedThreads } from './adopted-threads'
+import { CatalogWarmup } from './catalog-warmup'
+import { CommandLedger } from './command-ledger'
+import { CommandReaper, psProcessTable } from './command-reaper'
+import { CodexCrossAgents } from './cross-agent'
+import { DeveloperInstructions } from './developer-instructions'
+import { EngineFeeds } from './engine-feeds'
+import type { CodexEngineDeps } from './engine-deps'
+import { EngineUpkeep } from './engine-upkeep'
+import { installAndRebind } from './download/install-flow'
+import { launchVersionPolicy, resolveLaunchSpec } from './env'
+import { CodexTranscripts, type CodexThreadsAccess } from './history'
+import { ItemIndex } from './item-index'
+import { KnownChildren } from './known-children'
+import { LIVE_FEATURES } from './live-features'
+import { LoadedThreads, unloadedThreadOf } from './loaded-threads'
+import { ThreadAppTools } from './mcp/thread-app-tools'
+import { ThreadConfigLayers } from './mcp/thread-config-layers'
+import { CodexModelCatalog, toSupportedModels } from './models'
+import { RunRegistry } from './run-registry'
+import type { ServerNotification } from './server/protocol/ServerNotification'
+import type { Turn } from './server/protocol/v2/Turn'
+import type { RpcConnection } from './server/rpc'
+import {
+  CodexSupervisor,
+  type CodexLaunchSpec,
+  type CodexServerHandle,
+  type ServerExit
+} from './server/supervisor'
+import { failClosedReply } from './server-requests'
+import { CodexSideFork } from './side-fork'
+import { interruptTurn } from './stop'
+import { CodexThreadCatalog } from './thread-catalog'
+import { resumeThreadOf } from './thread-open'
+import { ThreadRouter } from './thread-router'
+import { startCodexTurn, type CodexRunDeps } from './turn'
+
+const log = logger('codex/engine')
+
+export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
+  public readonly transcripts: CodexTranscripts
+  public readonly cancelDownload = (): void => this.deps.downloads?.cancel()
+  private readonly supervisor: CodexSupervisor
+  private readonly router = new ThreadRouter({
+    idleFrame: (threadId, n) => this.registry.lateFrame(threadId, n),
+    orphanTurn: (threadId, turnId) => this.orphanTurn(threadId, turnId)
+  })
+  private readonly loaded = new LoadedThreads()
+  private readonly feeds: EngineFeeds
+  private readonly catalog = new CodexModelCatalog()
+  private readonly ledger = new CommandLedger()
+  private readonly registry = new RunRegistry(this.ledger, () => this.feeds.auth.settled())
+  private readonly items = new ItemIndex()
+  private readonly configLayers = new ThreadConfigLayers()
+  private readonly usageTotals = new Map<string, number>()
+  private readonly reaper: CommandReaper
+  private readonly upkeep: EngineUpkeep
+  private readonly runDeps: CodexRunDeps
+  private readonly appTools: ThreadAppTools
+  private readonly sideFork: CodexSideFork
+  private readonly crossAgents: CodexCrossAgents
+  private readonly warmup: CatalogWarmup
+  private isDisposing = false
+
+  public constructor(private readonly deps: CodexEngineDeps) {
+    this.reaper = new CommandReaper(deps.processTable ?? psProcessTable, deps.signalGroup)
+    this.supervisor = new CodexSupervisor({
+      resolveLaunch: () => this.launchSpec(),
+      clientInfo: deps.clientInfo,
+      versionPolicy: launchVersionPolicy(deps.launch),
+      onNotification: (n) => this.tap(n),
+      onServerRequest: (req) => this.router.request(req) ?? Promise.resolve(failClosedReply(req)),
+      spawn: deps.spawn,
+      wireTap: deps.wireTap
+    })
+    this.supervisor.onExit((exit) => this.serverExited(exit))
+    const { supervisor, registry, ledger, reaper, loaded, router } = this
+    this.upkeep = new EngineUpkeep({ supervisor, registry, ledger, reaper, loaded, router }, deps.launch?.idle)
+    this.feeds = new EngineFeeds({
+      ensure: () => this.feedServer(),
+      current: () => this.supervisor.current(),
+      recycle: () => this.supervisor.recycle((serverPid) => this.reaper.endAll(serverPid)),
+      resetCooldown: () => this.supervisor.resetCooldown(),
+      relistCatalog: (handle) => this.warmup.relist(handle),
+      idle: () => this.registry.idle(),
+      binarySetting: () => deps.binarySetting?.(),
+      limitHistory: deps.limitHistory,
+      download: deps.downloads?.pkg
+    })
+    this.warmup = new CatalogWarmup({ server: () => this.server(), catalog: this.catalog, auth: this.feeds.auth })
+    const catalog = new CodexThreadCatalog((mayStart) => (mayStart ? this.rpc() : this.supervisor.current()?.rpc))
+    this.transcripts = new CodexTranscripts(this, deps, deps.turnWork, catalog)
+    this.appTools = new ThreadAppTools(deps.appTools)
+    this.sideFork = new CodexSideFork({ rpc: () => this.rpc(), router: this.router, appTools: this.appTools })
+    this.crossAgents = new CodexCrossAgents({ rpc: () => this.rpc(), router: this.router })
+    this.runDeps = {
+      server: () => this.server(),
+      disposing: () => this.isDisposing,
+      router: this.router,
+      loaded: this.loaded,
+      instructions: new DeveloperInstructions(),
+      adopted: new AdoptedThreads(deps.guidedThreads ?? new Set<string>()),
+      configLayers: this.configLayers,
+      appTools: this.appTools,
+      account: this.feeds.account,
+      catalog: this.catalog,
+      ledger: this.ledger,
+      reaper: this.reaper,
+      items: this.items,
+      activeTurns: this.upkeep.activeTurns,
+      children: new KnownChildren(),
+      features: deps.features ?? LIVE_FEATURES,
+      turnWork: deps.turnWork,
+      usageTotals: this.usageTotals,
+      register: (threadId, run, sink) => this.registry.register(threadId, run, sink),
+      trackStop: (threadId, flow) => this.registry.trackStop(threadId, flow)
+    }
+  }
+
+  public startTurn(params: StartTurnParams): AgentRun {
+    const run = startCodexTurn(this.runDeps, params)
+    this.registry.started(run, resumeThreadOf(params))
+    return run
+  }
+
+  public async modelEntries(): Promise<SupportedModel[]> {
+    const cached = this.catalog.cached()
+    if (cached) return toSupportedModels(cached)
+    this.warmup.warm()
+    return []
+  }
+
+  public dispose(): Promise<void> | undefined {
+    this.isDisposing = true
+    return this.supervisor.dispose((serverPid) => this.reaper.endAll(serverPid))
+  }
+
+  public auth(recheck?: EngineRecheck): Promise<EngineAuth> {
+    return this.feeds.auth.check(recheck)
+  }
+
+  public downloadCodex(): Promise<EngineAuth> {
+    return this.deps.downloads ? installAndRebind(this.deps.downloads, this.feeds.auth) : this.auth()
+  }
+
+  public onAuthChanged(listener: (auth: EngineAuth) => void): () => void {
+    return this.feeds.auth.onChange(listener)
+  }
+
+  public binaryChanged(): Promise<EngineAuth> {
+    return this.feeds.auth.binaryChanged()
+  }
+
+  public limits(): Promise<EngineLimits | null> {
+    return this.feeds.limits.read()
+  }
+
+  public onLimits(listener: (limits: EngineLimits) => void): () => void {
+    return this.feeds.limits.onChange(listener)
+  }
+
+  public limitHistory(): PlanUsageSample[] {
+    return this.feeds.limits.history()
+  }
+
+  public approveDeniedAction(reviewId: string, rootThreadId: string): Promise<AutoDenialApproval> {
+    return this.feeds.denials.approve(reviewId, rootThreadId)
+  }
+
+  public onPlanWall(listener: (windows: EngineLimitWindow[]) => void): () => void {
+    return this.feeds.limits.onWall(listener)
+  }
+
+  public runCrossAgent(spec: CrossAgentSpec, sink: CrossAgentSink): Promise<CrossAgentOutcome> {
+    return this.crossAgents.runCrossAgent(spec, sink)
+  }
+
+  public askAside(sessionId: string, source: CodexAsideSource, ask: AsideQuestion, stream: AsideStream): Promise<AsideAnswer | null> {
+    return this.sideFork.ask(sessionId, source, ask, stream)
+  }
+
+  public dropSession(sessionId: string): void {
+    this.usageTotals.delete(sessionId)
+    this.appTools.dropSession(sessionId)
+    for (const threadId of this.registry.dropSession(sessionId)) {
+      this.upkeep.dropThread(threadId)
+      this.markUnloaded(threadId)
+    }
+  }
+
+  public get mcp(): EngineFeeds['mcp'] { return this.feeds.mcp }
+  public get signIn(): CodexEnginePort['signIn'] { return this.feeds.signIn }
+
+  public async rpc(): Promise<RpcConnection> {
+    return (await this.server()).rpc
+  }
+
+  public runningVersion(): string | undefined {
+    return this.supervisor.current()?.version
+  }
+
+  public markUnloaded(threadId: string): void {
+    this.loaded.unmark(threadId)
+    this.router.forget(threadId)
+    this.registry.forgetThread(threadId)
+    this.configLayers.forget(threadId)
+  }
+
+  public settle(threadId: string, timeoutMs: number): Promise<void> {
+    return this.registry.stopEnded(threadId, timeoutMs)
+  }
+
+  public rootRead(turns: readonly Turn[]): void {
+    this.runDeps.children.seed(turns)
+  }
+
+  private launchSpec(): Promise<CodexLaunchSpec> {
+    const settingBinary = this.feeds.auth.launchBinary()
+    const managedBinaries = this.deps.downloads?.binaries()
+    return this.deps.resolveLaunch?.() ?? resolveLaunchSpec({ ...this.deps.launch, settingBinary, managedBinaries })
+  }
+
+  private server(): Promise<CodexServerHandle> {
+    this.upkeep.touch()
+    return this.ensured()
+  }
+
+  private feedServer(): Promise<CodexServerHandle> {
+    this.upkeep.arm()
+    return this.ensured()
+  }
+
+  private async ensured(): Promise<CodexServerHandle> {
+    try {
+      const handle = await this.supervisor.ensure()
+      this.feeds.auth.serverReady(handle)
+      return handle
+    } catch (err) {
+      if (!this.isDisposing) this.feeds.auth.serverFailed(err)
+      throw err
+    }
+  }
+
+  private tap(n: ServerNotification): void {
+    this.feeds.observe(n, this.supervisor.current()?.generation ?? 0)
+    this.ledger.observe(n)
+    if (n.method === 'item/completed') this.feeds.auth.settled()
+    this.items.observe(n)
+    this.upkeep.observe(n)
+    const unloaded = unloadedThreadOf(n)
+    if (unloaded !== undefined) this.loaded.unmark(unloaded)
+    this.router.dispatch(n)
+    if (unloaded !== undefined) this.markUnloaded(unloaded)
+    if (n.method === 'thread/closed') this.appTools.unloaded(n.params.threadId)
+  }
+
+  private serverExited(exit: ServerExit): void {
+    this.upkeep.serverExited(exit)
+    this.feeds.serverExited(exit.generation)
+    this.ledger.clear()
+    this.items.clear()
+    this.appTools.serverExited()
+    this.router.serverLost(new Error(`codex app-server generation ${exit.generation} exited (code ${exit.code}, signal ${exit.signal})`))
+  }
+
+  private orphanTurn(threadId: string, turnId: string): void {
+    const handle = this.supervisor.current()
+    if (!handle || this.isDisposing) return
+    log.warn(`sub-agent ${threadId} started turn ${turnId} after its run settled: interrupting it`)
+    void interruptTurn(handle.rpc, { threadId, turnId })
+  }
+}

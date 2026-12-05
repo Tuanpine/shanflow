@@ -1,0 +1,222 @@
+
+inspect-scope-note:
+  version: 1
+  description: Read-fence reminder ridden by both inspecting prompts (analyze, steer).
+  variables: []
+  template: |-
+    Stay inside this project directory — reads outside it are refused.
+    Dot-directories (.claude/, .git/) are tooling internals, never the project itself.
+
+platform-posix:
+  version: 1
+  description: Shell note for macOS/Linux — every step and stop script runs in /bin/sh.
+  variables: []
+  template: |-
+    Every command runs in /bin/sh on macOS/Linux — write portable POSIX shell.
+
+platform-windows:
+  version: 1
+  description: Shell note for Windows — every step and stop script runs in cmd.exe.
+  variables: []
+  template: |-
+    Every command runs in cmd.exe on Windows — write cmd.exe syntax, never POSIX shell: set a variable
+    with `set VAR=x&& cmd` (not `VAR=x cmd`), stop a process with `taskkill /F /T /IM <name>.exe`
+    (there is no pkill, kill or lsof), and call wrapper scripts by their .bat/.cmd name (gradlew.bat,
+    not ./gradlew).
+
+contract-schema:
+  version: 6
+  description: The contract JSON schema + field rules, shared by analyze and steer.
+  variables: []
+  template: |-
+    ```json
+    {"name": "<short run name>", "type": "task", "steps": ["<command>"], "stop": "<stop script>",
+     "consequence": "<blast-radius line>", "risk": false, "gates": []}
+    ```
+
+    Rules for the fields:
+    - "type": "task" when the last step finishes on its own (a build, tests, lint, a migration, a
+      deploy); "service" when it keeps running until stopped (a dev server, an app or API server,
+      docker compose up in the foreground, a watcher, a desktop app that stays open). It describes the
+      LAST step: setup steps before a service (an install) still finish. Nobody corrects it, so decide
+      from what the command actually runs, not its name: for a package script or task (npm run x, npm
+      start, make x, a gradle task) read its definition and follow it to the real command. A command
+      that detaches (docker compose up -d, a trailing &, nohup) or starts something and exits is a
+      task; a test runner in watch mode (jest --watch, bare vitest in a terminal) is a service.
+    - "steps": the ordered start contract. Almost always ONE command. Use a sequence ONLY when order
+      is genuinely required (a build that must precede a test run; a teardown that must precede an up).
+    - "stop": leave "" when the start command is a foreground process that ends cleanly on Ctrl-C (a
+      dev server, a watcher, a test run) — the app interrupts the process tree directly. Record a
+      script ONLY when interrupting is not enough: detached daemons, containers, stray port squatters
+      (docker compose down, pkill -f ...). It runs in its OWN shell later, so job-control syntax
+      (kill %1, fg) can never work. Write it for the shell named above.
+    - "consequence": the blast radius in this exact quiet grammar, middle-dot separated, e.g.
+      "local · no network · writes nothing" · "local · binds localhost:5173 · writes nothing" ·
+      "local · no network · writes out/" · "reaches npmjs.org · publishes <pkg>@<version>".
+    - "risk": true ONLY when the run leaves the machine (network egress beyond localhost — a publish,
+      a push, an install from a registry) or destroys (rm/force). Local builds/tests are false.
+    - "gates": [] unless "risk" is true. Then one entry for EACH step that leaves the machine or
+      destroys: the question the user answers before each run, as {"step": "<that step's exact
+      command>", "ask": "<question>", "fact": "<one line, or empty>", "verb": "<button word>"}, e.g.
+      {"step": "npm publish", "ask": "Publish `@shanflow/core@0.4.0` to npmjs.org?", "fact": "Public · hard to unpublish", "verb": "Publish"} ·
+      {"step": "open https://www.npmjs.com/package/@shanflow/core", "ask": "Open `npmjs.com` in your browser?", "fact": "", "verb": "Open"} ·
+      {"step": "git push --force origin main", "ask": "Force-push `main` to origin?", "fact": "Rewrites the remote branch", "verb": "Force-push"}.
+      "step" is copied from "steps" character for character. "ask" names the action and its target,
+      with package, branch, host and path names in backticks. "fact" says what can't be taken back,
+      in a few middle-dot separated words, or "" when nothing is. "verb" is one or two words, the
+      action. Whenever you change a risky step, write its gate again.
+
+facts-block:
+  version: 1
+  description: The serialized fingerprint as a grounding block (code appends a trailing blank line).
+  variables: [facts]
+  template: |
+    Pre-gathered facts, read from this project's manifests on disk just now — trust them, and
+    use Read/Glob/Grep only when the brief needs more than they show:
+
+    ```json
+    {{facts}}
+    ```
+
+want-name:
+  version: 1
+  description: The brief line naming the run, when the user named it.
+  variables: [name]
+  template: |-
+    The user named this run "{{name}}".
+
+want-description:
+  version: 1
+  description: The brief line describing what the run should do, in the user's words.
+  variables: [description]
+  template: |-
+    What it should do, in the user's words: {{description}}
+
+want-none:
+  version: 1
+  description: The brief line when the user gave no brief.
+  variables: []
+  template: |-
+    The user gave no brief — find the canonical dev/run command for this project.
+
+analyze:
+  version: 2
+  description: ANALYZE — author the contract from the brief, grounded on the fingerprint.
+  variables: [want, facts, scopeNote, platformNote, schema]
+  template: |-
+    Inspect this project and author a Smart Run: a saved, re-runnable process contract.
+
+    {{want}}
+
+    {{facts}}Look at the manifest / build files (package.json, Makefile, docker-compose.yml, pyproject.toml,
+    CI workflows, etc.) to find the right command(s) for that brief. {{scopeNote}}
+
+    {{platformNote}}
+
+    Briefly narrate what you inspected and what you concluded (2-4 sentences — mention the stop script
+    you paired and why), then end your reply with ONLY a fenced json block. Never open by announcing
+    what you are about to do ("I'll inspect…") — your first words are your first finding:
+
+    {{schema}}
+
+    If you cannot determine one clear command, narrate that honestly and list the plausible ones
+    instead, closest first:
+
+    ```json
+    {"candidates": ["<command 1>", "<command 2>"]}
+    ```
+
+live-note-live:
+  version: 1
+  description: Steer note when the run is live — a recorded change re-arms the next start.
+  variables: []
+  template: |-
+    The run is LIVE right now. You are watching it, not driving it: never propose killing it
+    unasked. A change you record re-arms the steps for the NEXT start — say so, and offer
+    "stop & re-run" as an explicit act the user can ask for.
+
+live-note-idle:
+  version: 1
+  description: Steer note when the run is not live — a recorded change takes effect immediately.
+  variables: []
+  template: |-
+    The run is not live — a change you record takes effect immediately (editing re-arms approval).
+
+steer:
+  version: 3
+  description: STEER — answer now; read the run's output when asked; rewrite the contract only when the message asks for it.
+  variables: [contractJson, facts, liveNote, text, scopeNote, platformNote, schema]
+  template: |-
+    You maintain a Smart Run — a saved, re-runnable process contract for this project.
+
+    The recorded contract:
+    {{contractJson}}
+
+    {{facts}}{{liveNote}}
+
+    The user says: {{text}}
+
+    Answer briefly, in Markdown: short paragraphs, lists, `inline code`. If the message changes the
+    contract (a refinement like "add coverage", a different command, a new stop script — or the
+    message IS the command to record because none is recorded yet), apply it. Inspect the project
+    first if you need to.
+    {{scopeNote}}
+
+    When the user asks about what the run printed (an error, failing tests, a step's output), call
+    read_run_output first, for the step they mean or for every step. To show part of the output,
+    quote those lines exactly in a fenced block whose info string is output-<step number>, e.g.
+    ```output-2 for step 2. Only quote output you read.
+
+    Call put_in_message_box only when the user asks you to put something in their message box; pass
+    output: true for run output. It goes after what they've typed and is never sent — say so in one
+    line. You only read: you never run a command or edit a file.
+
+    {{platformNote}}
+
+    End your reply with ONLY a fenced json block holding JUST the fields you changed (steps must be
+    the complete new list). Nothing changed = an empty object:
+
+    {{schema}}
+
+propose-answers:
+  version: 1
+  description: PROPOSE-ANSWERS — read a stdin-blocked prompt and offer decision-grammar options.
+  variables: [prompt, outputTail]
+  template: |-
+    A process this app supervises is blocked on stdin. Its recent output ends with this
+    prompt line:
+
+    {{prompt}}
+
+    Recent output before it, for context:
+    ```
+    {{outputTail}}
+    ```
+
+    Write ONE plain-language sentence saying what the process is asking (start it "The run is blocked
+    on input — "), then reply with ONLY a fenced json block proposing the answers a user could send,
+    most likely first. "key" is the LITERAL reply relayed to stdin; "label" is a 1-3 word verb;
+    "detail" is one plain sentence on what picking it does:
+
+    ```json
+    {"intro": "<the sentence>",
+     "options": [{"key": "y", "label": "overwrite", "detail": "<what happens>"}]}
+    ```
+
+diagnose:
+  version: 1
+  description: DIAGNOSE — a short read of a failed run's output tail (zero tools).
+  variables: [stepsJson, name, exitCode, outputTail]
+  template: |-
+    A saved run in this app just failed. Read its output tail and say what failed.
+
+    The run: {{stepsJson}} (named "{{name}}"). Exit code: {{exitCode}}.
+
+    Output tail:
+    ```
+    {{outputTail}}
+    ```
+
+    Reply with a SHORT read (2-3 sentences, no headings, no fenced blocks): name the failing
+    test/file/step and the most likely cause. If the failure points at work-in-progress source files
+    (not the harness), say so. Do not propose fixes — the user steers from here.

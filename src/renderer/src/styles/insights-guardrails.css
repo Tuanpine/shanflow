@@ -1,0 +1,135 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.ins-view .section-lbl {
+  margin: var(--sp-6) 0 var(--sp-3);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.ins-view .section-lbl .eng-ic {
+  align-self: center;
+}
+
+.ins-view .proof {
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--card-2) 72%, transparent);
+}
+.ins-view .proof-cols,
+.ins-view .proof-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 132px;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.ins-view .proof-cols {
+  padding: 8px var(--sp-4);
+  background: color-mix(in srgb, var(--card) 46%, transparent);
+  font-family: var(--font-ui);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+}
+.ins-view .proof-cols .pc-n,
+.ins-view .proof-cols .pc-t {
+  text-align: right;
+}
+.ins-view .proof-row {
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+.ins-view .pr-what {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ins-view .pr-what b {
+  color: var(--text);
+  font-weight: inherit;
+}
+.ins-view .pr-n {
+  text-align: right;
+  font-size: var(--fs-ui);
+  color: var(--text-2);
+}
+.ins-view .pr-n > b {
+  color: var(--text-2);
+  font: inherit;
+  font-weight: var(--fw-medium);
+}
+.ins-view .pr-v {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.ins-view .pr-v strong {
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.01em;
+}
+
+.ins-view .proof-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-6);
+  margin-top: var(--sp-3);
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  line-height: var(--lh-ui);
+}
+.ins-view .pr-method {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  padding: 3px 0;
+}
+.ins-view .pr-method svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  fill: none;
+  transition: transform var(--t-fast) var(--ease);
+}
+.ins-view .pr-method:hover,
+.ins-view .pr-method:focus-visible {
+  color: var(--text);
+  outline: none;
+}
+.ins-view .pr-method:hover svg,
+.ins-view .pr-method:focus-visible svg {
+  transform: translateX(2px);
+}
+.ins-view .pr-method:focus-visible {
+  box-shadow: var(--ring);
+  border-radius: var(--r-1);
+}
+
+@media (max-width: 760px) {
+  .ins-view .proof-cols,
+  .ins-view .proof-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--sp-3);
+  }
+  .ins-view .proof-cols .pc-n,
+  .ins-view .pr-n {
+    display: none;
+  }
+  .ins-view .proof-foot {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+}

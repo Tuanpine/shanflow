@@ -1,0 +1,58 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { useEffect, useRef } from 'react'
+import '@xterm/xterm/css/xterm.css'
+import { createXterm, type TerminalFactory } from './xtermHandle'
+import { attachHost, detachHost, refitHost, type TermGrid } from './termHosts'
+
+export function TermViewport({
+  terminalId,
+  grid,
+  createTerminal = createXterm
+}: {
+  terminalId: string
+  grid?: TermGrid | undefined
+  createTerminal?: TerminalFactory
+}): React.JSX.Element {
+  const boxRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const box = boxRef.current
+    if (!box) return
+    const handle = attachHost(terminalId, box, createTerminal, grid)
+    handle.focus()
+    const ro = new ResizeObserver(() => refitHost(terminalId))
+    ro.observe(box)
+    return () => {
+      ro.disconnect()
+      detachHost(terminalId, box)
+    }
+  }, [terminalId, createTerminal])
+
+  return <div ref={boxRef} className="term-view" />
+}
+
+export function TermGridProbe({
+  onGrid,
+  createTerminal = createXterm
+}: {
+  onGrid: (grid: TermGrid) => void
+  createTerminal?: TerminalFactory
+}): React.JSX.Element {
+  const boxRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const box = boxRef.current
+    if (!box) return
+    const el = document.createElement('div')
+    el.className = 'term-host'
+    box.appendChild(el)
+    const handle = createTerminal()
+    handle.mount(el)
+    const grid = handle.fit()
+    handle.dispose()
+    el.remove()
+    onGrid(grid)
+  }, [])
+
+  return <div ref={boxRef} className="term-view" />
+}

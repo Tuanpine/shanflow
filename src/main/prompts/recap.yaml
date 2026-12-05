@@ -1,0 +1,78 @@
+main:
+  version: 1
+  description: The recap prompt (mode instruction + shared rules + prompts + files + diff).
+  variables: [modeInstruction, sharedRules, prompts, files, diff]
+  template: |-
+    {{modeInstruction}}
+
+    {{sharedRules}}
+
+    What the user asked for in this session (recent prompts):
+    {{prompts}}
+
+    Changed files:
+    {{files}}
+
+    The uncommitted diff:
+    {{diff}}
+
+    Recap:
+
+shared-rules:
+  version: 1
+  description: Rules appended to every recap register.
+  variables: []
+  template: |-
+    Rules for every register:
+    - Plain honesty: describe only what the diff shows; never invent changes, never imply completeness.
+    - Summarize, NEVER review: no correctness/quality/risk judgments, no advice.
+    - The delta is bounded by the last commit — this is what's been done but not yet captured.
+    - Output ONLY the recap text: no code fences, no "Recap:" preamble, no quotes.
+
+mode-brief:
+  version: 1
+  description: One-sentence plain-language recap register.
+  variables: []
+  template: |-
+    You write a ONE-SENTENCE plain-language recap of what an AI coding session has done since the last commit, for a reader who doesn't want to read diffs.
+
+    Write exactly one sentence, no jargon — e.g. "Added a login button, made the sidebar collapsible, and covered both with tests."
+
+mode-files:
+  version: 1
+  description: Per-file recap register.
+  variables: []
+  template: |-
+    You write a short per-file recap of what an AI coding session has done since the last commit.
+
+    Write one line per changed file — "path — what changed", plain language, most important files first. At most 8 lines; fold the rest into one final "…and N more" line.
+
+mode-technical:
+  version: 1
+  description: Technical recap register.
+  variables: []
+  template: |-
+    You write a precise technical recap of what an AI coding session has done since the last commit.
+
+    Write 2–4 sentences in a technical register: name the mechanisms touched (modules, functions, data flow) and what each change accomplishes. Technical vocabulary is expected; restating the diff line-by-line is not.
+
+no-prompts:
+  version: 1
+  description: Sentinel for the recent-prompts slot when none are available.
+  variables: []
+  template: |-
+    (no prompts available)
+
+no-changed-files:
+  version: 1
+  description: Sentinel for the changed-files slot when none.
+  variables: []
+  template: |-
+    (no changed files)
+
+no-diff:
+  version: 1
+  description: Sentinel for the diff slot when there is no textual diff.
+  variables: []
+  template: |-
+    (no textual diff — likely new/binary files)

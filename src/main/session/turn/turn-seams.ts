@@ -1,0 +1,47 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { ScheduleCoreRef } from '../schedule/schedule-core'
+import type { ScheduleGate } from '../schedule/schedule-gate'
+import type { AgentEvent, AgentQuestion, ElicitationAnswer, ScheduleNote } from '@shared/protocol'
+import type { McpElicitationRequest, PermissionOutcome, ToolPermissionRequest, UserInputAsk } from '../../ports'
+import type { StatusFacts } from '../status/status-authority'
+import type { AsyncQuestions } from '../gates/async-questions'
+import type { CrossSessionSends } from '../messaging/cross-session-tools'
+import type { OwnQueued } from '../messaging/queue-view'
+import type { TurnEvents } from './turn-events'
+
+export interface TurnGates {
+  hasOpenGate(sessionId: string): boolean
+  cancelGates(sessionId: string): void
+  requestPermission(sessionId: string, projectPath: string, req: ToolPermissionRequest): Promise<PermissionOutcome>
+  askQuestion(sessionId: string, input: Record<string, unknown>, toolUseId: string): Promise<string | null>
+  askUserInput(
+    sessionId: string,
+    questions: AgentQuestion[],
+    toolUseId: string,
+    ask?: UserInputAsk
+  ): Promise<string[][] | null>
+  elicit(sessionId: string, req: McpElicitationRequest, signal: AbortSignal): Promise<ElicitationAnswer>
+  readonly asyncQuestions: Pick<AsyncQuestions, 'asked' | 'replied'>
+  holdGates(sessionId: string): boolean
+  hasHeldGate(sessionId: string): boolean
+  dropHeldGates(sessionId: string): void
+  readonly schedules: Pick<ScheduleGate, 'open'>
+  note(sessionId: string, note: ScheduleNote): void
+}
+
+export interface AgentMessaging extends CrossSessionSends {
+  setQueuePaused(sessionId: string, paused: boolean): void
+  isQueuePaused(sessionId: string): boolean
+  enqueuePrompt(sessionId: string, item: Omit<OwnQueued, 'seq'>): void
+  queuedSessionIds(): string[]
+  takeHeldReport(sessionId: string): string | undefined
+}
+
+export interface TurnSeams {
+  emit(event: AgentEvent): void
+  schedules?: ScheduleCoreRef
+  gates: TurnGates
+  messaging: AgentMessaging
+  events: TurnEvents
+  status: StatusFacts
+}

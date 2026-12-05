@@ -1,0 +1,117 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { useState } from 'react'
+import { CLAUDE_SIGNED_OUT_TITLE, CODEX_SIGN_IN_TITLE, NO_CREDITS_TITLE } from '@shared/sign-in-title'
+import { useStore, type ThreadItem } from '../../store'
+import { userPrompt } from '../../store/composer-return'
+import { claudeSignedOut, liveSignInCard, type SignInCardKind } from '../../store/sign-in-state'
+import type { SignInTarget } from '../../store/slices/sign-in'
+import type { State } from '../../store/types'
+import { USE_ANOTHER_KEY } from '../engines/engine-copy'
+import { ChevronRight } from '../icons'
+import { DcHead, DcRecord, DecisionCard, type DcKind } from './gates/DecisionCard'
+import { useThreadSession } from './thread-engine'
+
+interface SignInAction {
+  label: string
+  tip: string
+  target: SignInTarget
+}
+
+const ACTION: Record<SignInCardKind, SignInAction> = {
+  'claude': { label: 'Sign in', tip: 'Sign in to Claude', target: { engine: 'claude' } },
+  'signed-out': { label: 'Sign in', tip: 'Sign in to Codex', target: { engine: 'codex' } },
+  'expired': { label: 'Sign in', tip: 'Sign in to Codex', target: { engine: 'codex' } },
+  'key': { label: USE_ANOTHER_KEY, tip: 'Opens Sign in to Codex on the API key tab', target: { engine: 'codex', tab: 'apiKey' } }
+}
+
+const titleOf = (kind: SignInCardKind): string => (kind === 'claude' ? CLAUDE_SIGNED_OUT_TITLE : CODEX_SIGN_IN_TITLE[kind])
+
+function stillOut(kind: SignInCardKind, s: State): boolean {
+  if (kind === 'claude') return claudeSignedOut(s)
+  return !s.codexFreshLogin && !(kind === 'signed-out' && s.engineAuth.codex?.state === 'ready')
+}
+
+export function SignInCard({ id, kind, message }: { id: string; kind: SignInCardKind; message: string }) {
+  const sessionId = useThreadSession()
+  const live = useStore((s) => liveSignInCard(s.threads[sessionId]) === id)
+  const signedOut = useStore((s) => stillOut(kind, s))
+  const openSignIn = useStore((s) => s.openSignIn)
+  const retry = useRetry(sessionId)
+  const title = titleOf(kind)
+  if (!live) return <DcRecord kind="lock">{title}</DcRecord>
+  const act = ACTION[kind]
+  return (
+    <DecisionCard className="signin-card">
+      <EngineSaid message={message}>{title}</EngineSaid>
+      <div className="dc-acts">
+        {signedOut && (
+          <button type="button" className="dc-btn primary" data-tip={act.tip} onClick={() => openSignIn('thread', act.target)}>
+            {act.label}
+          </button>
+        )}
+        {retry && (
+          <button type="button" className={`dc-btn${signedOut ? '' : ' primary'}`} data-tip="Send it again" onClick={retry}>
+            Retry
+          </button>
+        )}
+      </div>
+    </DecisionCard>
+  )
+}
+
+export function EngineSaid({ message, kind = 'lock', children }: { message: string; kind?: DcKind; children: string }) {
+  const [open, setOpen] = useState(false)
+  const chev = (
+    <button type="button" className="si-more" aria-expanded={open} data-tip="What the engine said" onClick={() => setOpen((o) => !o)}>
+      <ChevronRight className={`ctx-chev${open ? ' open' : ''}`} />
+    </button>
+  )
+  return (
+    <>
+      <DcHead kind={kind} after={chev}>
+        {children}
+      </DcHead>
+      {open && <div className="ctx-body">{message}</div>}
+    </>
+  )
+}
+
+type UserItem = Extract<ThreadItem, { role: 'user' }>
+
+function lastPrompt(thread: readonly ThreadItem[] | undefined): UserItem | undefined {
+  return [...(thread ?? [])].reverse().find((it): it is UserItem => it.role === 'user')
+}
+
+export function useRetry(sessionId: string): (() => void) | undefined {
+  const send = useStore((s) => s.sendComposed)
+  const prompt = useStore((s) => lastPrompt(s.threads[sessionId]))
+  return prompt && (() => void send({ sessionId, ...userPrompt(prompt), terminalOutput: prompt.terminalOutput }))
+}
+
+const CONSOLE_BILLING = 'https://platform.claude.com/settings/billing'
+
+export function BillingCard({ id, message }: { id: string; message: string }) {
+  const sessionId = useThreadSession()
+  const live = useStore((s) => liveSignInCard(s.threads[sessionId], undefined, 'billing') === id)
+  const openSignIn = useStore((s) => s.openSignIn)
+  const retry = useRetry(sessionId)
+  if (!live) return <DcRecord kind="lock">{NO_CREDITS_TITLE}</DcRecord>
+  return (
+    <DecisionCard className="signin-card">
+      <EngineSaid message={message}>{NO_CREDITS_TITLE}</EngineSaid>
+      <div className="dc-acts">
+        <button type="button" className="dc-btn primary" data-tip="Opens billing in the Anthropic Console" onClick={() => window.open(CONSOLE_BILLING, '_blank')}>
+          Add credits ↗
+        </button>
+        <button type="button" className="dc-btn" data-tip="Sign in with a Claude subscription instead" onClick={() => openSignIn('thread', { engine: 'claude' })}>
+          Use a Claude plan
+        </button>
+        {retry && (
+          <button type="button" className="dc-btn" data-tip="Send it again" onClick={retry}>
+            Retry
+          </button>
+        )}
+      </div>
+    </DecisionCard>
+  )
+}

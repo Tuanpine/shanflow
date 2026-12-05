@@ -1,0 +1,136 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.html-specimen {
+  margin: 12px 0 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+  overflow: hidden;
+}
+
+.hs-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 34px;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.hs-glyph {
+  font: var(--fw-medium) var(--fs-label) / 1 var(--font-mono);
+  color: var(--text-3);
+  letter-spacing: 0.02em;
+}
+
+.hs-label {
+  font: var(--fw-medium) var(--fs-label) / var(--lh-ui) var(--font-ui);
+  color: var(--text-3);
+}
+
+.hs-spacer {
+  flex: 1;
+}
+
+.hs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  font: var(--fw-medium) var(--fs-label) / 1 var(--font-mono);
+  color: var(--text-3);
+  background: none;
+  border: 0;
+  border-radius: var(--r-1);
+  cursor: pointer;
+  transition:
+    color var(--t-fast) var(--ease),
+    background var(--t-fast) var(--ease);
+}
+
+.hs-btn:hover {
+  color: var(--text-2);
+  background: var(--surface-hover);
+}
+
+.hs-btn.on {
+  color: var(--text);
+  background: var(--surface-selected);
+}
+
+.hs-k {
+  font-family: var(--font-mono);
+}
+
+.hs-note {
+  margin: 0;
+  padding: 8px var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  font: var(--fw-medium) var(--fs-label) / var(--lh-ui) var(--font-ui);
+  color: var(--text-3);
+}
+
+.hs-mat {
+  padding: var(--sp-3);
+  background: var(--card);
+}
+
+.hs-stage {
+  position: relative;
+  height: 420px;
+  border-radius: var(--r-2);
+  overflow: hidden;
+  background: #fbfaf6;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.html-specimen.expanded .hs-stage {
+  height: min(75vh, 900px);
+}
+
+.hs-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fbfaf6;
+}
+
+.hs-seat {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 24, 28, 0.14),
+    inset 0 1px 4px rgba(20, 24, 28, 0.16);
+}
+
+.hs-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 64px;
+  pointer-events: none;
+  background: linear-gradient(rgba(251, 250, 246, 0), #fbfaf6);
+}
+
+.hs-source {
+  max-height: 420px;
+  overflow: auto;
+  border-radius: var(--r-2);
+  background: var(--term-bg);
+}
+
+.html-specimen.expanded .hs-source {
+  max-height: none;
+}
+
+.hs-source .code-block {
+  margin: 0;
+}
+
+.hs-source .code-block pre {
+  background: transparent;
+}

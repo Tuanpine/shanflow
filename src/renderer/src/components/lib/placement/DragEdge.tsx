@@ -1,0 +1,104 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { useEffect, useRef } from 'react'
+import { docZoom } from '../../../fontScale'
+import { PANEL_FLOOR_PX } from './mode'
+
+export interface DragEdgeProps {
+  side?: 'left' | 'right'
+  label: string
+  min?: () => number
+  max: () => number
+  width: () => number
+  set: (px: number | null) => void
+  className?: string | undefined
+}
+
+const STEP = 16
+const BIG_STEP = 64
+const floor = (): number => PANEL_FLOOR_PX
+
+export function DragEdge({ side = 'left', label, min = floor, max, width, set, className }: DragEdgeProps): React.JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+  const sign = side === 'right' ? 1 : -1
+
+  const aria = (): void => {
+    const el = ref.current
+    if (!el) return
+    el.setAttribute('aria-valuemin', String(Math.round(min())))
+    el.setAttribute('aria-valuemax', String(Math.round(Math.max(min(), max()))))
+    el.setAttribute('aria-valuenow', String(Math.round(width())))
+  }
+  const put = (w: number): void => {
+    set(Math.round(Math.max(min(), Math.min(w, max()))))
+    aria()
+  }
+  const reset = (): void => {
+    set(null)
+    aria()
+  }
+  const ariaRef = useRef(aria)
+  ariaRef.current = aria
+  useEffect(() => ariaRef.current(), [])
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    const el = e.currentTarget
+    const x0 = e.clientX
+    const w0 = width()
+    const zoom = docZoom()
+    el.classList.add('drag')
+    document.body.classList.add('edge-dragging', 'panel-dragging')
+    const move = (ev: PointerEvent): void => put(w0 + (sign * (ev.clientX - x0)) / zoom)
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      el.classList.remove('drag')
+      document.body.classList.remove('edge-dragging', 'panel-dragging')
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+  }
+
+  const keyWidth = (key: string, shift: boolean): number | null | undefined => {
+    const step = shift ? BIG_STEP : STEP
+    switch (key) {
+      case 'ArrowLeft':
+        return width() - sign * step
+      case 'ArrowRight':
+        return width() + sign * step
+      case 'Home':
+        return min()
+      case 'End':
+        return max()
+      case 'Enter':
+        return null
+    }
+    return undefined
+  }
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
+    const w = keyWidth(e.key, e.shiftKey)
+    if (w === undefined) return
+    if (w === null) reset()
+    else put(w)
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  return (
+    <div
+      ref={ref}
+      className={`drag-edge${className ? ` ${className}` : ''}`}
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      tabIndex={0}
+      onPointerDown={onPointerDown}
+      onDoubleClick={reset}
+      onFocus={aria}
+      onKeyDown={onKeyDown}
+    />
+  )
+}

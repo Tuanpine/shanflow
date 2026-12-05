@@ -1,0 +1,124 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.ins-view .rhythm {
+  margin-top: var(--sp-3);
+}
+.ins-view .rhythm-body {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: var(--sp-6);
+  align-items: start;
+  margin-top: var(--sp-4);
+}
+.ins-view .rhythm-reads {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+.ins-view .rr {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ins-view .rr-k {
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+.ins-view .rr-v {
+  font-size: var(--fs-h3);
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.ins-view .rhythm-grid {
+  min-width: 0;
+}
+.ins-view .actwrap {
+  display: flex;
+  gap: 8px;
+}
+.ins-view .actdays {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 18px;
+  flex: none;
+}
+.ins-view .actdays span {
+  height: 13px;
+  line-height: 13px;
+  width: 26px;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+.ins-view .actgrid {
+  min-width: 0;
+}
+.ins-view .actmonths {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  margin-bottom: 4px;
+}
+.ins-view .actmonths span {
+  width: 13px;
+  flex: none;
+  overflow: visible;
+  white-space: nowrap;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+.ins-view .actmap {
+  display: flex;
+  gap: 3px;
+}
+.ins-view .actcol {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ins-view .actcell {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  background: var(--card);
+}
+.ins-view .actcell.l1 {
+  background: color-mix(in srgb, var(--accent) 22%, var(--card));
+}
+.ins-view .actcell.l2 {
+  background: color-mix(in srgb, var(--accent) 46%, var(--card));
+}
+.ins-view .actcell.l3 {
+  background: color-mix(in srgb, var(--accent) 70%, var(--card));
+}
+.ins-view .actcell.l4 {
+  background: var(--accent);
+}
+.ins-view .actcell.fut {
+  visibility: hidden;
+}
+.ins-view .actscale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: var(--sp-4);
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+.ins-view .actscale .ramp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ins-view .actscale i {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+@media (max-width: 880px) {
+  .ins-view .rhythm-body {
+    grid-template-columns: 1fr;
+  }
+}

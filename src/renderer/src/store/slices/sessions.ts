@@ -1,0 +1,252 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type {
+  AgentEngine,
+  AtRiskEntry,
+  IsolationSetup,
+  ProjectId,
+  PromptFile,
+  PromptImage,
+  Session,
+  SessionStatus,
+  SubAgentMeta,
+  TimelineGloss,
+  WorktreeCloseAction
+} from '@shared/protocol'
+import type { ComposerDoc, HeldFile, State, ThreadItem, View } from '../types'
+import type { StoreApi } from 'zustand'
+import type { HistoryGap } from '../thread-reconcile'
+import { sweepSessionRecords } from '../helpers'
+import { trace } from '../../components/lib/trace'
+import type { Slice, StoreSet } from './kit'
+import { clearChangeTimer } from './review'
+import { clearSuggestContext } from './composer'
+import { releaseHolds } from '../live-hold'
+import { historyActions, type HistoryState } from './session-history'
+import { applyBurnRosterImpl, applyPresenceImpl, applyWarmthImpl } from './session-presence'
+import {
+  adoptTitleFromPromptImpl,
+  forkActiveImpl,
+  forkBeforeImpl,
+  refreshSessionsImpl,
+  startSessionImpl,
+  warmNewSessionImpl
+} from './session-lifecycle'
+
+const api = window.api
+const log = trace('store')
+
+export interface NewCaps {
+  projectId: string
+  skills?: string[] | undefined
+  mcpOff: string[]
+}
+
+export interface SessionsSlice {
+  sessions: Session[]
+  view: View
+  activeId: string | null
+  lastSessionId: string | null
+  statuses: Record<string, SessionStatus>
+  localStatusAt: Record<string, number>
+  unseen: Record<string, boolean>
+  externalRunning: Set<string>
+  presenceLit: Record<string, true>
+  atRiskRoster: AtRiskEntry[]
+  offline: Record<string, boolean>
+  everWarm: Set<string>
+  branches: Record<string, string | null>
+  historyState: Record<string, HistoryState>
+  historyGap: Record<string, HistoryGap>
+  historyAll: Record<string, true>
+  threads: Record<string, ThreadItem[]>
+  glossBuffer: Record<string, TimelineGloss>
+  subAgentRuns: Record<string, Record<string, ThreadItem[]>>
+  subAgentMeta: Record<string, Record<string, SubAgentMeta>>
+  newDirs: string[]
+  newCaps: NewCaps | null
+  forking: boolean
+
+  renameSession(id: string, title: string): Promise<void>
+  addSessionDir(id: string, path?: string): Promise<void>
+  removeSessionDir(id: string, dir: string): Promise<void>
+  addNewDir(): Promise<void>
+  removeNewDir(dir: string): void
+  setNewCaps(projectId: string, patch: Partial<Omit<NewCaps, 'projectId'>>): void
+  exportSession(id: string): Promise<void>
+  archiveSession(id: string): Promise<void>
+  restoreSession(id: string): Promise<void>
+  deleteSession(id: string, worktree?: WorktreeCloseAction): Promise<void>
+  repairSession(id: string): Promise<number>
+  openNew(): void
+  openHistory(): void
+  openFromHistory(id: string): Promise<void>
+  openSession(id: string): Promise<void>
+  reloadHistory(id: string): Promise<void>
+  retryHistory(id: string): Promise<void>
+  loadFullHistory(id: string): Promise<void>
+  applyPresence(runningAgentSessionIds: string[]): void
+  applyBurnRoster(roster: AtRiskEntry[]): void
+  applyWarmth(warmSessionIds: string[] | undefined): void
+  refreshSessions(): Promise<void>
+  startSession(
+    projectId: ProjectId,
+    prompt: string,
+    opts?: {
+      isolation?: IsolationSetup | undefined
+      images?: PromptImage[] | undefined
+      files?: PromptFile[] | undefined
+      held?: HeldFile[] | undefined
+      doc?: ComposerDoc | undefined
+      engine?: AgentEngine | undefined
+    }
+  ): Promise<void>
+  warmNewSession(projectId: string): void
+  adoptTitleFromPrompt(id: string, text: string): void
+  forkBefore(sessionId: string, itemId: string | null, engine?: AgentEngine): Promise<void>
+  forkActive(engine?: AgentEngine): Promise<void>
+}
+
+function setExtraDirs(set: StoreSet, id: string, dirs: string[] | null): void {
+  if (!dirs) return
+  set((s) => ({
+    sessions: s.sessions.map((x) => {
+      if (x.id !== id) return x
+      const { extraDirs: _, ...rest } = x
+      return dirs.length ? { ...rest, extraDirs: dirs } : rest
+    })
+  }))
+}
+
+function trackLastSession(store: StoreApi<State>): null {
+  let current: string | null = null
+  let before: string | null = null
+  store.subscribe(({ activeId, lastSessionId }) => {
+    if (activeId && activeId !== current) [before, current] = [current, activeId]
+    const last = activeId ? before : current
+    if (last !== lastSessionId) store.setState({ lastSessionId: last })
+  })
+  return null
+}
+
+export const createSessionsSlice: Slice<SessionsSlice> = (set, get, store) => ({
+  sessions: [],
+  view: 'new',
+  activeId: null,
+  lastSessionId: trackLastSession(store),
+  statuses: {},
+  localStatusAt: {},
+  unseen: {},
+  externalRunning: new Set(),
+  presenceLit: {},
+  atRiskRoster: [],
+  offline: {},
+  everWarm: new Set(),
+  branches: {},
+  historyState: {},
+  historyGap: {},
+  historyAll: {},
+  threads: {},
+  glossBuffer: {},
+  subAgentRuns: {},
+  subAgentMeta: {},
+  newDirs: [],
+  newCaps: null,
+  forking: false,
+
+  async renameSession(id, title) {
+    if (!title.trim()) return
+    await api.renameSession(id, title.trim())
+    set((s) => ({
+      sessions: s.sessions.map((x) =>
+        x.id === id ? { ...x, title: title.trim(), customTitle: true } : x
+      )
+    }))
+  },
+
+  addSessionDir: async (id, path) => setExtraDirs(set, id, await api.addSessionDir(id, path)),
+  removeSessionDir: async (id, dir) => setExtraDirs(set, id, await api.removeSessionDir(id, dir)),
+  addNewDir: async () => {
+    const dir = await api.pickFolder()
+    if (dir) set((s) => ({ newDirs: [...new Set([...s.newDirs, dir])] }))
+  },
+  removeNewDir: (dir) => set((s) => ({ newDirs: s.newDirs.filter((d) => d !== dir) })),
+  setNewCaps: (projectId, patch) =>
+    set((s) => ({ newCaps: { ...(s.newCaps?.projectId === projectId ? s.newCaps : { projectId, mcpOff: [] }), ...patch } })),
+  exportSession: async (id) => {
+    log('exportSession', { sid: id, saved: !!(await api.exportSession(id)) })
+  },
+
+  async archiveSession(id) {
+    const family = get().sessions.filter((x) => x.id === id || x.parentId === id)
+    const ids = new Set<string>(family.map((x) => x.id))
+    await api.archiveSession(id)
+    for (const sid of ids) {
+      clearChangeTimer(sid)
+      clearSuggestContext(sid)
+      releaseHolds(sid)
+    }
+    const archivedAt = Date.now()
+    set((s) => ({
+      ...[...ids].reduce<State>((acc, sid) => ({ ...acc, ...sweepSessionRecords(acc, sid) }), s),
+      sessions: s.sessions.filter((x) => !ids.has(x.id)),
+      archivedSessions: [...s.archivedSessions, ...family.map((x) => ({ ...x, archived: true, archivedAt }))]
+    }))
+    if (ids.has(get().activeId ?? '')) get().openHistory()
+  },
+
+  restoreSession: async (id) => {
+    log('restoreSession', { sid: id })
+    await api.unarchiveSession(id)
+    set((s) => {
+      const back = s.archivedSessions.filter((x) => x.id === id || x.parentId === id)
+      if (back.length === 0) return s
+      const ids = new Set(back.map((x) => x.id))
+      const live = back.map(({ archivedAt: _filed, ...x }) => ({ ...x, archived: false }))
+      return {
+        archivedSessions: s.archivedSessions.filter((x) => !ids.has(x.id)),
+        sessions: [...s.sessions.filter((x) => !ids.has(x.id)), ...live]
+      }
+    })
+  },
+
+  async deleteSession(id, worktree) {
+    await api.deleteSession(id, worktree)
+    clearChangeTimer(id)
+    clearSuggestContext(id)
+    releaseHolds(id)
+    set((s) => ({
+      ...sweepSessionRecords(s, id),
+      sessions: s.sessions.filter((x) => x.id !== id),
+      archivedSessions: s.archivedSessions.filter((x) => x.id !== id)
+    }))
+    if (get().activeId === id) get().openHistory()
+  },
+
+  openNew() {
+    log('openNew')
+    set({ view: 'new', activeId: null, agentStack: [], magnify: null, focusedPeerId: null, changesScope: null, newPlace: null })
+  },
+
+  openHistory() {
+    set({ view: 'history', activeId: null, agentStack: [], magnify: null, focusedPeerId: null, changesScope: null })
+  },
+
+  async openFromHistory(id) {
+    const session = get().sessions.find((s) => s.id === id)
+    if (session) set((s) => ({ expanded: { ...s.expanded, [session.projectId]: true } }))
+    await get().openSession(id)
+  },
+
+  ...historyActions(set, get),
+  applyPresence: (ids) => applyPresenceImpl(set, get, ids),
+  applyBurnRoster: (roster) => applyBurnRosterImpl(set, roster),
+  applyWarmth: (warmSessionIds) => applyWarmthImpl(set, get, warmSessionIds),
+  refreshSessions: () => refreshSessionsImpl(set, get),
+  warmNewSession: (projectId) => warmNewSessionImpl(projectId, get().newOpts),
+  adoptTitleFromPrompt: (id, text) => adoptTitleFromPromptImpl(set, id, text),
+  startSession: (projectId, prompt, opts) => startSessionImpl(set, get, { projectId, prompt, opts }),
+  forkBefore: (sessionId, itemId, engine) => forkBeforeImpl(set, get, { id: sessionId, itemId }, engine),
+  forkActive: (engine) => forkActiveImpl(set, get, engine)
+})
+
+export { sessionsEvents } from './session-events'

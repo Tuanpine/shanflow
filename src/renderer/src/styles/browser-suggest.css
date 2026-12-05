@@ -1,0 +1,104 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.bw-sug {
+  position: absolute;
+  z-index: 52;
+  box-sizing: border-box;
+  padding: var(--sp-1);
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-2);
+  box-shadow: var(--shadow-2);
+  font-family: var(--font-ui);
+}
+.bw-sug .sg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--r-1);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bw-sug .sg:hover {
+  background: var(--card-2);
+}
+.bw-sug .sg.sel {
+  background: var(--surface-selected);
+  box-shadow: inset 2px 0 0 var(--text-2);
+}
+.bw-sug .gi {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--text-2);
+}
+.bw-sug .gi svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.bw-sug .t {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 68%;
+  color: var(--text);
+  font-size: var(--fs-ui);
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+.bw-sug .t.solo {
+  max-width: none;
+}
+.bw-sug .a {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+.bw-sug b {
+  font-weight: var(--fw-semibold);
+}
+.bw-sug .do {
+  flex: none;
+  margin-left: auto;
+  padding-right: 6px;
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+.bw-sug .x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--text-3);
+  visibility: hidden;
+  cursor: pointer;
+}
+.bw-sug .sg:is(:hover, .sel) .x {
+  visibility: visible;
+}
+.bw-sug .x:hover {
+  background: var(--surface-selected);
+  color: var(--text);
+}
+.bw-sug .x svg {
+  width: 10px;
+  height: 10px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  fill: none;
+}

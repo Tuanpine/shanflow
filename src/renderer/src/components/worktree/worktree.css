@@ -1,0 +1,221 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.wt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: transparent;
+  font-size: var(--fs-label);
+  color: var(--text-2);
+  cursor: default;
+  white-space: nowrap;
+}
+.wt-chip svg {
+  width: 11px;
+  height: 11px;
+  color: var(--text-3);
+  flex: none;
+}
+
+.s-item .iso {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-3);
+}
+.s-item .iso svg {
+  width: 11px;
+  height: 11px;
+}
+
+.sheet .sheet-head .wt-chip {
+  margin-left: auto;
+}
+
+.group-h.wt-head .gname {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.group-h.wt-head .wt-br {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--text-3);
+}
+
+.group-h.wt-making {
+  cursor: default;
+}
+.group-h.wt-making .gname {
+  color: var(--text-3);
+}
+.group-h.wt-making .wt-spin {
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  flex: none;
+  box-sizing: border-box;
+  border: 1.5px solid var(--border-strong);
+  border-top-color: var(--text-2);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .group-h.wt-making .wt-spin {
+    animation: none;
+  }
+}
+
+.sheet.wt-form {
+  width: 420px;
+  overflow: visible;
+}
+.wt-form .wf-grid {
+  padding: var(--sp-4) var(--sp-5) 0;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 10px var(--sp-3);
+  align-items: start;
+}
+.wt-form .wf-grid > .k {
+  font-size: var(--fs-label);
+  color: var(--text-2);
+  padding-top: 7px;
+}
+.wt-form .wf-grid > .c {
+  position: relative;
+  min-width: 0;
+}
+.wt-form :is(.fld, .pick) {
+  width: 100%;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-2);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+.wt-form .fld {
+  font-family: var(--font-mono);
+  font-size: var(--fs-code-meta);
+}
+.wt-form .fld:focus {
+  outline: none;
+  box-shadow: var(--ring-input);
+}
+.wt-form .pick {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  text-align: left;
+  font-size: var(--fs-ui);
+}
+.wt-form .pick[aria-expanded='true'] {
+  border-color: var(--text-3);
+  background: var(--card-2);
+}
+.wt-form .pick .ic {
+  display: flex;
+  flex: none;
+  color: var(--text-3);
+}
+.wt-form .pick .ic svg {
+  width: 12px;
+  height: 12px;
+}
+.wt-form .pick .v {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-code-meta);
+}
+.wt-form .pick .m {
+  margin-left: auto;
+  flex: none;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+.wt-form .pick .chev {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+}
+.wt-form .pick .v + .chev {
+  margin-left: auto;
+}
+.wt-form .wf-err {
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-label);
+  color: var(--danger);
+}
+.wt-form .wt-br-pop {
+  position: absolute;
+  top: calc(30px + 4px);
+  left: 0;
+  right: 0;
+  min-width: 0;
+}
+.wt-br-pop .wbp-find {
+  padding: 2px 2px 5px;
+}
+.wt-br-pop .wbp-find .filter-field {
+  width: 100%;
+  box-sizing: border-box;
+}
+.wt-br-pop .wbp-list {
+  max-height: 216px;
+  overflow-y: auto;
+}
+.wt-br-pop button > svg:first-child {
+  width: 12px;
+  height: 12px;
+  color: var(--text-3);
+}
+.wt-br-pop button .nm {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-br-pop .wbp-list .nm,
+.wt-br-pop button .nm code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-code-meta);
+}
+.wt-br-pop button.kb {
+  background: var(--surface-hover);
+}
+.wt-form .pick.fact {
+  border-color: transparent;
+  background: none;
+  padding-left: 0;
+  cursor: default;
+}
+.wt-form .wf-carry {
+  margin: 12px var(--sp-5) 0;
+  padding-left: calc(52px + var(--sp-3));
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  color: var(--text-2);
+}
+.wt-form .wf-carry b {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}

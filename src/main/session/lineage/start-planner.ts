@@ -1,0 +1,129 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type {
+  AgentEngine,
+  EngineUnavailableReason,
+  IsolationSetup,
+  ModelId,
+  PermissionMode,
+  Session,
+  StartProposal,
+  StartSetup,
+  ThinkingMode,
+  WorktreeSetupInfo
+} from '@shared/protocol'
+import { codexModelId, isCodexModel, modelEngine, sessionEngine } from '@shared/codex'
+import { startTitle } from '@shared/nesting'
+import { freeName, slugFromTask, stripWtPrefix } from '@shared/worktree-names'
+import type { Ports } from '../../ports'
+import type { WorktreeCoordinator } from '../worktree-coordinator'
+import type { TurnConfigResolver } from '../turn/turn-config'
+import type { StartRequest } from '../messaging/cross-session-tools'
+import type { EngineGate } from './engine-gate'
+
+export interface StartPlannerDeps {
+  ports: Pick<Ports, 'projectStore'>
+  worktrees: Pick<WorktreeCoordinator, 'setup'>
+  config: Pick<TurnConfigResolver, 'effectiveOptions'>
+  engines: Pick<EngineGate, 'unavailable'>
+}
+
+const NOT_GIT: WorktreeSetupInfo = { isGit: false, currentBranch: null, branches: [], worktrees: [] }
+
+interface PlanCall {
+  parent: Session
+  setup: WorktreeSetupInfo
+  many: boolean
+  given: Set<string>
+  availability: Map<AgentEngine, Promise<EngineUnavailableReason | undefined>>
+}
+
+interface EngineChoice {
+  asked: AgentEngine
+  engine: AgentEngine
+  folder: StartSetup['folder']
+}
+
+export class StartPlanner {
+  public constructor(private readonly deps: StartPlannerDeps) {}
+
+  public async plan(parent: Session, requests: StartRequest[]): Promise<StartProposal[]> {
+    const call: PlanCall = {
+      parent,
+      setup: await this.setupFor(parent, requests),
+      many: requests.length > 1,
+      given: new Set<string>(),
+      availability: new Map()
+    }
+    const proposals: StartProposal[] = []
+    for (const [index, request] of requests.entries()) proposals.push(await this.propose(call, request, index))
+    return proposals
+  }
+
+  private async propose(call: PlanCall, request: StartRequest, index: number): Promise<StartProposal> {
+    const title = startTitle(request.title, index)
+    const asked = request.engine ?? sessionEngine(call.parent)
+    const reason = await this.unavailable(call, asked)
+    const other: AgentEngine = asked === 'claude' ? 'codex' : 'claude'
+    const engine = reason && !(await this.unavailable(call, other)) ? other : asked
+    const worktreeBranch = request.kind === 'task' && call.setup.isGit ? freeWorktreeBranch(call.setup, title, call.given) : undefined
+    const folder = worktreeBranch && call.many ? 'worktree' : 'here'
+    return {
+      index,
+      title,
+      kind: request.kind,
+      brief: request.brief.trim(),
+      ...(request.target ? { target: request.target } : {}),
+      plan: this.setupPlan(call.parent, request, { asked, engine, folder }),
+      ...(worktreeBranch ? { worktreeBranch } : {}),
+      ...(reason ? { unavailable: { engine: asked, reason } } : {})
+    }
+  }
+
+  private unavailable(call: PlanCall, engine: AgentEngine): Promise<EngineUnavailableReason | undefined> {
+    const known = call.availability.get(engine) ?? this.deps.engines.unavailable(engine)
+    call.availability.set(engine, known)
+    return known
+  }
+
+  private async setupFor(parent: Session, requests: StartRequest[]): Promise<WorktreeSetupInfo> {
+    const project = this.deps.ports.projectStore.getProject(parent.projectId)
+    if (!project || !requests.some((r) => r.kind === 'task')) return NOT_GIT
+    return this.deps.worktrees.setup(project).catch(() => NOT_GIT)
+  }
+
+  private setupPlan(parent: Session, request: StartRequest, choice: EngineChoice): StartSetup {
+    const { asked, engine, folder } = choice
+    const review = request.kind === 'review'
+    const inherited = this.deps.config.effectiveOptions(parent)
+    const same = engine === sessionEngine(parent)
+    const model = this.model(request, asked, engine) ?? (same ? inherited.model : undefined)
+    const effort: ThinkingMode | undefined = request.effort ?? (same ? clampEffort(inherited.thinking) : undefined)
+    const mode: PermissionMode = review ? 'default' : engine === 'codex' && inherited.permissionMode === 'plan' ? 'default' : inherited.permissionMode
+    return { engine, folder: review ? 'here' : folder, mode, ...(model ? { model } : {}), ...(effort ? { effort } : {}) }
+  }
+
+  private model(request: StartRequest, asked: AgentEngine, engine: AgentEngine): ModelId | undefined {
+    const raw = request.model?.trim()
+    if (!raw) return undefined
+    const id = asked === 'codex' && !isCodexModel(raw) ? codexModelId(raw) : raw
+    return modelEngine(id) === engine ? id : undefined
+  }
+}
+
+function clampEffort(thinking: ThinkingMode): ThinkingMode {
+  return thinking === 'max' || thinking === 'ultra' ? 'high' : thinking
+}
+
+export function freeWorktreeBranch(setup: WorktreeSetupInfo, title: string, given = new Set<string>()): string {
+  const branches = new Set(setup.branches.map((b) => b.name))
+  const worktrees = new Set(setup.worktrees.map((w) => w.name))
+  const taken = (s: string): boolean => branches.has(`wt/${s}`) || worktrees.has(s) || given.has(s)
+  const name = freeName(slugFromTask(title) || 'task', taken)
+  given.add(name)
+  return `wt/${name}`
+}
+
+export function planWorktree(setup: WorktreeSetupInfo, title: string): IsolationSetup {
+  const branch = freeWorktreeBranch(setup, title)
+  return { branch, createBranch: true, base: setup.currentBranch ?? 'main', name: stripWtPrefix(branch) }
+}

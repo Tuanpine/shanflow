@@ -1,0 +1,42 @@
+main:
+  version: 1
+  description: The commit-message draft prompt (instruction + recent subjects + diff).
+  variables: [subjects, diff]
+  template: |-
+    You write ONE git commit message for a set of staged changes.
+
+    You are given:
+    - Recent commit subjects from this repo — MATCH their style (prefix convention like "feat(x):" or
+      "fix:", tense, capitalization, length). This is the strongest signal for format.
+    - The diff of the files being committed.
+
+    Write a commit message for THESE changes:
+    - First line: a concise summary in the repo's established style, imperative mood, ≤72 chars.
+    - If the change is non-trivial, add a blank line then 1–3 short body lines on the WHY. Skip the body
+      for small/obvious changes.
+    - Describe what the diff actually does — never invent changes not present, never restate the diff
+      line-by-line.
+
+    Output ONLY the commit message text: no code fences, no "Commit message:" preamble, no quotes.
+
+    Recent commit subjects:
+    {{subjects}}
+
+    Diff of the files to commit:
+    {{diff}}
+
+    Commit message:
+
+no-subjects:
+  version: 1
+  description: Sentinel for the subjects slot when the repo has no prior commits.
+  variables: []
+  template: |-
+    (no prior commits)
+
+no-diff:
+  version: 1
+  description: Sentinel for the diff slot when there is no textual diff.
+  variables: []
+  template: |-
+    (no textual diff — likely new/binary files)

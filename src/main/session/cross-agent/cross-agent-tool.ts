@@ -1,0 +1,47 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { z } from 'zod'
+import type { AppToolDef, AppToolServer } from '../../ports'
+import { MESSAGE_BUS_SERVER } from '../../app-mcp-names'
+import type { CrossAgents } from './cross-agents'
+
+export const CROSS_AGENT_TOOL = 'run_cross_engine_agent'
+
+const SHAPE = {
+  engine: z.enum(['claude', 'codex']).describe('The other engine: Codex from a Claude session, Claude from a Codex session.'),
+  description: z.string().describe('A short name for the task (3-6 words), shown in the Background tasks list.'),
+  prompt: z
+    .string()
+    .describe(
+      "The whole task: it starts with none of this conversation. Name the files or area and what to report back. It reads and searches this folder but can't change files or ask anyone anything."
+    ),
+  user_request: z
+    .string()
+    .describe(
+      "The user's words asking for this, copied exactly from their message in this turn or from their rules or memory (CLAUDE.md, AGENTS.md, memory files). They must name the engine or one of its models. Without them nothing starts."
+    ),
+  model: z.string().optional().describe("A model id for that engine, only when the user named one. Leave it out for that engine's default."),
+  effort: z.enum(['low', 'medium', 'high', 'extra']).optional().describe('Reasoning effort, only when the user named one.')
+}
+
+export const CROSS_AGENT_TOOLS: readonly AppToolDef[] = [
+  {
+    name: CROSS_AGENT_TOOL,
+    description:
+      'Run a sub-agent on the other engine in the background (when: see "Sub-agents on the other engine" in your instructions), only when the user asked for that engine. It starts fresh with your prompt, works read-only in this folder, and shows in the user\'s Background tasks list. Its result comes to you as a task notification when it ends, so carry on and don\'t wait for it or poll. The result says whether it started, and why not.',
+    shape: SHAPE,
+    annotations: { title: 'Run sub-agent on other engine', openWorldHint: false }
+  }
+]
+
+export function crossAgentToolServer(agents: Pick<CrossAgents, 'start'>): AppToolServer {
+  return {
+    name: MESSAGE_BUS_SERVER,
+    tools: CROSS_AGENT_TOOLS,
+    call: async (origin, tool, args) => {
+      const a = z.object(SHAPE).safeParse(args)
+      if (tool !== CROSS_AGENT_TOOL || !a.success) return `Error: invalid arguments for ${tool}.`
+      const { engine, description, prompt, user_request: userRequest, model, effort } = a.data
+      return agents.start(origin, { engine, description, prompt, userRequest, model, effort })
+    }
+  }
+}

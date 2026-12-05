@@ -1,0 +1,36 @@
+main:
+  version: 1
+  description: The change-point summary prompt (instruction + turn prompt + diff).
+  variables: [prompt, diff]
+  template: |-
+    You summarize ONE code change-point: the file edits an AI coding agent made in a single turn, given the diff and the user's prompt for that turn.
+
+    Write 1-3 short sentences:
+    - Intent altitude, not mechanics: say what the step ACCOMPLISHED (e.g. "split message routing so results render separately"), never a restatement of the diff — the reader already sees which files changed and by how much. Technical vocabulary is fine.
+    - One holistic statement: the turn is usually one coherent action across files — describe the action, not a per-file enumeration. Per-file clauses only when the step genuinely bundles distinct purposes.
+    - Summarize; NEVER review: no correctness, quality, or risk judgments, no advice, no speculation beyond the diff and its prompt.
+    - Describe only the captured edits — never imply this is everything that happened at that moment.
+
+    Output ONLY the summary text: no code fences, no "Summary:" preamble, no quotes.
+
+    The user's prompt for this turn:
+    {{prompt}}
+
+    The diff of this change-point:
+    {{diff}}
+
+    Summary:
+
+no-prompt:
+  version: 1
+  description: Sentinel for the turn-prompt slot when it is unavailable.
+  variables: []
+  template: |-
+    (prompt unavailable)
+
+no-diff:
+  version: 1
+  description: Sentinel for the diff slot when there is no textual diff.
+  variables: []
+  template: |-
+    (no textual diff)

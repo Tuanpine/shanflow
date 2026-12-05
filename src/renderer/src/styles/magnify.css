@@ -1,0 +1,179 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.mag-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+.mag-sheet {
+  width: min(720px, calc(92vw / var(--doc-zoom, 1)));
+  max-height: calc(84vh / var(--doc-zoom, 1));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-4);
+  box-shadow: var(--shadow-3);
+  animation: mag-in 0.16s ease-out;
+  outline: none;
+}
+.mag-overlay.full {
+  place-items: stretch;
+}
+.mag-sheet.full {
+  width: calc(100vw / var(--doc-zoom, 1));
+  max-width: none;
+  height: calc(100vh / var(--doc-zoom, 1));
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+@keyframes mag-in {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mag-sheet {
+    animation: none;
+  }
+}
+
+.mag-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.mag-who {
+  flex: 1;
+  min-width: 0;
+  font: var(--fw-medium) var(--fs-label) / 1 var(--font-ui);
+  color: var(--text-3);
+}
+.mag-size {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+  padding: 2px;
+}
+.mag-step {
+  font-family: var(--font-ui);
+  font-weight: var(--fw-semibold);
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  border-radius: var(--r-2);
+  padding: 3px 11px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.mag-step.sm {
+  font-size: var(--fs-label);
+}
+.mag-step.lg {
+  font-size: var(--fs-h3);
+}
+.mag-step:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.mag-step:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+  background: transparent;
+}
+.mag-x {
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--r-2);
+  display: grid;
+  place-items: center;
+}
+.mag-x:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.mag-x svg {
+  width: 15px;
+  height: 15px;
+}
+
+.mag-scroll {
+  overflow-y: auto;
+  flex: 1;
+}
+.mag-content {
+  max-width: 58ch;
+  margin: 0 auto;
+  padding: 26px 30px 36px;
+  line-height: 1.7;
+  color: var(--text);
+}
+.mag-content p {
+  font-size: 1em;
+  line-height: 1.7;
+  margin: 0 0 0.65em;
+}
+.mag-content p:last-child {
+  margin-bottom: 0;
+}
+.mag-content ul,
+.mag-content ol {
+  font-size: 1em;
+  line-height: 1.65;
+  margin: 0 0 0.65em;
+  padding-left: 1.2em;
+}
+.mag-content li {
+  font-size: 1em;
+  margin: 0.2em 0;
+}
+.mag-content .code-block {
+  position: relative;
+  margin: 0 0 0.65em;
+}
+.mag-content pre {
+  margin: 0;
+}
+.mag-content h1,
+.mag-content h2,
+.mag-content h3 {
+  font-weight: var(--fw-semibold);
+  margin: 0.9em 0 0.45em;
+}
+.mag-content h1 {
+  font-size: 1.25em;
+}
+.mag-content h2 {
+  font-size: 1.15em;
+}
+.mag-content h3 {
+  font-size: 1.05em;
+}
+.mag-content a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+}
+.mag-content a:hover {
+  text-decoration-color: var(--text-2);
+}
+
+.assist .content:focus-visible,
+.user-bubble:focus-visible {
+  box-shadow: none;
+}
+

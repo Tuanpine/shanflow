@@ -1,0 +1,74 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.git-mod {
+  --git: var(--mod-text);
+}
+.git-add {
+  --git: var(--add-text);
+}
+.git-new {
+  --git: var(--new-text);
+}
+.git-conf {
+  --git: var(--danger);
+}
+.git-ign {
+  --git: var(--text-3);
+}
+:is(.git-mod, .git-add, .git-new, .git-conf, .git-ign) {
+  color: var(--git);
+}
+
+.gm {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 5px;
+  width: 3px;
+  padding: 0;
+  border: 0;
+  z-index: 1;
+  cursor: pointer;
+  transition:
+    width var(--t-fast) var(--ease),
+    right var(--t-fast) var(--ease);
+}
+.gm::before {
+  content: '';
+  position: absolute;
+  inset: 0 -5px;
+}
+.gm.add {
+  background: var(--add-text);
+}
+.gm.mod {
+  background: var(--mod-text);
+}
+.gm.del {
+  top: -5px;
+  bottom: auto;
+  right: 2px;
+  width: 0;
+  height: 0;
+  background: none;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 6px solid var(--del-text);
+}
+.gm.del.end {
+  top: auto;
+  bottom: -5px;
+}
+.gm.del::before {
+  inset: -4px -4px -4px -10px;
+}
+.gm.hot:not(.del) {
+  width: 5px;
+  right: 4px;
+}
+.gm.del.hot {
+  border-left-width: 8px;
+}
+.fv-line.conflict-mark .fv-txt,
+.fv-line.conflict-mark .fv-txt * {
+  color: var(--danger);
+}

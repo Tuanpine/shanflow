@@ -1,0 +1,179 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.push-failure {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-width: 360px;
+  border: 1px solid var(--del-text);
+  background: var(--del-bg);
+  border-radius: var(--r-2);
+  padding: 8px 10px;
+  font-size: var(--fs-label);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.push-failure.neutral {
+  border-color: var(--border-strong);
+  background: var(--card-2);
+}
+.pi-fail {
+  flex: none;
+  padding: 6px var(--sp-2);
+}
+.pi-fail .push-failure {
+  max-width: none;
+}
+.push-failure .pushf-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.push-failure .pushf-head svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--del-text);
+}
+.push-failure.neutral .pushf-head svg {
+  color: var(--text-3);
+}
+.push-failure .pushf-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.push-failure .pushf-title {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.push-failure.error .pushf-title {
+  color: var(--del-text);
+}
+.push-failure .pushf-detail,
+.push-failure .pushf-note {
+  overflow-wrap: anywhere;
+}
+.push-failure .pushf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.push-failure .btn {
+  font-size: var(--fs-label);
+  padding: 4px 10px;
+}
+.push-failure .pushf-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 7px;
+}
+.push-failure .pushf-q {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.push-failure code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-code-meta);
+  overflow-wrap: anywhere;
+}
+.push-failure .pushf-undo {
+  color: var(--text-3);
+}
+.push-failure .pushf-copy {
+  margin-left: 6px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  border-radius: var(--r-2);
+  padding: 0 6px;
+  cursor: pointer;
+}
+.push-failure .pushf-out {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.push-failure .pushf-out .vcs-out {
+  flex: none;
+  margin: 0;
+  max-height: 148px;
+  overflow: auto;
+  background: color-mix(in srgb, var(--del-text) 7%, transparent);
+  border: 1px solid var(--del-gutter);
+  border-radius: var(--r-2);
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-code-meta);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.push-failure .pushf-out .vcs-out-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-3);
+}
+.push-failure .pushf-out .vcs-copy {
+  margin-left: auto;
+  border: 1px solid var(--del-gutter);
+  background: transparent;
+  color: var(--del-text);
+  font: inherit;
+  padding: 1px 7px;
+  border-radius: var(--r-2);
+  cursor: pointer;
+}
+.push-failure .pushf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.push-failure .pushf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--text-2);
+}
+.push-failure .pushf-field input {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-2);
+  padding: 4px 7px;
+}
+.push-failure .pushf-field input:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-input);
+}
+.push-failure .pushf-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+}
+.push-failure .pushf-key {
+  color: var(--text);
+}
+.push-failure .pushf-published {
+  color: var(--text-3);
+}
+
+.push-failure .pushf-code-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.push-failure code.pushf-code {
+  font-size: var(--fs-h3);
+  letter-spacing: 0.08em;
+  padding: 4px 8px;
+}
+.push-failure .pushf-wait {
+  color: var(--text-3);
+}

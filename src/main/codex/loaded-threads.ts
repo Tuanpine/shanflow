@@ -1,0 +1,28 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { ServerNotification } from './server/protocol/ServerNotification'
+
+export class LoadedThreads {
+  private readonly loaded = new Map<string, number>()
+
+  public has(threadId: string, generation: number): boolean {
+    return this.loaded.get(threadId) === generation
+  }
+
+  public mark(threadId: string, generation: number): void {
+    this.loaded.set(threadId, generation)
+  }
+
+  public unmark(threadId: string): void {
+    this.loaded.delete(threadId)
+  }
+
+  public clear(): void {
+    this.loaded.clear()
+  }
+}
+
+export function unloadedThreadOf(n: ServerNotification): string | undefined {
+  if (n.method === 'thread/closed') return n.params.threadId
+  if (n.method === 'thread/status/changed' && n.params.status.type === 'notLoaded') return n.params.threadId
+  return undefined
+}

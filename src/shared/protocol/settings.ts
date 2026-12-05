@@ -1,0 +1,146 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { RecapMode } from './changes'
+import type { AgentEngine } from './domain'
+import { SCHEMA_VERSION } from './domain'
+import { DEFAULT_MODEL, type ModelId, type PermissionMode, type ThinkingMode } from './models'
+import type { OptionPatch, SessionSort, ThinkingDisplay } from './session-options'
+
+export type ThemePref = 'light' | 'dark' | 'system'
+
+export type WorkedSections = 'collapsed' | 'expanded'
+
+export type StatusMark = 'animated' | 'still'
+export type SessionEngineIcons = 'hover' | 'always'
+
+export type ProviderId =
+  | 'claude'
+  | 'glm'
+  | 'deepseek'
+  | 'openrouter'
+  | 'openai'
+  | 'gemini'
+  | 'ninerouter'
+
+export type ProviderTier = 'passthrough' | 'translate' | 'router'
+
+export interface ProviderSettings {
+  enabled?: boolean
+  baseUrl?: string
+  models?: string[]
+  allowInsecureHost?: boolean
+}
+
+export type ProviderSettingsMap = Partial<Record<ProviderId, ProviderSettings>>
+
+export interface ProviderStatus {
+  id: ProviderId
+  label: string
+  tier: ProviderTier
+  enabled: boolean
+  hasKey: boolean
+  baseUrl: string
+  models: string[]
+  keyRequired: boolean
+  note: string
+  allowInsecureHost: boolean
+  insecureHost: boolean
+  keyStoreAvailable: boolean
+}
+
+export type Density = 'comfortable' | 'compact'
+
+export interface EngineSettings {
+  codexBinaryPath?: string | undefined
+  claudeAiConnectors?: boolean | undefined
+  codexModel?: ModelId | undefined
+  codexThinking?: ThinkingMode | undefined
+  newSessionEngine?: AgentEngine | undefined
+  outputStyle?: string | undefined
+}
+
+export interface DisplaySettings {
+  themePref: ThemePref
+  density: Density
+  appFontScale: number
+  viewerFontScale: number
+  mutedTextContrast: number
+  thinkingDisplay: ThinkingDisplay
+  workedSections: WorkedSections
+  statusMark?: StatusMark
+  sessionEngineIcons?: SessionEngineIcons
+}
+
+export interface AppSettings extends EngineSettings, DisplaySettings {
+  model: ModelId
+  permissionMode: PermissionMode
+  thinking: ThinkingMode
+  promptSuggest: boolean
+  suggestNextSteps?: boolean
+  notifyOnNeedsYou: boolean
+  notifyOnTurnEnd: boolean
+  sessionSort: SessionSort
+  helperModel: ModelId
+  autoCompactIdle: boolean
+  autoCompactCeiling: number
+  reviewDiffLayout: DiffLayout
+  reviewDiffScope: DiffScope
+  reviewDiffIgnore: DiffIgnore
+  reviewMdView: MdView
+  reviewRecapMode: RecapMode
+  providers: ProviderSettingsMap
+  schemaVersion?: number
+}
+
+export type DiffLayout = 'unified' | 'split'
+
+export type DiffScope = 'changes' | 'full' | 'raw'
+
+export type MdView = 'code' | 'preview'
+
+export type DiffIgnore = 'none' | 'space' | 'blank' | 'all'
+
+export interface SettingsApi {
+  getSettings(): Promise<AppSettings>
+  saveSettings(settings: Partial<AppSettings>): Promise<AppSettings>
+  saveProjectSettings(projectId: string, patch: OptionPatch): Promise<void>
+  saveSessionOptions(sessionId: string, patch: OptionPatch): Promise<void>
+  saveSessionOrder(projectId: string, orderedIds: string[]): Promise<void>
+  saveDynamicWorkflows(projectId: string, value: 'on' | 'off' | null): Promise<void>
+}
+
+export interface ProviderApi {
+  listProviders(): Promise<ProviderStatus[]>
+  setProviderKey(provider: ProviderId, key: string): Promise<ProviderStatus[]>
+  clearProviderKey(provider: ProviderId): Promise<ProviderStatus[]>
+  saveProviderSettings(provider: ProviderId, patch: ProviderSettings): Promise<ProviderStatus[]>
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  themePref: 'system',
+  density: 'comfortable',
+  model: DEFAULT_MODEL,
+  permissionMode: 'default',
+  thinking: 'high',
+  promptSuggest: true,
+  suggestNextSteps: true,
+  thinkingDisplay: 'hidden',
+  notifyOnNeedsYou: true,
+  notifyOnTurnEnd: false,
+  workedSections: 'collapsed',
+  statusMark: 'animated',
+  sessionEngineIcons: 'hover',
+  sessionSort: 'time',
+  helperModel: 'haiku',
+  autoCompactIdle: false,
+  autoCompactCeiling: 0,
+  reviewDiffLayout: 'unified',
+  reviewDiffScope: 'changes',
+  reviewDiffIgnore: 'none',
+  reviewMdView: 'preview',
+  reviewRecapMode: 'brief',
+  appFontScale: 100,
+  viewerFontScale: 100,
+  mutedTextContrast: 0,
+  providers: {},
+  schemaVersion: SCHEMA_VERSION
+}

@@ -1,0 +1,262 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { useState } from 'react'
+import {
+  useStore,
+  sessionsForProject,
+  sessionBands,
+  freeBandName,
+  inListedWorktree,
+  topLevel
+} from '../../store'
+import type { Project, Session } from '@shared/protocol'
+import { childrenOf, nestedIds } from '../../store/nesting'
+import { Plus, Folder, FolderOpen, Gear } from '../icons'
+import type { MenuPos } from './RailMenu'
+import { ProjectMenu } from './ProjectMenu'
+import { LinkProjectsSheet, ProjectLinkChain } from './ProjectLinks'
+import { RenameInput } from './RenameInput'
+import { SessionFamily } from './SessionFamily'
+import { GroupRow } from './GroupRow'
+import { WorktreeRow } from './WorktreeRow'
+import { WorktreeMakingRow } from './WorktreeMakingRow'
+import { MAIN_CHECKOUT } from './reorder'
+import { useSessionDnD } from './useSessionDnD'
+import { useRemoveProject } from './RemoveProjectSheet'
+import { TaskRows } from './TaskRow'
+import { useTaskRuns } from './useTaskRuns'
+import { inboxCount, needsYouCount } from './project-counts'
+import { RowMore, rowKeys } from './row-keys'
+import { trace } from '../lib/trace'
+
+const log = trace('sidebar')
+
+const NO_KIDS: readonly Session[] = []
+const NO_WORKTREES: readonly never[] = []
+
+export function ProjectRow({ project, filter = '' }: { project: Project; filter?: string }) {
+  const { sessions, taskRuns } = useTaskRuns()
+  const projRuns = taskRuns.filter((r) => r.session.projectId === project.id).map((r) => r.session)
+  const removal = useRemoveProject(project)
+  const groups = useStore((s) => s.groups)
+  const expanded = useStore((s) => s.expanded)
+  const toggleProject = useStore((s) => s.toggleProject)
+  const selectProject = useStore((s) => s.selectProject)
+  const renameProject = useStore((s) => s.renameProject)
+  const openNew = useStore((s) => s.openNew)
+  const openSettings = useStore((s) => s.openSettings)
+  const createGroup = useStore((s) => s.createGroup)
+  const [editing, setEditing] = useState(false)
+  const [menu, setMenu] = useState<MenuPos | null>(null)
+  const [linkSheet, setLinkSheet] = useState(false)
+  const editGroupId = useStore((s) => s.namingGroupId)
+  const setEditGroupId = useStore((s) => s.setNamingGroup)
+  const worktrees = useStore((s) => s.worktrees[project.id] ?? NO_WORKTREES)
+  const making = useStore((s) => (s.wtMaking?.projectId === project.id ? s.wtMaking : null))
+  const listed = useStore((s) => s.worktrees)
+
+  const sessionSort = useStore((s) => s.sessionSort)
+  const scanning = useStore((s) => !!s.scanning[project.id])
+  const q = filter.trim().toLowerCase()
+  const open = !!q || !!expanded[project.id] || scanning
+  const manual = sessionSort === 'none'
+  const projSessions = sessionsForProject(sessions, project.id, sessionSort, project.sessionOrder)
+  const nested = nestedIds(projSessions)
+  const { bands: bandsAll, ungrouped: ungroupedAll } = sessionBands({
+    sessions: q ? sessions : sessions.filter((s) => !nested.has(s.id)),
+    groups,
+    worktrees,
+    project,
+    mode: sessionSort
+  })
+  const match = (s: Session) => s.title.toLowerCase().includes(q)
+  const ungrouped = q ? ungroupedAll.filter(match) : ungroupedAll
+  const bands = q
+    ? bandsAll.map((b) => ({ ...b, sessions: b.sessions.filter(match) })).filter((b) => b.sessions.length > 0)
+    : bandsAll
+  const top = topLevel(bands, ungrouped, project.groupOrder, manual)
+  const topIds = manual ? topLevel(bandsAll, ungroupedAll, project.groupOrder, true).map((t) => t.id) : bandsAll.map((b) => b.id)
+  const needsYou = useStore((s) => needsYouCount(s, project.id))
+  const inboxN = useStore((s) => inboxCount(s, project.id))
+
+  const placeOf = (s: Session): string => (inListedWorktree({ worktrees: listed }, s) ? s.worktree!.path : MAIN_CHECKOUT)
+  const { ungroupOver, rowDnd, dropClassOf, ungroupZoneDnd, groupDndFor } =
+    useSessionDnD({ projectId: project.id, manual, projSessions, topIds, placeOf })
+
+  async function newGroup() {
+    const name = freeBandName(useStore.getState(), project.id, (n) => (n === 1 ? 'New group' : `New group ${n}`))
+    const reason = await createGroup(project.id, name)
+    if (reason) return
+    log('new-group', { projectId: project.id })
+    if (!open) toggleProject(project.id)
+    const created = useStore
+      .getState()
+      .groups.find((g) => g.projectId === project.id && g.name === name)
+    if (created) setEditGroupId(created.id)
+  }
+
+  const renderSession = (s: Session, level: number) => (
+    <SessionFamily key={s.id} session={s} kids={q ? NO_KIDS : childrenOf(projSessions, s.id)} dnd={rowDnd} dropClass={dropClassOf(s.id)} level={level} />
+  )
+
+  return (
+    <div className={`proj${open ? ' open' : ''}${scanning ? ' loading' : ''}`} data-proj={project.id} role="none">
+      <div
+        className="proj-h"
+        role="treeitem"
+        aria-labelledby={`prow-${project.id}`}
+        aria-level={1}
+        aria-expanded={open}
+        tabIndex={-1}
+        onKeyDown={rowKeys({ rename: () => setEditing(true), menu: setMenu })}
+        onClick={() => {
+          if (editing) return
+          log('project-select', { projectId: project.id })
+          toggleProject(project.id)
+          selectProject(project.id)
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          if (!editing) setMenu({ x: e.clientX, y: e.clientY })
+        }}
+      >
+        {open ? <FolderOpen className="pfolder" /> : <Folder className="pfolder" />}
+        {editing ? (
+          <RenameInput
+            value={project.name}
+            onCommit={(v) => { setEditing(false); log('rename-commit', { kind: 'project', projectId: project.id }); renameProject(project.id, v) }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <>
+            <span id={`prow-${project.id}`} className="pname">{project.name}</span>
+            {inboxN > 0 && <span className="inbox">{inboxN}</span>}
+            {scanning ? (
+              <span className="pspin" />
+            ) : (
+              needsYou > 0 && (
+                <span className="proj-badge" data-tip="Waiting on you">
+                  <span className="attn-dot" />
+                  <span className="pc-num">{needsYou}</span>
+                </span>
+              )
+            )}
+            <div className="proj-actions">
+              <ProjectLinkChain project={project} onManage={() => setLinkSheet(true)} />
+              <button
+                className="proj-action-btn"
+                tabIndex={-1}
+                data-tip="Project settings"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  selectProject(project.id)
+                  openSettings('project')
+                }}
+              >
+                <Gear />
+              </button>
+              <RowMore className="proj-action-btn" onOpen={setMenu} />
+              <button
+                className="proj-action-btn"
+                tabIndex={-1}
+                data-tip="New session"
+                aria-label="New session"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  log('new-session', { projectId: project.id })
+                  selectProject(project.id)
+                  openNew()
+                }}
+              >
+                <Plus />
+              </button>
+            </div>
+            {linkSheet && <LinkProjectsSheet project={project} onClose={() => setLinkSheet(false)} />}
+            {removal.sheet}
+            {menu && (
+              <ProjectMenu
+                project={project}
+                pos={menu}
+                onClose={() => setMenu(null)}
+                onRename={() => setEditing(true)}
+                onNewGroup={() => void newGroup()}
+                onLink={() => setLinkSheet(true)}
+                onRemove={removal.remove}
+              />
+            )}
+          </>
+        )}
+      </div>
+      <div
+        className={`proj-sessions${ungroupOver ? ' drag-over' : ''}`}
+        role="group"
+        onDragOver={ungroupZoneDnd.onDragOver}
+        onDragLeave={ungroupZoneDnd.onDragLeave}
+        onDrop={ungroupZoneDnd.onDrop}
+      >
+        {scanning ? (
+          <>
+            <div className="scan-note">
+              <svg fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              Reading sessions…
+            </div>
+            {[60, 74, 46].map((w) => (
+              <div className="s-skel" key={w}>
+                <span className="sk-dot skeleton" />
+                <span className="sk-bar skeleton" style={{ width: `${w}%` }} />
+              </div>
+            ))}
+          </>
+        ) : (
+          <>
+            {making && <WorktreeMakingRow name={making.name} branch={making.branch} />}
+            {top.map((b) =>
+              b.kind === 'session' ? (
+                renderSession(b.session, 2)
+              ) : b.kind === 'group' ? (
+                <GroupRow
+                  key={b.id}
+                  group={b.group}
+                  order={topIds}
+                  sessions={b.sessions}
+                  renderSession={renderSession}
+                  editing={editGroupId === b.id}
+                  onEditDone={() => setEditGroupId(null)}
+                  dnd={groupDndFor(b.id)}
+                />
+              ) : (
+                <WorktreeRow
+                  key={b.id}
+                  worktree={b.worktree}
+                  order={topIds}
+                  sessions={b.sessions}
+                  renderSession={renderSession}
+                  dnd={groupDndFor(b.id, false)}
+                />
+              )
+            )}
+            <TaskRows runs={taskRuns} projectId={project.id} q={q} />
+            {!q && projSessions.length + projRuns.length === 0 && bandsAll.length === 0 && !making && (
+              <div
+                className="s-item"
+                role="treeitem"
+                aria-level={2}
+                tabIndex={-1}
+                onClick={() => {
+                  selectProject(project.id)
+                  openNew()
+                }}
+              >
+                <span className="s-title" style={{ color: 'var(--text-3)' }}>
+                  + Start a session
+                </span>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

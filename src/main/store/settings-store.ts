@@ -1,0 +1,185 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { isAbsolute } from 'node:path'
+import {
+  DEFAULT_SETTINGS,
+  type AppSettings,
+  type ModelId,
+  type OptionPatch,
+  type Project,
+  type Session
+} from '@shared/protocol'
+import { mergeOverrides } from '@shared/options'
+import type { Persistence } from './store'
+
+type RawSettings = Partial<AppSettings> & {
+  suggestModel?: ModelId
+  expandThinking?: boolean
+}
+
+function migrateLegacyKeys(raw: RawSettings, merged: AppSettings): void {
+  if (raw.helperModel === undefined && raw.suggestModel !== undefined) {
+    merged.helperModel = raw.suggestModel
+  }
+  if (raw.thinkingDisplay === undefined && raw.expandThinking !== undefined) {
+    merged.thinkingDisplay = raw.expandThinking ? 'expanded' : 'collapsed'
+  }
+  const valid = ['low', 'medium', 'high', 'extra', 'max', 'ultra']
+  if (!valid.includes(merged.thinking)) {
+    const legacy: Record<string, AppSettings['thinking']> = {
+      off: 'low',
+      on: 'medium',
+      harder: 'high',
+      highest: 'max'
+    }
+    merged.thinking = legacy[merged.thinking] ?? 'high'
+  }
+}
+
+function validateEnums(merged: AppSettings): void {
+  if (!['hidden', 'collapsed', 'expanded'].includes(merged.thinkingDisplay)) {
+    merged.thinkingDisplay = 'hidden'
+  }
+  if (merged.reviewDiffLayout !== 'unified' && merged.reviewDiffLayout !== 'split') {
+    merged.reviewDiffLayout = 'unified'
+  }
+  if (
+    merged.reviewDiffScope !== 'changes' &&
+    merged.reviewDiffScope !== 'full' &&
+    merged.reviewDiffScope !== 'raw'
+  ) {
+    merged.reviewDiffScope = 'changes'
+  }
+  if (merged.workedSections !== 'expanded') merged.workedSections = 'collapsed'
+  if (merged.sessionEngineIcons !== 'always') merged.sessionEngineIcons = 'hover'
+  if (merged.reviewMdView !== 'code' && merged.reviewMdView !== 'preview') {
+    merged.reviewMdView = 'preview'
+  }
+  if (
+    merged.reviewRecapMode !== 'brief' &&
+    merged.reviewRecapMode !== 'files' &&
+    merged.reviewRecapMode !== 'technical'
+  ) {
+    merged.reviewRecapMode = 'brief'
+  }
+}
+
+function validateScales(merged: AppSettings): void {
+  if (!Number.isFinite(merged.appFontScale) || merged.appFontScale < 50 || merged.appFontScale > 300) {
+    merged.appFontScale = 100
+  }
+  if (
+    !Number.isFinite(merged.viewerFontScale) ||
+    merged.viewerFontScale < 50 ||
+    merged.viewerFontScale > 300
+  ) {
+    merged.viewerFontScale = 100
+  }
+  if (
+    !Number.isFinite(merged.mutedTextContrast) ||
+    merged.mutedTextContrast < 0 ||
+    merged.mutedTextContrast > 100
+  ) {
+    merged.mutedTextContrast = 0
+  }
+}
+
+const SAVED_EFFORTS: readonly string[] = ['low', 'medium', 'high', 'extra']
+const isWorkflowTier = (t: string | undefined): boolean => t === 'max' || t === 'ultra'
+
+function validateEngineKeys(merged: AppSettings): void {
+  if (merged.codexThinking !== undefined && !SAVED_EFFORTS.includes(merged.codexThinking)) delete merged.codexThinking
+  if (merged.newSessionEngine !== undefined && merged.newSessionEngine !== 'claude' && merged.newSessionEngine !== 'codex')
+    delete merged.newSessionEngine
+  if (merged.outputStyle !== undefined && typeof merged.outputStyle !== 'string') delete merged.outputStyle
+}
+
+function withoutWorkflowTiers(partial: Partial<AppSettings>): Partial<AppSettings> {
+  const { thinking, codexThinking, ...rest } = partial
+  return {
+    ...rest,
+    ...(thinking !== undefined && !isWorkflowTier(thinking) ? { thinking } : {}),
+    ...(codexThinking !== undefined && !isWorkflowTier(codexThinking) ? { codexThinking } : {})
+  }
+}
+
+function validatePaths(merged: AppSettings): void {
+  const path: unknown = merged.codexBinaryPath
+  if (path !== undefined && !(typeof path === 'string' && isAbsolute(path))) delete merged.codexBinaryPath
+}
+
+export class SettingsStore {
+  private ephemeralEffort = new Map<string, 'max' | 'ultra'>()
+
+  constructor(private readonly persist: Persistence) {}
+
+  private get data(): Persistence['data'] {
+    return this.persist.data
+  }
+
+  getSettings(): AppSettings {
+    const raw = this.data.settings as RawSettings
+    const merged = { ...DEFAULT_SETTINGS, ...raw }
+    migrateLegacyKeys(raw, merged)
+    validateEnums(merged)
+    validateEngineKeys(merged)
+    validateScales(merged)
+    validatePaths(merged)
+    return merged
+  }
+
+  saveSettings(partial: Partial<AppSettings>): AppSettings {
+    this.data.settings = { ...this.getSettings(), ...withoutWorkflowTiers(partial) }
+    this.persist.flush()
+    return this.getSettings()
+  }
+
+  saveProjectSettings(projectId: string, patch: OptionPatch): Project | undefined {
+    const project = this.data.projects.find((p) => p.id === projectId)
+    if (!project) return undefined
+    project.settings = mergeOverrides(project.settings, patch)
+    this.persist.flush()
+    return project
+  }
+
+  saveSessionOptions(sessionId: string, patch: OptionPatch): Session | undefined {
+    const session = this.data.sessions.find((s) => s.id === sessionId)
+    if (!session) return undefined
+    let toPersist = patch
+    if (patch.thinking === 'max' || patch.thinking === 'ultra') {
+      this.ephemeralEffort.set(sessionId, patch.thinking)
+      const { thinking: _ephemeral, ...rest } = patch
+      toPersist = rest
+    } else if ('thinking' in patch) {
+      this.ephemeralEffort.delete(sessionId)
+    }
+    session.options = mergeOverrides(session.options, toPersist)
+    this.persist.flush()
+    return session
+  }
+
+  getEphemeralEffort(sessionId: string): 'max' | 'ultra' | undefined {
+    return this.ephemeralEffort.get(sessionId)
+  }
+
+  dropEphemeralEffort(sessionId: string): void {
+    this.ephemeralEffort.delete(sessionId)
+  }
+
+  saveDynamicWorkflows(projectId: string, value: 'on' | 'off' | null): Project | undefined {
+    const project = this.data.projects.find((p) => p.id === projectId)
+    if (!project) return undefined
+    if (value === null) delete project.dynamicWorkflows
+    else project.dynamicWorkflows = value
+    this.persist.flush()
+    return project
+  }
+
+  public saveBrowserKeepCookies(projectId: string, on: boolean): Project | undefined {
+    const project = this.data.projects.find((p) => p.id === projectId)
+    if (!project) return undefined
+    if (on) delete project.browserKeepCookies
+    else project.browserKeepCookies = false
+    this.persist.flush()
+    return project
+  }
+}

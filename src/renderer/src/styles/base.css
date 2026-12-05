@@ -1,0 +1,153 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.num,
+.cost,
+.meter-val {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0;
+}
+
+.fact-gap {
+  display: inline-block;
+  width: 9px;
+}
+
+.lbl {
+  font: var(--fw-medium) var(--fs-label) / 1 var(--font-ui);
+  color: var(--text-3);
+}
+
+:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  box-shadow: var(--ring);
+  border-radius: var(--r-1);
+}
+
+:where([tabindex]:not(button, a[href], input, textarea, select, [contenteditable])):focus-visible {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  border-radius: var(--r-2);
+}
+
+:is(.ut-file, .fref, .act-openable, .assist a, .agent-detail-body a, .mag-content a, .md-preview a[href]):focus-visible {
+  box-shadow: none;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--focus) 14%, transparent);
+  box-decoration-break: clone;
+  text-decoration: underline 2px var(--focus);
+  text-underline-offset: 3px;
+}
+.fref:focus-visible .n {
+  text-decoration: underline 2px var(--focus);
+}
+.ut-hash:focus-visible {
+  box-shadow: none;
+  text-decoration: underline 2px currentColor;
+  text-underline-offset: 3px;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+
+input:where(:not([type='checkbox'], [type='radio'], [type='range'])):focus-visible,
+textarea:focus-visible,
+[contenteditable]:focus-visible {
+  box-shadow: var(--ring-input);
+  border-radius: var(--r-1);
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--text);
+}
+
+::highlight(session-find) {
+  background-color: var(--selection);
+  color: var(--text);
+}
+::highlight(session-find-cur) {
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+.hidden {
+  display: none !important;
+}
+
+button {
+  font-family: inherit;
+}
+
+.ft {
+  color: var(--text-3);
+}
+.ft text {
+  font-family: var(--font-ui);
+  font-weight: var(--fw-bold);
+  fill: currentColor;
+  stroke: none;
+}
+.ft-blue {
+  color: var(--syn-fn);
+}
+.ft-yellow {
+  color: var(--syn-num);
+}
+.ft-orange {
+  color: var(--syn-kw);
+}
+.ft-purple {
+  color: var(--syn-type);
+}
+.ft-green {
+  color: var(--syn-str);
+}
+.ft-slate {
+  color: var(--syn-attr);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-3);
+  background-clip: padding-box;
+}
+

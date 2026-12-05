@@ -1,0 +1,264 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.workband {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0 2px;
+  font-size: var(--fs-ui);
+  min-height: 59px;
+}
+
+.turn.assist + .workband {
+  margin-top: -22px;
+}
+.turn.assist:has(> .content > .turn-foot) + .workband {
+  margin-top: calc(-1 * var(--sp-2));
+}
+
+.wb-narr {
+  min-height: 14px;
+  line-height: 14px;
+}
+
+.wb-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 9px;
+  min-height: 24px;
+  container: wb-status / inline-size;
+}
+
+.workband,
+.asides-panel {
+  --dot-hot: #f2cd84;
+  --dot-mid: #d9a441;
+  --dot-rim: #ae7e20;
+}
+html[data-theme='light'] :is(.workband, .asides-panel) {
+  --dot-hot: #c1922a;
+  --dot-mid: #9a6e14;
+  --dot-rim: #7a5810;
+}
+.workband .pres-mark {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.workband .pres-mark > svg {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+  transition: opacity 180ms linear;
+}
+.workband .pres-mark > svg.off {
+  opacity: 0;
+}
+.workband .pres-glide circle {
+  fill: var(--accent);
+  opacity: 0.5;
+  transform: translate(4.5px, 15px);
+  animation: pres-glide 2.8s linear infinite;
+}
+.workband .pres-glide circle:nth-child(2) {
+  opacity: 1;
+  transform: translate(11px, 7px);
+  animation-delay: -0.7s;
+}
+.workband .pres-glide circle:nth-child(3) {
+  transform: translate(17.5px, 15px);
+  animation-delay: -1.4s;
+}
+.workband .pres-glide circle:nth-child(4) {
+  transform: translate(11px, 15px);
+  animation-delay: -2.1s;
+}
+.workband .pres-glide.off circle {
+  animation-play-state: paused;
+}
+@keyframes pres-glide {
+  0% {
+    transform: translate(4.5px, 15px);
+    opacity: 0.5;
+  }
+  3.13% {
+    transform: translate(4.6px, 13.13px);
+    opacity: 0.62;
+  }
+  6.25% {
+    transform: translate(4.91px, 11.5px);
+    opacity: 0.72;
+  }
+  9.38% {
+    transform: translate(5.41px, 10.13px);
+    opacity: 0.8;
+  }
+  12.5% {
+    transform: translate(6.13px, 9px);
+    opacity: 0.88;
+  }
+  15.63% {
+    transform: translate(7.04px, 8.13px);
+    opacity: 0.93;
+  }
+  18.75% {
+    transform: translate(8.16px, 7.5px);
+    opacity: 0.97;
+  }
+  21.88% {
+    transform: translate(9.48px, 7.13px);
+    opacity: 0.99;
+  }
+  25% {
+    transform: translate(11px, 7px);
+    opacity: 1;
+  }
+  28.13% {
+    transform: translate(12.52px, 7.13px);
+    opacity: 0.99;
+  }
+  31.25% {
+    transform: translate(13.84px, 7.5px);
+    opacity: 0.97;
+  }
+  34.38% {
+    transform: translate(14.96px, 8.13px);
+    opacity: 0.93;
+  }
+  37.5% {
+    transform: translate(15.88px, 9px);
+    opacity: 0.88;
+  }
+  40.63% {
+    transform: translate(16.59px, 10.13px);
+    opacity: 0.8;
+  }
+  43.75% {
+    transform: translate(17.09px, 11.5px);
+    opacity: 0.72;
+  }
+  46.88% {
+    transform: translate(17.4px, 13.13px);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translate(17.5px, 15px);
+    opacity: 0.5;
+  }
+  75% {
+    transform: translate(11px, 15px);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate(4.5px, 15px);
+    opacity: 0.5;
+  }
+}
+.workband .held-ring {
+  width: 14px;
+  height: 14px;
+  margin: 4px;
+  flex: none;
+  color: var(--accent);
+}
+.wb-held {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+}
+.workband .wb-sep {
+  flex: none;
+  font-family: var(--font-ui);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+}
+.workband .bg-open .wb-sep {
+  display: inline-block;
+}
+
+.wb-held .hw {
+  flex: none;
+}
+.wb-held .hr {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wb-status.tight .plan-fact {
+  display: none;
+}
+.wb-meta {
+  color: var(--text-3);
+  font-family: var(--font-ui);
+  font-size: var(--fs-caption);
+  padding-top: 1px;
+  flex: none;
+}
+.wb-escstop {
+  flex: none;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: var(--fs-caption);
+  padding-top: 1px;
+}
+.wb-meta b {
+  color: var(--text-2);
+  font-weight: var(--fw-semibold);
+}
+
+.workband .plan-fact {
+  color: var(--text-3);
+  font-family: var(--font-ui);
+  font-size: var(--fs-caption);
+  padding: 1px 0 0;
+  flex: none;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.workband .plan-fact:hover {
+  color: var(--text);
+}
+.workband .bg-open {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--text-3);
+}
+.workband .bg-open:hover {
+  color: var(--text);
+  text-decoration-style: solid;
+  text-decoration-color: var(--text-2);
+}
+.workband .bg-live .crest {
+  color: var(--text-2);
+}
+@container wb-status (max-width: 484px) {
+  .workband .wb-status .wb-sep {
+    display: none;
+  }
+  .workband .wb-status > :is(.wb-meta, .wb-held, .plan-fact, .wb-escstop) {
+    margin-right: 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workband .held-ring {
+    animation: none;
+    transition: none;
+  }
+}

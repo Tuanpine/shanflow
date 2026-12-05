@@ -1,0 +1,24 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.tw-frame[data-tool='browser'] {
+  position: relative;
+  z-index: var(--z-dock);
+}
+.tw-body > .brw {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tw-frame[data-tool='browser']:has(.brw-hole),
+.tw-frame:has(.brw-hole) :is(.tw-main, .tw-body),
+.tw-body > .brw.brw-hole {
+  background: transparent;
+  pointer-events: none;
+}
+.tw-frame:has(.brw-hole) :is(.tw-frame > .ladder-head, .tw-main > .ladder-head) {
+  background: var(--surface);
+  pointer-events: auto;
+}
+.tw-frame:has(.brw-hole) .tw-aside {
+  pointer-events: auto;
+}

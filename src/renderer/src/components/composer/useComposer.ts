@@ -1,0 +1,580 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import {
+  useRef,
+  useState,
+  useEffect,
+  type KeyboardEvent,
+  type ClipboardEvent
+} from 'react'
+import { useStore } from '../../store'
+import { sessionStatus, turnRunning } from '../../store/session-status'
+import {
+  asProjectId,
+  type AgentEngine,
+  type IsolationSetup,
+  type PromptFile,
+  type PromptImage,
+  type SendMention
+} from '@shared/protocol'
+import { attachmentFromImage } from './image'
+import { composerKey } from './composer-keys'
+import { leadingTarget, expandAgentMentions, resolveTypedMention, type RichValue } from './mention'
+import { useTriggerMenu } from './useTriggerMenu'
+import { dropCommandWord, runTyped } from './app-commands'
+import { usePromptHistory } from './usePromptHistory'
+import { useAttachments } from './useAttachments'
+import { useBrowserImage } from './useBrowserImage'
+import { usePageNotes } from './usePageNotes'
+import type { PastedImage } from './useAttachments'
+import type { ComposerBlock, ComposerDoc, DocSeg, HeldFile, TerminalTag } from '../../store/types'
+import { expandRefs, refIdsIn, stripUnknownRefs } from './tokens'
+import { land, takeBack, type Landing, type Row } from './restore'
+import { uniquifyName } from '@shared/uniquify'
+import { isComposing } from '../lib/keyboard'
+import { useEscape } from '../lib/overlay/escape'
+import { chordLabel } from '../lib/chords'
+import { pillEngine } from './engine-models'
+import { runStartFix, startFixKind } from '../newsession/StartFix'
+import { REPLY_PLACEHOLDER } from '../engines/engine-copy'
+import type { PillMenu } from './pill-menu'
+import { type RichInputHandle } from './RichInput'
+import { trace } from '../lib/trace'
+
+const log = trace('send')
+
+const PASTE_FOLD_LINES = 24
+
+const RESTORED_TINT_MS = 1200
+
+let chipSeq = 0
+const nextChipId = (species: 'q' | 'p' | 'm'): string => `${species}${(chipSeq++).toString(36)}`
+
+type SendIntent = 'steer' | 'queue' | 'fresh'
+
+interface SendPayload {
+  wire: string
+  images: PromptImage[] | undefined
+  files: PromptFile[] | undefined
+  held: HeldFile[] | undefined
+  mention: SendMention | undefined
+}
+
+export interface NewSessionCtx {
+  projectId: string
+  isolation?: IsolationSetup | null
+  engine?: AgentEngine | undefined
+}
+
+export function useComposer(newSession?: NewSessionCtx) {
+  const newProjectId = newSession?.projectId
+  const keyFor = (aid: string | null): string => (newProjectId ? `new:${newProjectId}` : aid ?? '')
+  const [text, setText] = useState(() => {
+    const s = useStore.getState()
+    return s.drafts[keyFor(s.activeId)] ?? ''
+  })
+  const rich = useRef<RichInputHandle>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const composing = useRef(false)
+  const textRef = useRef(text)
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(blurTimer.current), [])
+
+  const sendComposed = useStore((s) => s.sendComposed)
+  const startSession = useStore((s) => s.startSession)
+  const interrupt = useStore((s) => s.interrupt)
+  const landing = useRef<Landing | null>(null)
+  const stopPressed = useRef(false)
+  const [pillMenu, setPillMenu] = useState<PillMenu>(null)
+  const [peekId, setPeekId] = useState<string | null>(null)
+  const [termPeek, setTermPeek] = useState<TerminalTag | null>(null)
+  const cbarRef = useRef<HTMLDivElement>(null)
+  const activeId = useStore((s) => s.activeId)
+  const draftKey = keyFor(activeId)
+  const suggestion = useStore((s) => (s.activeId ? s.suggestions[s.activeId] : undefined))
+  const clearSuggestion = useStore((s) => s.clearSuggestion)
+  const setDraft = useStore((s) => s.setDraft)
+  const setImageDraft = useStore((s) => s.setImageDraft)
+  const setFileDraft = useStore((s) => s.setFileDraft)
+  const setBlockDraft = useStore((s) => s.setBlockDraft)
+  const pendingQuote = useStore((s) => s.pendingQuote)
+  const clearPendingQuote = useStore((s) => s.clearPendingQuote)
+  const pendingRestore = useStore((s) => s.pendingRestore)
+  const clearPendingRestore = useStore((s) => s.clearPendingRestore)
+  const status = useStore((s) => (activeId ? sessionStatus(s, activeId) : undefined))
+  const mode = useStore((s) => s.effectiveOptions(s.activeId).permissionMode)
+  const localRunning = useStore((s) => turnRunning(s, activeId))
+  const engine = useStore(pillEngine)
+
+  const { menu, hi, setHi, updateMenu, selectItem, closeMenu, matchSessions, refreshing } = useTriggerMenu(rich, newProjectId, engine)
+  const segsRef = useRef<DocSeg[]>([])
+  const sync = (): string => {
+    textRef.current = rich.current?.getValue().text ?? ''
+    segsRef.current = rich.current?.snapshot() ?? []
+    setText(textRef.current)
+    return textRef.current
+  }
+  const pushText = (v: string): void => {
+    rich.current?.setValue(v)
+    sync()
+  }
+  const history = usePromptHistory({ getText: () => textRef.current, setText: pushText })
+  const {
+    attachments,
+    files,
+    imgError,
+    liveRef: attachLive,
+    fileLiveRef: fileLive,
+    remove: removeAttachment,
+    removeFile,
+    load: loadAttachments,
+    loadFiles,
+    clear: clearAttachments,
+    onPickFiles,
+    pasteFiles,
+    dropFiles,
+    addFiles
+  } = useAttachments()
+  useBrowserImage(addFiles)
+  const pageNotes = usePageNotes(!!newSession)
+
+  const [blocks, setBlocks] = useState<ComposerBlock[]>(() => {
+    const s = useStore.getState()
+    return s.blockDrafts[keyFor(s.activeId)] ?? []
+  })
+  const blocksLive = useRef(blocks)
+  const applyBlocks = (next: ComposerBlock[]) => {
+    blocksLive.current = next
+    setBlocks(next)
+  }
+
+  useEffect(() => {
+    const s = useStore.getState()
+    const seedBlocks = s.blockDrafts[draftKey] ?? []
+    const seed = s.drafts[draftKey] ?? ''
+    const saved = s.docDrafts[draftKey]
+    if (saved?.text === seed) rich.current?.setDoc(saved.segs, seedBlocks)
+    else rich.current?.setValue(stripUnknownRefs(seed, new Set(seedBlocks.map((b) => b.id))), seedBlocks)
+    sync()
+    const imgs = (s.imageDrafts[draftKey] ?? []).map(attachmentFromImage)
+    loadAttachments(imgs)
+    loadFiles(s.fileDrafts[draftKey] ?? [])
+    applyBlocks(seedBlocks)
+    history.reset()
+    const parked = s.takeParkedRestore(draftKey)
+    if (parked) s.restoreDoc(draftKey, parked)
+    return () => {
+      landing.current = null
+      if (draftKey) {
+        setDraft(draftKey, textRef.current)
+        useStore.getState().setDocDraft(draftKey, textRef.current, segsRef.current)
+        setImageDraft(
+          draftKey,
+          attachLive.current.map((a) => ({ mediaType: a.mediaType, data: a.data }))
+        )
+        setFileDraft(draftKey, fileLive.current)
+        setBlockDraft(draftKey, blocksLive.current)
+      }
+    }
+  }, [draftKey, setDraft, setImageDraft, setFileDraft])
+
+  useEffect(() => {
+    if (pendingQuote == null) return
+    if (pendingQuote.text.trim()) {
+      const block: ComposerBlock = { id: nextChipId('q'), kind: 'quote', text: pendingQuote.text, turn: pendingQuote.turn }
+      applyBlocks([...blocksLive.current, block])
+      rich.current?.insertQuote(block)
+      closeMenu()
+    }
+    clearPendingQuote()
+  }, [pendingQuote, clearPendingQuote])
+
+  const runCompose = useStore((st) => (!newProjectId && !st.smartRunPopup && st.smartRunCompose?.sessionId === st.activeId ? st.smartRunCompose : null))
+  useEffect(() => {
+    if (!runCompose) return
+    const text = useStore.getState().takeSmartRunCompose()
+    if (text) rich.current?.appendText(text)
+  }, [runCompose])
+
+  const pendingComposer = useStore((st) => st.pendingComposer)
+  useEffect(() => {
+    if (!pendingComposer) return
+    if (pendingComposer === 'attach') fileInput.current?.click()
+    else setPillMenu('style')
+    useStore.getState().clearPendingComposer()
+  }, [pendingComposer])
+
+  useEffect(() => {
+    if (!pillMenu) return
+    function onDoc(e: MouseEvent) {
+      const t = e.target as Node
+      if (cbarRef.current?.contains(t)) return
+      if (t instanceof Element && t.closest('.pill-dropdown, .add-portal')) return
+      setPillMenu(null)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [pillMenu])
+  useEscape(!!pillMenu, () => setPillMenu(null))
+
+  function handleInput() {
+    landing.current = null
+    const value = sync()
+    dropOrphanedRefs(value)
+    const live = termPeek && rich.current?.getValue().terminals?.some((t) => t.terminalId === termPeek.terminalId)
+    if (termPeek && !live) setTermPeek(null)
+    history.reset()
+    if (composing.current) return
+    if (convertTypedMention()) return
+    updateMenu(rich.current?.textBeforeCaret() ?? '')
+  }
+
+  function dropOrphanedRefs(value: string): void {
+    const live = new Set(refIdsIn(value))
+    const kept = blocksLive.current.filter((b) => live.has(b.id))
+    if (kept.length === blocksLive.current.length) return
+    for (const b of blocksLive.current) {
+      if (!kept.includes(b) && b.media?.file) removeFile(b.media.file.id)
+    }
+    applyBlocks(kept)
+  }
+
+  function convertTypedMention(): boolean {
+    const r = rich.current
+    if (!r || !activeId) return false
+    const resolved = resolveTypedMention(r.caretTextNodeBefore(), matchSessions)
+    if (!resolved) return false
+    r.insertChip(resolved.token.length, resolved.chip)
+    closeMenu()
+    return true
+  }
+
+  const newViewBlocked = (): boolean => {
+    const fix = newSession ? startFixKind(useStore.getState()) : null
+    if (fix) runStartFix(fix)
+    return !!fix
+  }
+
+  function sendOrQueue(): void {
+    if (!newViewBlocked()) submitPrompt(localRunning ? 'queue' : 'fresh')
+  }
+
+  function steerIntoRunningTurn(): void {
+    if (!newViewBlocked()) submitPrompt('steer')
+  }
+
+  function submitPrompt(intent: SendIntent): void {
+    const r = rich.current
+    if (!r) return
+    const value = r.getValue()
+    const typed = value.text
+    if (!typed.trim() && attachments.length === 0 && files.length === 0 && blocks.length === 0 && !pageNotes)
+      return
+    if (interceptCommand(typed)) return
+    const { wire, images, files: stagedFiles, held, mention } = buildPayload(value)
+    const doc: ComposerDoc = {
+      segs: r.snapshot(),
+      blocks,
+      images: attachments.map((a) => ({ mediaType: a.mediaType, data: a.data })),
+      files
+    }
+    log('submit', {
+      sid: activeId,
+      intent,
+      len: wire.length,
+      images: images?.length ?? 0,
+      files: stagedFiles?.length ?? 0,
+      mention: mention ? (mention.id ? 'id' : 'name') : undefined,
+      mode
+    })
+    const ns = newSession
+    if (ns) {
+      if (!ns.projectId) return
+      startSession(asProjectId(ns.projectId), wire, {
+        isolation: ns.isolation ?? undefined,
+        images,
+        files: stagedFiles,
+        held,
+        doc,
+        engine: ns.engine
+      })
+    } else {
+      const terminals = value.terminals
+      const force = intent === 'steer'
+      sendComposed({ sessionId: activeId!, text: wire, images, force, mention, files: stagedFiles, doc, terminals })
+    }
+    clearComposer()
+    closeMenu()
+    history.reset()
+  }
+
+  function interceptCommand(typed: string): boolean {
+    const app = runTyped(typed, engine, !newSession, (keep) => {
+      const r = rich.current
+      if (keep && r) {
+        r.setDoc(dropCommandWord(r.snapshot()), blocks)
+        if (draftKey) setDraft(draftKey, sync())
+      } else clearTypedText(draftKey)
+      closeMenu()
+      history.reset()
+    })
+    if (app) log('app-command', { sid: activeId, name: app.name })
+    return !!app
+  }
+
+  function buildPayload(value: RichValue): SendPayload {
+    const byId = new Map(blocks.map((b) => [b.id, b]))
+    const inline = refIdsIn(value.text)
+      .map((id) => byId.get(id)?.media)
+      .filter((m) => !!m)
+    const images: PromptImage[] = [
+      ...attachments.map((a) => ({ mediaType: a.mediaType, data: a.data })),
+      ...inline.map((m) => ({ mediaType: m.mediaType, data: m.data }))
+    ]
+    const inlineFiles = inline.map((m) => m.file).filter((f) => !!f)
+    const held = inline.map((m) => m.held).filter((h) => !!h)
+    return {
+      wire: expandRefs(expandAgentMentions(value.text), byId),
+      images: images.length ? images : undefined,
+      files: files.length || inlineFiles.length ? [...files, ...inlineFiles] : undefined,
+      held: held.length ? held : undefined,
+      mention: leadingTarget(value)
+    }
+  }
+
+  function clearTypedText(scope: string): void {
+    rich.current?.setValue('')
+    sync()
+    if (scope) setDraft(scope, '')
+  }
+
+  function clearComposer(): void {
+    landing.current = null
+    stopPressed.current = false
+    setPeekId(null)
+    setTermPeek(null)
+    clearTypedText(draftKey)
+    if (draftKey) {
+      setImageDraft(draftKey, [])
+      setFileDraft(draftKey, [])
+      setBlockDraft(draftKey, [])
+    }
+    applyBlocks([])
+    clearAttachments()
+  }
+
+  const ghostVisible =
+    !!suggestion &&
+    !!activeId &&
+    text === '' &&
+    attachments.length === 0 &&
+    files.length === 0 &&
+    blocks.length === 0 &&
+    !imgError &&
+    !menu
+  function acceptSuggestion() {
+    if (!suggestion) return
+    rich.current?.setValue(suggestion)
+    sync()
+    if (activeId) clearSuggestion(activeId)
+    requestAnimationFrame(() => rich.current?.focus())
+  }
+
+  const row = (): Row => ({ blocks: blocksLive.current, images: attachLive.current, files: fileLive.current })
+  const applyRow = (next: Row): void => {
+    applyBlocks(next.blocks)
+    loadAttachments(next.images)
+    loadFiles(next.files)
+    sync()
+  }
+
+  function applyRestore(doc: ComposerDoc, focus: boolean): void {
+    const r = rich.current
+    if (!r) return
+    const landed = land(r, row(), doc, focus || stopPressed.current)
+    stopPressed.current = false
+    if (!landed) return
+    applyRow(landed.row)
+    history.reset()
+    landing.current = landed.landing
+    log('restore', { sid: activeId, segs: doc.segs.length, added: landed.landing.added.size })
+    const { wrapper } = landed.landing
+    setTimeout(() => r.unwrap(wrapper), RESTORED_TINT_MS)
+  }
+
+  useEffect(() => {
+    const p = pendingRestore && useStore.getState().pendingRestore
+    if (!p) return
+    clearPendingRestore()
+    applyRestore(p.doc, p.focus)
+  }, [pendingRestore, clearPendingRestore])
+
+  function undoRestore(): boolean {
+    const r = rich.current
+    const l = landing.current
+    if (!r || !l) return false
+    landing.current = null
+    applyRow(takeBack(r, row(), l))
+    log('restore-undo', { sid: activeId })
+    return true
+  }
+
+  function insertMediaRefs(imgs: PastedImage[]): void {
+    const next = [...blocksLive.current]
+    const taken = new Set(next.map((b) => b.media?.file?.name ?? b.media?.held?.name))
+    for (const { attachment: a, file, held: raw } of imgs) {
+      const held = raw && { ...raw, name: uniquifyName(raw.name, (n) => taken.has(n)) }
+      if (held) taken.add(held.name)
+      const block: ComposerBlock = {
+        id: nextChipId('m'),
+        kind: 'media',
+        text: '',
+        media: {
+          mediaType: a.mediaType,
+          data: a.data,
+          bytes: Math.round((a.data.length * 3) / 4),
+          width: a.width,
+          height: a.height,
+          file: file ?? undefined,
+          held
+        }
+      }
+      next.push(block)
+      rich.current?.insertRef(block)
+    }
+    log('paste-media', {
+      sid: activeId,
+      count: imgs.length,
+      staged: imgs.filter((i) => i.file).length,
+      held: imgs.filter((i) => i.held).length
+    })
+    applyBlocks(next)
+  }
+
+  function onPaste(e: ClipboardEvent<HTMLDivElement>) {
+    if (pasteFiles(e, insertMediaRefs)) return
+    e.preventDefault()
+    const pasted = e.clipboardData.getData('text/plain')
+    if (!pasted) return
+    const lines = pasted.split('\n').length
+    if (lines > PASTE_FOLD_LINES) {
+      log('long-paste', { sid: activeId, lines })
+      const block: ComposerBlock = { id: nextChipId('p'), kind: 'paste', text: pasted }
+      applyBlocks([...blocksLive.current, block])
+      rich.current?.insertRef(block)
+      return
+    }
+    rich.current?.insertText(pasted)
+  }
+
+  function onKey(e: KeyboardEvent<HTMLDivElement>) {
+    if (composing.current || isComposing(e)) return
+    composerKey(e, {
+      rich,
+      menu,
+      hi,
+      setHi,
+      selectItem,
+      closeMenu,
+      ghostVisible,
+      acceptSuggestion,
+      dismissSuggestion: () => !!activeId && (clearSuggestion(activeId), true),
+      history,
+      undoRestore,
+      sendOrQueue,
+      steer: steerIntoRunningTurn
+    })
+  }
+
+  const placeholder = localRunning
+    ? `Queue a message · ${chordLabel('steer')} steers`
+    : activeId
+      ? REPLY_PLACEHOLDER[engine]
+      : 'Describe a task, or paste an error to debug…'
+
+  const editRef = (id: string, t: string): void => {
+    const next = blocksLive.current.map((b) => (b.id === id ? { ...b, text: t } : b))
+    applyBlocks(next)
+    const b = next.find((x) => x.id === id)
+    if (b) rich.current?.repaintRef(b)
+  }
+  const unfoldRef = (id: string): void => {
+    rich.current?.replaceRef(id, blocksLive.current.find((b) => b.id === id)?.text ?? '')
+    setPeekId(null)
+  }
+  const onSend = (): void => sendOrQueue()
+  const onStop = (): void => {
+    log('interrupt', { sid: activeId })
+    stopPressed.current = true
+    if (activeId) interrupt(activeId)
+  }
+  const onBlur = (): void => {
+    blurTimer.current = setTimeout(() => closeMenu(), 120)
+  }
+  const onCompositionStart = (): void => {
+    composing.current = true
+  }
+  const onCompositionEnd = (): void => {
+    composing.current = false
+    handleInput()
+  }
+  const openFilePicker = (): void => {
+    fileInput.current?.click()
+  }
+
+  return {
+    rich,
+    cbarRef,
+    fileInput,
+    text,
+    activeId,
+    newSession: !!newSession,
+    newProjectId,
+    localRunning,
+    placeholder,
+    suggestion,
+    ghostVisible,
+    pillMenu,
+    setPillMenu,
+    picker: { menu, hi, setHi, selectItem, refreshing },
+    attach: {
+      images: attachments,
+      files,
+      error: imgError,
+      removeImage: removeAttachment,
+      removeFile,
+      dropFiles,
+      onPickFiles,
+      openFilePicker
+    },
+    refPeek: {
+      block: blocks.find((b) => b.id === peekId) ?? null,
+      find: (id: string) => blocks.find((b) => b.id === id),
+      open: (id: string) => {
+        setTermPeek(null)
+        setPeekId(id)
+      },
+      edit: editRef,
+      unfold: unfoldRef,
+      close: () => setPeekId(null)
+    },
+    termPeek: {
+      tag: termPeek,
+      open: (tag: TerminalTag) => {
+        setPeekId(null)
+        setTermPeek(tag)
+      },
+      close: () => setTermPeek(null)
+    },
+    handleInput,
+    onKey,
+    onPaste,
+    onBlur,
+    onCompositionStart,
+    onCompositionEnd,
+    onSend,
+    onStop,
+    onUndo: undoRestore
+  }
+}
+
+export type ComposerVM = ReturnType<typeof useComposer>

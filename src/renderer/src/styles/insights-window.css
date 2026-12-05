@@ -1,0 +1,51 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.ins-view .win-divider {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-6);
+  padding: var(--sp-2) 2px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.ins-view .win-divider .rule {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.ins-view .win-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+.ins-view .win-strip .stat {
+  position: relative;
+}
+.ins-view .win-strip .stat .sub {
+  line-height: var(--lh-ui);
+}
+.ins-view .win-strip .stat .info-i {
+  position: absolute;
+  top: var(--sp-3);
+  right: var(--sp-3);
+}
+.ins-view .ins-footnote {
+  margin: var(--sp-2) 2px 0;
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  line-height: var(--lh-ui);
+}
+
+@media (max-width: 880px) {
+  .ins-view .win-strip {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+}

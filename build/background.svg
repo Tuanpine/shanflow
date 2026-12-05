@@ -1,0 +1,12 @@
+<!-- DMG window background. Render: rsvg-convert build/background.svg -o build/background.png && rsvg-convert -z 2 build/background.svg -o build/background@2x.png -->
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="350" viewBox="0 0 540 350">
+  <rect width="540" height="350" fill="#f7f6f3"/>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="270" y="44" font-size="17" font-weight="600" fill="#1d1d1f">Drag ShanFlow to Applications</text>
+    <path d="M206 118 H330 M318 108 L332 118 L318 128" fill="none" stroke="#b3afa7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="48" y1="196" x2="492" y2="196" stroke="#e3e0d9"/>
+    <text x="270" y="222" font-size="13" font-weight="600" fill="#1d1d1f">Can't open it the first time?</text>
+    <text x="270" y="242" font-size="12.5" fill="#55524c">Open System Settings › Privacy &amp; Security,</text>
+    <text x="270" y="259" font-size="12.5" fill="#55524c">scroll to Security, and choose Open Anyway.</text>
+  </g>
+</svg>

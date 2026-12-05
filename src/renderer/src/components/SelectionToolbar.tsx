@@ -1,0 +1,221 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { AsideMessageRef } from '@shared/protocol'
+import { useStore } from '../store'
+import { messageRef } from '../store/aside-model'
+import { docZoom } from '../fontScale'
+import { copyText } from './lib/clipboard'
+import { isCmdOrCtrl, isComposing, keyLetter } from './lib/keyboard'
+import { keyText, keyTip } from './lib/chords'
+import { Copy, QuoteMark, AskAside } from './icons'
+import { trace } from './lib/trace'
+
+const log = trace('app')
+
+type SelSurface = 'thread' | 'file' | 'changes' | 'aside'
+type Verb = 'copy' | 'quote' | 'ask'
+type Sel = { text: string; rect: DOMRect; surface: SelSurface; turn?: number; done?: Verb; message?: AsideMessageRef }
+
+const DONE: Record<Verb, string> = { copy: 'Copied', quote: 'Quoted', ask: 'Opened in side chat' }
+
+function selectionSurface(anchor: Element, focus: Element): SelSurface | null {
+  if (anchor.closest('.aside-a') && focus.closest('.aside-a')) return 'aside'
+  if (anchor.closest('.thread .col') && focus.closest('.thread .col')) return 'thread'
+  if (anchor.closest('.glance-body') && focus.closest('.glance-body')) return 'file'
+  if (anchor.closest('.review-diff') && focus.closest('.review-diff')) return 'changes'
+  return null
+}
+
+function userOrdinal(turnEl: HTMLElement | null): number | undefined {
+  const id = turnEl?.dataset.turnId ?? turnEl?.dataset.itemIds?.split(' ')[0]
+  const s = useStore.getState()
+  const items = (s.activeId && s.threads[s.activeId]) || []
+  const at = items.findIndex((it) => it.id === id)
+  return at < 0 ? undefined : items.slice(0, at + 1).filter((it) => it.role === 'user').length || undefined
+}
+
+function turnMessage(turnEl: HTMLElement | null): AsideMessageRef | undefined {
+  const ids = turnEl?.dataset.turnId ? [turnEl.dataset.turnId] : turnEl?.dataset.itemIds?.split(' ')
+  if (!ids?.length) return undefined
+  const s = useStore.getState()
+  const own = new Set(ids)
+  const words = ((s.activeId && s.threads[s.activeId]) || []).flatMap((it) =>
+    own.has(it.id) && (it.role === 'user' || it.role === 'assistant') && it.text.trim() ? [it.text.trim()] : []
+  )
+  return words.length ? messageRef(ids[0], words.join('\n\n')) : undefined
+}
+
+export function threadSelection(): Sel | null {
+  const sel = window.getSelection()
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null
+  const text = sel.toString().trim()
+  if (!text) return null
+  const elOf = (n: Node | null): Element | null =>
+    n ? (n.nodeType === 1 ? (n as Element) : n.parentElement) : null
+  const a = elOf(sel.anchorNode)
+  const f = elOf(sel.focusNode)
+  if (!a || !f) return null
+  const surface = selectionSurface(a, f)
+  if (!surface) return null
+  if (surface !== 'aside' && a.closest('[contenteditable="true"], .asides-panel, .composer-wrap')) return null
+  const turnEl = surface === 'thread' ? a.closest<HTMLElement>('.turn') : null
+  const turn = turnEl ? userOrdinal(turnEl) : undefined
+  const message = turnMessage(turnEl)
+  return {
+    text,
+    rect: sel.getRangeAt(0).getBoundingClientRect(),
+    surface,
+    ...(turn ? { turn } : {}),
+    ...(message ? { message } : {})
+  }
+}
+
+export function placeSelMenu(
+  rect: { top: number; bottom: number; left: number; width: number },
+  menuW: number,
+  menuH: number,
+  viewportW: number
+): { top: number; left: number } {
+  let top = rect.top - menuH - 8
+  if (top < 8) top = rect.bottom + 8
+  const left = Math.max(8, Math.min(rect.left, viewportW - menuW - 8))
+  return { top, left }
+}
+
+export function SelectionToolbar() {
+  const quoteToComposer = useStore((s) => s.quoteToComposer)
+  const seedAsideAttach = useStore((s) => s.seedAsideAttach)
+  const quoteInAside = useStore((s) => s.quoteInAside)
+  const [sel, setSel] = useState<Sel | null>(null)
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const shown = useRef(false)
+  shown.current = !!sel
+  const held = useRef(false)
+  held.current = !!sel?.done
+
+  useLayoutEffect(() => {
+    if (!sel) {
+      setPos(null)
+      return
+    }
+    const m = menuRef.current
+    if (!m) return
+    const z = docZoom()
+    const r = sel.rect
+    setPos(
+      placeSelMenu(
+        { top: r.top / z, bottom: r.bottom / z, left: r.left / z, width: r.width / z },
+        m.offsetWidth,
+        m.offsetHeight,
+        window.innerWidth / z
+      )
+    )
+  }, [sel])
+
+  useEffect(() => {
+    const reposition = () => setSel((cur) => (cur && !held.current ? threadSelection() : cur))
+    const inMenu = (e: MouseEvent): boolean =>
+      e.target instanceof Element && !!e.target.closest('.sel-menu')
+    const onMouseUp = (e: MouseEvent) => {
+      if (inMenu(e)) return
+      setTimeout(() => setSel(threadSelection()), 0)
+    }
+    const onMouseDown = (e: MouseEvent) => {
+      if (!inMenu(e)) setSel(null)
+    }
+    const onSelChange = () => setSel((cur) => (cur && !held.current && !threadSelection() ? null : cur))
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isComposing(e)) return
+      if (e.key === 'Escape') {
+        if (!shown.current) return
+        e.preventDefault()
+        e.stopPropagation()
+        setSel(null)
+        return
+      }
+      if (isCmdOrCtrl(e) && !e.shiftKey && !e.altKey && keyLetter(e) === 'c') {
+        const s = threadSelection()
+        if (s) {
+          e.preventDefault()
+          copyText(s.text)
+          setSel(null)
+        }
+      }
+    }
+    document.addEventListener('mouseup', onMouseUp)
+    document.addEventListener('mousedown', onMouseDown)
+    document.addEventListener('scroll', reposition, true)
+    window.addEventListener('resize', reposition)
+    document.addEventListener('selectionchange', onSelChange)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mouseup', onMouseUp)
+      document.removeEventListener('mousedown', onMouseDown)
+      document.removeEventListener('scroll', reposition, true)
+      window.removeEventListener('resize', reposition)
+      document.removeEventListener('selectionchange', onSelChange)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!sel?.done) return
+    const t = setTimeout(() => setSel(null), 900)
+    return () => clearTimeout(t)
+  }, [sel?.done])
+
+  if (!sel) return null
+
+  const verb = (v: Verb, run: () => void) => () => {
+    if (sel.done) return
+    log('sel-action', { action: v, len: sel.text.length })
+    run()
+    setSel({ ...sel, done: v })
+  }
+  const label = (v: Verb, name: string) => (sel.done === v ? DONE[v] : name)
+  const cls = (v: Verb) => (sel.done === v ? 'done' : undefined)
+  const inAside = sel.surface === 'aside'
+
+  return (
+    <div
+      ref={menuRef}
+      className={sel.surface === 'file' || sel.surface === 'changes' ? 'sel-menu in-file' : 'sel-menu'}
+      role="toolbar"
+      aria-label="Selection actions"
+      onMouseDown={(e) => e.preventDefault()}
+      style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
+    >
+      <button
+        type="button"
+        className={cls('copy')}
+        data-tip="Copy"
+        data-key={keyText({ code: 'KeyC', accel: true })}
+        onClick={verb('copy', () => copyText(sel.text))}
+      >
+        <Copy />
+        {label('copy', 'Copy')}
+      </button>
+      <button
+        type="button"
+        className={cls('quote')}
+        onClick={verb('quote', () => (inAside ? quoteInAside(sel.text) : quoteToComposer(sel.text, sel.turn)))}
+      >
+        <QuoteMark />
+        {label('quote', 'Quote')}
+      </button>
+      {!inAside && (
+        <button
+          type="button"
+          className={cls('ask')}
+          data-tip="Ask in side chat"
+          {...keyTip('asides')}
+          onClick={verb('ask', () => seedAsideAttach(sel.text, sel.message))}
+        >
+          <AskAside />
+          {label('ask', 'Ask in side chat')}
+        </button>
+      )}
+    </div>
+  )
+}

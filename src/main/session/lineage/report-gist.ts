@@ -1,0 +1,39 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { HistoryItem, HistoryPage } from '@shared/protocol'
+import { GIST_CUT, GIST_MAX_CHARS } from '@shared/nesting'
+
+export function capGist(text: string): string {
+  const t = text.trim()
+  if (t.length <= GIST_MAX_CHARS) return t
+  const cut = t.slice(0, GIST_MAX_CHARS)
+  const lastSpace = cut.search(/\s\S*$/)
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}${GIST_CUT}`
+}
+
+const isNextPrompt = (endedAt: number) => (it: HistoryItem): boolean =>
+  it.kind === 'user' && it.at !== undefined && it.at > endedAt
+
+function endedTurn(page: HistoryPage, endedAt: number): HistoryItem[] {
+  const next = page.items.findIndex(isNextPrompt(endedAt))
+  return next < 0 ? page.items : page.items.slice(0, next)
+}
+
+export function reportGist(page: HistoryPage, endedAt: number, fallback: string): string {
+  const turn = endedTurn(page, endedAt)
+  for (let i = turn.length - 1; i >= 0; i--) {
+    const it = turn[i]
+    if (it?.kind === 'user') break
+    if (it?.kind === 'assistant' && !it.compact && it.text.trim()) return capGist(it.text)
+  }
+  return capGist(fallback)
+}
+
+export function startedByUser(page: HistoryPage, endedAt: number): boolean {
+  const turn = endedTurn(page, endedAt)
+  for (let i = turn.length - 1; i >= 0; i--) {
+    const it = turn[i]
+    if (it?.kind === 'wake') return false
+    if (it?.kind === 'user') return !it.from && !it.nest
+  }
+  return false
+}

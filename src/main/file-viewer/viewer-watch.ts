@@ -1,0 +1,79 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { watch as fsWatch, type FSWatcher } from 'fs'
+import { basename, dirname } from 'path'
+
+const DEBOUNCE_MS = 150
+
+export interface DirWatchHandle {
+  close(): void
+}
+export type DirWatcher = (dir: string, onChange: (filename: string | null) => void) => DirWatchHandle
+
+interface Entry {
+  refs: number
+  handle: DirWatchHandle
+  timer: ReturnType<typeof setTimeout> | null
+}
+
+export class ViewerFileWatchers {
+  private readonly entries = new Map<string, Entry>()
+
+  constructor(
+    private readonly push: (path: string) => void,
+    private readonly watchDir: DirWatcher = defaultDirWatcher
+  ) {}
+
+  watch(path: string): void {
+    const existing = this.entries.get(path)
+    if (existing) {
+      existing.refs++
+      return
+    }
+    const base = basename(path)
+    const handle = this.watchDir(dirname(path), (filename) => {
+      if (filename !== null && basename(filename) !== base) return
+      this.schedule(path)
+    })
+    this.entries.set(path, { refs: 1, handle, timer: null })
+  }
+
+  unwatch(path: string): void {
+    const entry = this.entries.get(path)
+    if (!entry) return
+    if (--entry.refs > 0) return
+    if (entry.timer) clearTimeout(entry.timer)
+    entry.handle.close()
+    this.entries.delete(path)
+  }
+
+  closeAll(): void {
+    for (const entry of this.entries.values()) {
+      if (entry.timer) clearTimeout(entry.timer)
+      entry.handle.close()
+    }
+    this.entries.clear()
+  }
+
+  private schedule(path: string): void {
+    const entry = this.entries.get(path)
+    if (!entry) return
+    if (entry.timer) clearTimeout(entry.timer)
+    entry.timer = setTimeout(() => {
+      entry.timer = null
+      this.push(path)
+    }, DEBOUNCE_MS)
+  }
+}
+
+function defaultDirWatcher(dir: string, onChange: (filename: string | null) => void): DirWatchHandle {
+  let watcher: FSWatcher
+  try {
+    watcher = fsWatch(dir, { persistent: false }, (_event, filename) =>
+      onChange(filename === null ? null : filename.toString())
+    )
+  } catch {
+    return { close: () => {} }
+  }
+  watcher.on('error', () => {})
+  return { close: () => watcher.close() }
+}

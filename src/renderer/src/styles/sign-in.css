@@ -1,0 +1,254 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.sheet.si {
+  width: 420px;
+}
+.sheet.si.wide {
+  width: 620px;
+  max-width: min(620px, 92vw);
+}
+.si-term {
+  display: flex;
+  height: 168px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+.si-term .term-view {
+  min-width: 0;
+}
+.si-term.ended {
+  height: 96px;
+}
+.si-body {
+  padding: 6px var(--sp-5) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  color: var(--text-2);
+}
+.si-body p {
+  margin: 0;
+}
+.si-body .seg {
+  align-self: flex-start;
+  display: inline-flex;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: 2px;
+  gap: 2px;
+}
+.si-body .seg button {
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-medium);
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  padding: 4px 11px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.si-body .seg button.on {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+.si-body .seg button.on:focus-visible {
+  box-shadow: var(--shadow-1), var(--ring);
+}
+.si-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  counter-reset: si-step;
+}
+.si-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  color: var(--text);
+  counter-increment: si-step;
+}
+.si-steps li::before {
+  content: counter(si-step);
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  color: var(--text-2);
+  font-size: var(--fs-micro);
+  font-family: var(--font-ui);
+}
+.si-steps li > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+.si-steps li.si-step-cmd {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.si-steps li.si-step-cmd > .si-cmd {
+  margin-left: 0;
+  flex: 1 0 100%;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.si-body .si-more {
+  align-self: flex-start;
+  font-size: var(--fs-label);
+  margin-top: -4px;
+}
+.si-fail a,
+.si-link {
+  color: var(--text-2);
+  text-decoration: underline dotted var(--border-strong);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.si-fail a:hover,
+.si-link:hover {
+  color: var(--text);
+}
+.si-cmd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-code-meta);
+  color: var(--text);
+  background: var(--code-veil);
+  border-radius: var(--r-1);
+  padding: 3px 4px 3px 7px;
+}
+.si-cmd button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--text-3);
+  padding: 1px 3px;
+  border-radius: var(--r-1);
+  font-family: var(--font-ui);
+  font-size: var(--fs-label);
+}
+.si-cmd button:hover {
+  color: var(--text);
+}
+.sheet-actions .si-still {
+  order: -1;
+  margin: 0 auto 0 0;
+  font-size: var(--fs-label);
+  color: var(--text-2);
+}
+.si-small {
+  font-size: var(--fs-label);
+}
+.si-wait {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text);
+}
+.si-spin {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  flex: none;
+  border: 1.5px solid var(--text-3);
+  border-top-color: transparent;
+  animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .si-spin {
+    animation: none;
+  }
+}
+.si-paste {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+.si-field {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-2);
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-code-meta);
+}
+.si-field::placeholder {
+  color: var(--text-3);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+}
+.si-field.bad {
+  border-color: var(--danger);
+}
+.si-err {
+  font-size: var(--fs-label);
+  color: var(--danger);
+}
+.si-fail {
+  color: var(--text);
+}
+.si-paste > span b {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.si-code {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.si-code b {
+  font-family: var(--font-mono);
+  font-size: var(--fs-h3);
+  letter-spacing: 0.08em;
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.si-body > .si-cmd {
+  align-self: flex-start;
+  overflow-wrap: anywhere;
+}
+.si-dl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+.si-dl span {
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: var(--fs-label);
+}
+
+.signin-card .si-more {
+  display: inline-flex;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}

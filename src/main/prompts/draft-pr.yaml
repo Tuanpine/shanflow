@@ -1,0 +1,39 @@
+main:
+  version: 1
+  description: The PR-draft prompt (rules + XML-delimited recent subjects & diff).
+  variables: [subjects, diff]
+  template: |-
+    You are drafting a GitHub pull request for the staged changes in <diff>.
+
+    Match this repo's own style, shown by the recent commit subjects in <recent_subjects>: copy their prefix convention (e.g. "feat(x):", "fix:"), tense, and capitalization for the TITLE.
+
+    Output format — follow it EXACTLY:
+    1. The FIRST line is the PR title: a concise summary in the repo's style, at most 72 characters. No "Title:" label, no markdown heading, no surrounding quotes, no trailing period.
+    2. Then ONE blank line.
+    3. Then the description in GitHub-flavored markdown: a 1-2 sentence summary of WHAT changed and WHY, then a "**Changes**" line followed by a short bullet list of the notable changes.
+
+    Describe only what the diff actually does. Do not invent changes that are not in the diff, and do not restate the diff line by line.
+
+    Output ONLY the title line, a blank line, and the markdown description — no code fences, no preamble, no quotes.
+
+    <recent_subjects>
+    {{subjects}}
+    </recent_subjects>
+
+    <diff>
+    {{diff}}
+    </diff>
+
+no-subjects:
+  version: 1
+  description: Sentinel for the subjects slot when the repo has no prior commits.
+  variables: []
+  template: |-
+    (no prior commits)
+
+no-diff:
+  version: 1
+  description: Sentinel for the diff slot when there is no textual diff.
+  variables: []
+  template: |-
+    (no textual diff — likely new/binary files)

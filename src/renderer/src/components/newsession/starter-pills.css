@@ -1,0 +1,46 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.ns-starters {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  margin-bottom: -14px;
+}
+.ns-starter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-ui);
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+.ns-starter svg {
+  width: 12px;
+  height: 12px;
+  stroke: var(--text-3);
+  flex: none;
+  transition: stroke var(--t-fast) var(--ease);
+}
+.ns-starter:hover {
+  background: var(--card-2);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.ns-starter:hover svg {
+  stroke: var(--text);
+}
+.ns-starter:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus);
+}

@@ -1,0 +1,60 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+const { beforePack } = require('./scripts/bytecode-arch-guard.cjs')
+
+const flavor = process.env.APP_FLAVOR === 'shanflow' ? 'shanflow' : 'prime'
+
+const IDENTITY = {
+  prime: { appId: 'com.loimai.claudecoffee.prime', productName: 'Claude Coffee Prime' },
+  shanflow: { appId: 'com.loimai.shanflow', productName: 'ShanFlow' }
+}
+
+const { appId, productName } = IDENTITY[flavor]
+
+const APP_FILES = ['out/**/*', '!out/**/*.map']
+
+module.exports = {
+  appId,
+  productName,
+  beforePack,
+  directories: {
+    output: `release/${flavor}`
+  },
+  files: APP_FILES,
+  extraResources: [
+    { from: 'build/THIRD-PARTY-NOTICES.txt', to: 'THIRD-PARTY-NOTICES.txt' },
+    { from: 'node_modules/electron/dist/LICENSE', to: 'LICENSE.electron.txt' },
+    { from: 'node_modules/electron/dist/LICENSES.chromium.html', to: 'LICENSES.chromium.html' }
+  ],
+  asarUnpack: ['node_modules/@anthropic-ai/claude-agent-sdk-*/**', 'node_modules/node-pty/**'],
+  electronFuses: {
+    runAsNode: false,
+    enableNodeCliInspectArguments: false,
+    enableEmbeddedAsarIntegrityValidation: true,
+    onlyLoadAppFromAsar: true,
+    resetAdHocDarwinSignature: true
+  },
+  mac: {
+    category: 'public.app-category.developer-tools',
+    icon: 'build/icon.icns',
+    target: ['dmg', 'zip', 'dir'],
+    hardenedRuntime: true,
+    entitlements: 'build/entitlements.mac.plist',
+    entitlementsInherit: 'build/entitlements.mac.inherit.plist',
+    signIgnore: ['claude-agent-sdk-darwin-[^/]+/claude$'],
+    files: [...APP_FILES, '!node_modules/node-pty/prebuilds/**'],
+    extendInfo: {
+      NSAppleEventsUsageDescription: 'Scripts run from your sessions may control other apps.',
+      NSLocalNetworkUsageDescription: 'Commands run from your sessions and the Terminal may connect to devices on your local network.'
+    }
+  },
+  dmg: {
+    contents: [
+      { x: 140, y: 118, type: 'file' },
+      { x: 400, y: 118, type: 'link', path: '/Applications' }
+    ]
+  },
+  win: {
+    icon: 'build/icon.ico',
+    target: ['nsis']
+  }
+}

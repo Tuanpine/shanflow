@@ -1,0 +1,425 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.dash-view {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+.dash {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 40px 60px;
+}
+
+.dash-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.dash-head h1 {
+  font-family: var(--font-ui);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.4px;
+  margin: 0 0 6px;
+}
+.dash-lead {
+  color: var(--text-2);
+  font-size: var(--fs-ui);
+  line-height: 1.5;
+  max-width: 560px;
+  margin: 0;
+}
+.dash-gen {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  white-space: nowrap;
+  padding-top: 6px;
+}
+.dash-gen .gen-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+}
+
+.dash-filters {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.df-group {
+  position: relative;
+}
+.df-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-3);
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.df-pill:hover {
+  background: var(--surface-hover);
+}
+.df-pill svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+  flex: none;
+}
+.df-pill .cv {
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+}
+.df-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 184px;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-2);
+  padding: 5px;
+  z-index: 20;
+  display: none;
+}
+.df-menu.show {
+  display: block;
+}
+.df-menu-h {
+  font-family: var(--font-ui);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+  padding: 7px 9px 5px;
+}
+.df-menu-sub {
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+  margin-left: 6px;
+}
+.df-opt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-2);
+  padding: 7px 9px;
+  cursor: pointer;
+  text-align: left;
+}
+.df-opt:hover {
+  background: var(--surface-hover);
+}
+.df-opt .ck {
+  width: 15px;
+  height: 15px;
+  color: var(--text);
+  opacity: 0;
+  flex: none;
+  margin-left: auto;
+}
+.df-opt.active {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.df-opt.active .ck {
+  opacity: 1;
+}
+.dash-filters .spacer {
+  flex: 1;
+}
+.df-pop {
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dash-empty {
+  padding: 48px 8px;
+  color: var(--text-3);
+  font-size: var(--fs-ui);
+  text-align: center;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 30px;
+}
+.metric {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-4);
+  padding: 15px 16px;
+}
+.m-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  line-height: 1.35;
+  min-height: 31px;
+}
+.m-help {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--card-2);
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-bold);
+  font-style: normal;
+  cursor: help;
+}
+.m-value {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+  margin: 8px 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.m-value .m-unit {
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-semibold);
+  color: var(--text-3);
+  margin-left: 5px;
+  letter-spacing: 0;
+}
+.m-sub {
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  line-height: 1.4;
+}
+.m-sub b {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-sec {
+  margin-bottom: 30px;
+}
+.sec-h {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+.sec-t {
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+.sec-note {
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+
+.dtable {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-4);
+  overflow: hidden;
+}
+.dt-head,
+.dt-row {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+}
+.dt-head {
+  font-family: var(--font-ui);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+  background: var(--card-2);
+  border-bottom: 1px solid var(--border);
+}
+.dt-row {
+  font-size: var(--fs-label);
+  color: var(--text);
+  border-top: 1px solid var(--border);
+}
+.dtable .dt-row:first-of-type {
+  border-top: 0;
+}
+.dt-row .c-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: var(--fw-medium);
+}
+.dt-row .c-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.dt-head .c-num {
+  text-align: right;
+}
+.c-model {
+  color: var(--text-3);
+  font-weight: var(--fw-medium);
+}
+.dt-head .c-model {
+  text-align: right;
+}
+.dt-row.muted .c-num {
+  color: var(--text-3);
+}
+.dash-foot {
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  line-height: 1.5;
+  margin: 9px 2px 0;
+}
+.dash-foot b {
+  color: var(--text-2);
+}
+
+.usage-detail .metrics {
+  grid-template-columns: repeat(3, 1fr);
+}
+.usage-detail .crumbs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 16px;
+}
+.crumb {
+  font: inherit;
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.crumb:hover {
+  text-decoration: underline;
+}
+.crumb-sep {
+  width: 13px;
+  height: 13px;
+  color: var(--text-3);
+  flex: none;
+}
+.crumb-cur {
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+
+.usage-table .dt-head,
+.usage-table .dt-row,
+.usage-table .dt-foot {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  grid-template-columns: 2.4fr 1fr 1fr 1fr 1.1fr;
+}
+.usage-table:is(.no-cache, .no-comp) :is(.dt-head, .dt-row, .dt-foot) {
+  grid-template-columns: 2.4fr 1fr 1fr 1.1fr;
+}
+.usage-table.no-cache.no-comp :is(.dt-head, .dt-row, .dt-foot) {
+  grid-template-columns: 2.4fr 1fr 1.1fr;
+}
+.usage-table .s-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  align-self: start;
+  margin-top: 3px;
+}
+.usage-table .c-sess {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.usage-table .c-sess-t {
+  font-weight: var(--fw-medium);
+}
+.usage-table .c-sess-sub {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.usage-table .c-comp {
+  color: var(--text-3);
+}
+.usage-table .dt-foot {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  background: var(--card-2);
+  border-top: 1px solid var(--border-strong);
+  font-variant-numeric: tabular-nums;
+}
+.usage-table .dt-foot .c-num {
+  text-align: right;
+  color: var(--text-2);
+}
+.usage-table .dt-foot .c-comp {
+  color: var(--text-3);
+}
+.usage-table .dt-foot .c-name {
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+
+@media (max-width: 880px) {
+  .metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .usage-detail .metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .usage-table .c-comp {
+    display: none;
+  }
+  .usage-table .dt-head,
+  .usage-table .dt-row,
+  .usage-table .dt-foot {
+    grid-template-columns: 2.2fr 1fr 1.1fr;
+  }
+}

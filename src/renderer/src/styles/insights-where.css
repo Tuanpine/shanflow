@@ -1,0 +1,132 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.ins-view .bymodel {
+  margin-top: var(--sp-3);
+}
+.ins-view .bymodel td {
+  vertical-align: middle;
+}
+.ins-view .bymodel .shcell {
+  width: 170px;
+}
+.ins-view .bymodel .shcell .hbar {
+  width: 100%;
+}
+.ins-view .bymodel .io {
+  color: var(--text-2);
+}
+.ins-view .bymodel tr.lown td,
+.ins-view .bymodel td.nodata {
+  color: var(--text-3);
+}
+.ins-view .tag-lown {
+  font-family: var(--font-ui);
+  font-size: var(--fs-label);
+  line-height: var(--lh-flush);
+  color: var(--text-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  padding: 1px 4px;
+  margin-left: 5px;
+  cursor: help;
+}
+
+.ins-view .trank {
+  margin-top: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ins-view .trank-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px var(--sp-2);
+  border-radius: var(--r-2);
+  border: 0;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text-2);
+}
+.ins-view .trank-row:hover {
+  background: var(--card);
+  color: var(--text);
+}
+.ins-view .trank-row .rk {
+  width: 14px;
+  flex: none;
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+.ins-view .trank-row .who2 {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-label);
+}
+.ins-view .trank-row .who2 b {
+  font-weight: inherit;
+  color: var(--text);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ins-view .trank-row .who2 span {
+  color: var(--text-3);
+}
+.ins-view .trank-row .hbar {
+  width: 56px;
+  flex: none;
+}
+.ins-view .trank-row .rt2 {
+  flex: none;
+  width: 92px;
+  text-align: right;
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.ins-view .trank-row .rt2 b {
+  color: var(--text);
+  font-weight: inherit;
+}
+.ins-view .trank-row .go {
+  width: 11px;
+  flex: none;
+  text-align: right;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  opacity: 0;
+}
+.ins-view .trank-row:hover .go,
+.ins-view .trank-row:focus-visible .go {
+  opacity: 1;
+}
+
+.ins-view .projects {
+  margin-top: var(--sp-3);
+}
+.ins-view .projects tbody tr {
+  cursor: pointer;
+}
+.ins-view .projects tbody tr:hover td,
+.ins-view .projects tbody tr:focus-within td {
+  background: var(--card);
+}
+.ins-view .projects .proj-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--r-1);
+}
+.ins-view .projects .proj-link:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}

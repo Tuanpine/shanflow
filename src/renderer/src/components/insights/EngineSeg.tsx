@@ -1,0 +1,48 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { enginesMixed, ENGINE_NAME } from '@shared/codex'
+import type { AgentEngine, UsageEngine } from '@shared/protocol'
+import { useStore } from '../../store'
+import { ENGINE_MARK } from '../icons'
+
+const ENGINES: readonly AgentEngine[] = ['claude', 'codex']
+
+export function useEngineFilter(): { current: UsageEngine; shown: boolean } {
+  const picked = useStore((s) => s.usageFilters.engine)
+  const signedIn = useStore((s) => enginesMixed(s.engineAuth))
+  const withData = useStore((s) => (s.usageStats?.engines.length ?? 0) > 1)
+  return { current: picked ?? 'claude', shown: signedIn || withData || (picked !== undefined && picked !== 'all') }
+}
+
+export function RowMark({ engine }: { engine: AgentEngine }): React.JSX.Element {
+  const Mark = ENGINE_MARK[engine]
+  return <Mark className="eng-ic row-mk" role="img" aria-label={ENGINE_NAME[engine]} />
+}
+
+export function EngineFootnote({ engines }: { engines: readonly AgentEngine[] }): React.JSX.Element | null {
+  const late = engines.filter((e) => e !== 'claude')
+  if (late.length === 0) return null
+  return <p className="ins-footnote">{late.map((e) => ENGINE_NAME[e]).join(' and ')} turns from before this version aren’t counted.</p>
+}
+
+export function EngineSeg({ current, onPick }: { current: UsageEngine; onPick: (engine: UsageEngine) => void }): React.JSX.Element {
+  const option = (e: UsageEngine, label: React.ReactNode): React.JSX.Element => (
+    <button key={e} role="radio" className={e === current ? 'on' : ''} aria-checked={e === current} onClick={() => onPick(e)}>
+      {label}
+    </button>
+  )
+  return (
+    <div className="seg eng-seg" role="radiogroup" aria-label="Engine">
+      {option('all', 'All')}
+      {ENGINES.map((e) => {
+        const Mark = ENGINE_MARK[e]
+        return option(
+          e,
+          <>
+            <Mark className="eng-ic" aria-hidden="true" />
+            {ENGINE_NAME[e]}
+          </>
+        )
+      })}
+    </div>
+  )
+}

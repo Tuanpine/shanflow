@@ -1,0 +1,57 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+const RENDERER_HTML = new Set(['index.html', 'fileviewer.html', 'review.html', 'tool-window.html'])
+const EXTERNAL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:'])
+
+export function isSameAppDocument(current: string, target: string): boolean {
+  try {
+    const c = new URL(current)
+    const t = new URL(target)
+    return c.protocol === t.protocol && c.host === t.host && c.pathname === t.pathname
+  } catch {
+    return false
+  }
+}
+
+export function isTrustedSenderUrl(
+  url: string | undefined,
+  isDev: boolean,
+  devUrl: string | undefined
+): boolean {
+  if (!url) return false
+  try {
+    const u = new URL(url)
+    if (isDev) {
+      if (!devUrl) return false
+      const d = new URL(devUrl)
+      return u.protocol === d.protocol && u.host === d.host
+    }
+    if (u.protocol !== 'file:') return false
+    const parts = u.pathname.split('/')
+    const base = parts.at(-1)
+    return parts.at(-2) === 'renderer' && !!base && RENDERER_HTML.has(base)
+  } catch {
+    return false
+  }
+}
+
+export function isAllowedExternalUrl(url: string): boolean {
+  try {
+    return EXTERNAL_PROTOCOLS.has(new URL(url).protocol)
+  } catch {
+    return false
+  }
+}
+
+export class CrashLoopTracker {
+  private readonly hits: number[] = []
+  constructor(
+    private readonly max = 3,
+    private readonly windowMs = 60_000
+  ) {}
+
+  shouldReload(now: number): boolean {
+    this.hits.push(now)
+    while (this.hits.length > 0 && now - (this.hits[0] ?? now) > this.windowMs) this.hits.shift()
+    return this.hits.length <= this.max
+  }
+}

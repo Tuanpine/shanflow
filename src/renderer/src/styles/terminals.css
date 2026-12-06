@@ -398,7 +398,7 @@
   white-space: nowrap;
 }
 .exit-tag.crash {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .ladder-dock.has-focus-ring .ladder-body:focus-within {
   box-shadow: inset 0 0 0 1.5px var(--focus);

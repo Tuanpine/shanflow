@@ -228,7 +228,7 @@
   font-variant-numeric: tabular-nums;
 }
 .q-list .sz.hot {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .q-list .acts {
   grid-column: 4;

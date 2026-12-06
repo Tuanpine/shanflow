@@ -660,7 +660,7 @@
   color: var(--danger);
 }
 .wf-state.need {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .wf-sub {

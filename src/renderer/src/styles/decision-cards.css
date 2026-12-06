@@ -102,10 +102,10 @@
 .dc-split {
   display: inline-flex;
   flex: none;
-  --seam: inset 1px 0 0 color-mix(in srgb, var(--accent) 50%, transparent);
+  --seam: inset 1px 0 0 color-mix(in srgb, var(--accent-ink) 50%, transparent);
 }
 html[data-theme='light'] .dc-split {
-  --seam: inset 1px 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  --seam: inset 1px 0 0 color-mix(in srgb, var(--accent-ink) 45%, transparent);
 }
 .dc-split .dc-btn.primary:first-child:not(:last-child) {
   border-radius: var(--r-2) 0 0 var(--r-2);
@@ -210,12 +210,12 @@ html[data-theme='light'] .dc-split {
   --primary-fill: color-mix(in srgb, var(--accent-signal) 22%, var(--card));
   --primary-hover: color-mix(in srgb, var(--accent-signal) 30%, var(--card));
   background: var(--primary-fill);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 html[data-theme='light'] .dc-btn.primary {
   --primary-fill: color-mix(in srgb, var(--accent-signal) 50%, var(--card));
   --primary-hover: color-mix(in srgb, var(--accent-signal) 62%, var(--card));
-  color: color-mix(in srgb, var(--text) 25%, var(--accent-hover));
+  color: color-mix(in srgb, var(--text) 25%, var(--accent-ink-hover));
 }
 .dc-btn.primary:hover {
   background: var(--primary-hover);

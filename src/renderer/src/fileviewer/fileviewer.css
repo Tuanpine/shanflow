@@ -595,7 +595,7 @@
   color: var(--ok, #7fb069);
 }
 .fv-json .jn-val.number {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .fv-json .jn-val.boolean,
 .fv-json .jn-val.null {
@@ -756,7 +756,7 @@
   background: var(--accent-soft);
 }
 .fv-line.hl .fv-gut {
-  color: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 
@@ -891,7 +891,7 @@
   }
 }
 .fv-md a {
-  color: var(--accent);
+  color: var(--accent-ink);
   text-decoration: none;
 }
 .fv-md a:hover {

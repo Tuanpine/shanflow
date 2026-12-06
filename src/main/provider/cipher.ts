@@ -2,9 +2,9 @@
 import { safeStorage } from 'electron'
 import type { SecretCipher } from './keys'
 
-export function safeStorageCipher(): SecretCipher {
+export function safeStorageCipher(platform: NodeJS.Platform = process.platform): SecretCipher {
   return {
-    available: () => safeStorage.isEncryptionAvailable(),
+    available: () => platform !== 'linux' || safeStorage.isEncryptionAvailable(),
     encrypt: (plain) => safeStorage.encryptString(plain).toString('base64'),
     decrypt: (blob) => safeStorage.decryptString(Buffer.from(blob, 'base64'))
   }

@@ -117,7 +117,7 @@
   stroke: var(--text-3);
 }
 .perm-note.handoff .live {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .perm-result {
   padding: 4px 14px 12px;

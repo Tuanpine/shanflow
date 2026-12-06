@@ -68,14 +68,14 @@ export function registerAppLifecycle(deps: AppLifecycleDeps): AppLifecycle {
     void deps.ensureProxy()
     deps.reconcileLocalHistory()
     deps.importSessions()
-    app.on('activate', reopenMainWindow)
+    app.on('activate', () => reopenMainWindow('dock or relaunch'))
   })
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
   })
 
-  app.on('second-instance', () => reopenMainWindow())
+  app.on('second-instance', (_e, argv) => reopenMainWindow(`second launch ${argv.join(' ')}`))
 
   const opensSheet = (hasLiveWindow: boolean): boolean => {
     const asked = deps.quitFacts()
@@ -83,7 +83,7 @@ export function registerAppLifecycle(deps: AppLifecycleDeps): AppLifecycle {
     const decision = decideQuit(facts, hasLiveWindow)
     log.info(`[${process.pid}] quit asked: ${decision}`, facts)
     if (decision === 'proceed') return false
-    if (decision === 'reopen') reopenMainWindow()
+    if (decision === 'reopen') reopenMainWindow('quit with a schedule on')
     deps.emit({ type: 'quit.sheet', facts })
     return true
   }

@@ -31,6 +31,6 @@ function notifyNearLimit(engine: AgentEngine, warnings: readonly NearLimitWarnin
   const { title, body } = nearLimitNotice(warnings, Date.now(), named && ENGINE_NAME[named])
   const notice = new Notification({ title, body })
   shown.set(engine, notice)
-  notice.on('click', reopenMainWindow)
+  notice.on('click', () => reopenMainWindow('near-limit notice click'))
   notice.show()
 }

@@ -105,7 +105,7 @@ html[data-theme='light'] .tool-ic.web {
 }
 .status.run {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .status.error {
   background: var(--del-bg);
@@ -333,7 +333,7 @@ html[data-theme='light'] .tool-ic.web {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--accent);
+  color: var(--accent-ink);
   font-weight: var(--fw-medium);
 }
 .act-run.prog {
@@ -682,7 +682,7 @@ html[data-theme='light'] .tool-ic.web {
 .think-opt .ck {
   width: 11px;
   flex: none;
-  color: var(--accent);
+  color: var(--accent-ink);
   stroke-width: 1.8;
   opacity: 0;
 }

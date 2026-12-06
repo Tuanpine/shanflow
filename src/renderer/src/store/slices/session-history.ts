@@ -69,7 +69,8 @@ const TRANSCRIPT_ROLES = new Set<ThreadItem['role']>([
   'action',
   'plan',
   'planRecord',
-  'thinking'
+  'thinking',
+  'carried'
 ])
 
 const TRANSCRIPT_NOTICES = new Set<ThreadNotice['kind']>(['failed', 'stopped'])

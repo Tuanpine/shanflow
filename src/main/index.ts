@@ -68,7 +68,7 @@ const claudeSignedIn = claudeSignInCounter(analytics, signedIn, { login: claudeL
 const changesWatchers = new ChangesWatchers()
 const watchRegistry = new ChangesWatchRegistry(changesWatchers, { listSessions: () => manager.listSessions(), emit })
 const { terminalManager, terminalWindow } = wireTerminals(ports, { toMain: pushPtyData, runs: (projectId) => smartRuns.list(projectId) })
-const toolWindows = new ToolWindowRegistry({ ...toolWindowPorts(ports, { terminal: terminalWindow }), specs: TOOL_WINDOW_SPECS, emit, raiseMainWindow: reopenMainWindow, usage: analytics })
+const toolWindows = new ToolWindowRegistry({ ...toolWindowPorts(ports, { terminal: terminalWindow }), specs: TOOL_WINDOW_SPECS, emit, raiseMainWindow: () => reopenMainWindow('tool window'), usage: analytics })
 
 const timelineConsumers = new TimelineConsumers({
   sessionProjectId: (sessionId) => ports.sessionStore.getSession(sessionId)?.projectId,

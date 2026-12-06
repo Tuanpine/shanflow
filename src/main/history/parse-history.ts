@@ -149,7 +149,7 @@ class ReplayState {
         this.pushWake(frame.wake!, String(obj.uuid), at)
         break
       case 'carried':
-        this.items.push({ kind: 'carried', ...frame.carry! })
+        this.items.push({ kind: 'carried', id: String(obj.uuid), ...frame.carry! })
         break
       default:
         this.touchWork(at)

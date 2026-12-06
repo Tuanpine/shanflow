@@ -201,7 +201,7 @@ export class SdkTurn {
 
   private mcpGate(): McpGateDeps {
     const expected = this.params.expectedMcpServers ?? []
-    return { sessionId: this.sessionId, input: this.input, abort: this.abort, expected }
+    return { sessionId: this.sessionId, input: this.input, abort: this.abort, expected, env: turnSpawnEnv(this.params) }
   }
 
   private emitStarted(): void {

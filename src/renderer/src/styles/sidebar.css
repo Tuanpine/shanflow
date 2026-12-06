@@ -451,7 +451,7 @@ html[data-theme='light'] .from-msg .user-bubble,
   align-items: center;
   gap: 4px;
   flex: none;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .proj-h .proj-badge .attn-dot {
   width: 6px;

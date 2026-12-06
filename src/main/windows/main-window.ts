@@ -11,6 +11,7 @@ import { LiveTaskLedger } from './live-task-ledger'
 import { routeAppCommands } from '../menu/app-command'
 
 const rlog = logger('renderer')
+const wlog = logger('window')
 
 const WAITING_OVERLAY =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAdElEQVR4nGO4ucSRgRKMTVAEiKOBuBeIl0NxL1RMhJABzlANP4D4Pxr+AZVzxmUASOIgFo3o+CCyIcjOXk6EZhheDvMOzIBoHM7GhX9A9cAN6CVBMwz3IhtAivORvUE9Ayj2AsWBSHE0UpyQqJKUqZKZSMYAyOpM22OkgjYAAAAASUVORK5CYII='
@@ -48,11 +49,12 @@ export function hasLiveMainWindow(): boolean {
 }
 
 export function showSession(sessionId: string | undefined): void {
-  reopenMainWindow()
+  reopenMainWindow('notice click')
   if (sessionId) emit({ type: 'attention.open', sessionId })
 }
 
-export function reopenMainWindow(): void {
+export function reopenMainWindow(why: string): void {
+  wlog.info(`main window raised: ${why}`)
   if (!mainWindow) {
     createWindow()
     return
@@ -63,7 +65,7 @@ export function reopenMainWindow(): void {
 }
 
 export function runInMainWindow(id: string, workspaceId?: string): void {
-  reopenMainWindow()
+  reopenMainWindow(`command ${id}`)
   emit({ type: 'menu.command', id, ...(workspaceId ? { workspaceId } : {}) })
 }
 

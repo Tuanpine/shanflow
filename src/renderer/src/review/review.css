@@ -322,7 +322,7 @@
   align-items: center;
   justify-content: center;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-ink);
   font-size: 8.5px;
   font-weight: var(--fw-bold);
   letter-spacing: 0.02em;
@@ -462,7 +462,7 @@
 .cmt-btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 .cmt-btn.primary:hover:not(:disabled) {
   background: var(--accent-hover);

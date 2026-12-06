@@ -820,7 +820,7 @@ mark.fm.cur .sy-punct {
   color: var(--text-3);
 }
 .fvt-user .fvt-role {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .fvt-bubble {
   font-size: var(--fs-read);

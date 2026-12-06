@@ -24,6 +24,8 @@
   --accent-soft: #2c2412;
   --accent-contrast: #16110a;
   --accent-signal: #d9a441;
+  --accent-ink: var(--accent);
+  --accent-ink-hover: var(--accent-hover);
   --selection: rgba(79, 160, 220, 0.35);
 
   --ok: #79b879;
@@ -206,11 +208,13 @@ html[data-theme='light'] {
   --text-2-base: #5b636d;
   --text-3-base: #8b929b;
 
-  --accent: #9a6e14;
-  --accent-hover: #7f5a0f;
-  --accent-soft: #efe4c8;
-  --accent-contrast: #fffdf7;
+  --accent: #d9a441;
+  --accent-hover: #c8932f;
+  --accent-soft: #f6ebd2;
+  --accent-contrast: #16110a;
   --accent-signal: #d9a441;
+  --accent-ink: #9a6e14;
+  --accent-ink-hover: #7f5a0f;
   --selection: rgba(79, 160, 220, 0.36);
 
   --ok: #4e7d3c;

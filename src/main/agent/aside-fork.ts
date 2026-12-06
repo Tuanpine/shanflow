@@ -21,7 +21,7 @@ import { createBrowserServer } from './browser-tools'
 import { loginShellEnvReady } from './env'
 import { createMessageBus } from './message-bus'
 import { buildUserMessage } from './messages'
-import { waitForMcpReady } from './mcp-ready'
+import { STUCK_MCP_SERVERS, mcpGateNeeded, waitForMcpReady } from './mcp-ready'
 import { createTerminalServer } from './terminal-tools'
 import { buildTurnOptions, turnSpawnEnv } from './turn/options'
 
@@ -176,13 +176,15 @@ export class SdkAsideFork implements AsideFork {
     const onStderr = (chunk: string): void => {
       this.stderrTail = (this.stderrTail + chunk).slice(-2000)
     }
-    const handle = query({ prompt: this.input.iterable, options: asideForkOptions(this.params, this.abort, onStderr, this.policy) })
+    const options = asideForkOptions(this.params, this.abort, onStderr, this.policy)
+    const handle = query({ prompt: this.input.iterable, options })
     this.handle = handle
     void this.consume(handle)
-    const outcome = await waitForMcpReady({
+    const outcome = !mcpGateNeeded(options.env ?? {}) ? 'ready' : await waitForMcpReady({
       getStatus: () => handle.mcpServerStatus(),
       aborted: () => this.shut,
-      expected: this.params.expectedMcpServers ?? []
+      expected: this.params.expectedMcpServers ?? [],
+      stuck: STUCK_MCP_SERVERS
     })
     if (this.shut) throw new Error('closed before it was ready')
     if (outcome === 'timeout') log.warn(`${this.tag} aside fork: MCP not settled — asking anyway (may miss the cache)`)

@@ -183,7 +183,7 @@
   white-space: nowrap;
 }
 .sr-state.live {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .sr-state.quiet {
   color: var(--text-3);
@@ -962,7 +962,7 @@ input.rs-cmdedit {
   color: color-mix(in srgb, var(--ok) 80%, var(--text));
 }
 .run-state.bad {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 button.run-state.addr,
 .sr-addr {

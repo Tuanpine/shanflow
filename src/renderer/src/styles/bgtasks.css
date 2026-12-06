@@ -730,7 +730,7 @@
 }
 .bt-stall .blocks-note {
   font-size: var(--fs-label);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .bt-response {

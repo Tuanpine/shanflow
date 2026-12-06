@@ -152,7 +152,7 @@
 }
 .ins-view .pu-line {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--accent-ink);
   stroke-width: 1.5;
 }
 .ins-view .pu-now {

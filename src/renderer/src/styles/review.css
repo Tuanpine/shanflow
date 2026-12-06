@@ -1041,7 +1041,7 @@
   min-width: 152px;
 }
 .review-diff .rev-diff-bar .ws-dd.on .vm-btn {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 :is(.ladder-head, .fv-acts) .maximize-btn[aria-pressed='true'] {
   color: var(--text);

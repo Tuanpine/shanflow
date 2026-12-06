@@ -15,11 +15,12 @@ import { contextReadout } from '../titlebar/context-readout'
 import { sessionEngineOf } from '../../store/context-window'
 import { turnRunning } from '../../store/session-status'
 import { MOVE_HELD, moveHeldBy, moveHeldTip } from '../../store/worktree-move'
-import { goToWaiting, lastSession, renameActive } from '../../session-nav'
+import { lastSession, renameActive } from '../../session-nav'
 import { stepPlace } from '../../place-nav'
 import { askToPush } from '../../shortcuts/menu-bindings'
 import { openGroupMenu } from '../sidebar/openGroupMenu'
 import { openWorkflow } from '../composer/app-commands'
+import { focusedProject } from '../../store/slices/project-focus'
 import { PaletteIcon, type PaletteIconName } from './icons'
 import type { Searchable } from './match'
 
@@ -71,12 +72,22 @@ function schedulePromptHere(s: AppState): void {
   s.openScheduleForm({ target: { kind: 'session', sessionId: session.id }, projectId: session.projectId })
 }
 
+function newSmartRun(s: AppState): void {
+  const pid =
+    s.sessions.find((x) => x.id === s.activeId)?.projectId ??
+    focusedProject(s) ??
+    s.selectedProjectId ??
+    s.projects.find((p) => p.workspaceId === s.activeWorkspaceId)?.id
+  if (!pid) return void s.addProject()
+  s.openNewSmartRun(pid)
+}
+
 export function openActions(s: AppState): Row[] {
   return [
-    command('waiting', 'Go to what’s waiting', () => goToWaiting(s), { icon: 'waiting', words: ['needs you', 'permission', 'question'] }),
+    command('shortcuts', 'Keyboard shortcuts', () => s.openSettings('shortcuts'), { icon: 'keys', words: ['keys', 'keymap', 'hotkeys'] }),
     command('scheduled', 'Scheduled', () => s.openSchedules(), { icon: 'scheduled', words: ['tasks', 'repeats', 'cron'] }),
     command('insights', 'Insights', () => s.openDashboard(), { icon: 'insights', words: ['usage', 'savings', 'cost', 'tokens'] }),
-    command('shortcuts', 'Keyboard shortcuts', () => s.openSettings('shortcuts'), { icon: 'keys', words: ['keys', 'keymap', 'hotkeys'] })
+    row('new-smart-run', 'New smart run', () => newSmartRun(s), { icon: 'plus', words: ['smart run', 'run', 'script', 'dev server'] })
   ]
 }
 

@@ -13,7 +13,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // A fresh profile, as a new user has: never the machine's real one.
 const profile = mkdtempSync(join(tmpdir(), 'render-check-'))
-const app = spawn(exe, [`--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`], { stdio: ['ignore', 'pipe', 'pipe'] })
+// A mock keychain: a signed build must not stop on a prompt for the machine's real keychain items.
+const flags = [`--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : [])]
+const app = spawn(exe, flags, { stdio: ['ignore', 'pipe', 'pipe'] })
 const output = []
 for (const s of [app.stdout, app.stderr]) s.on('data', (d) => output.push(String(d)))
 app.on('exit', (code) => output.push(`[app exited with ${code}]`))

@@ -20,6 +20,7 @@ module.exports = {
     output: `release/${flavor}`
   },
   files: APP_FILES,
+  forceCodeSigning: process.env.SHANFLOW_FORCE_SIGNING === '1',
   publish: null,
   extraResources: [
     { from: 'build/THIRD-PARTY-NOTICES.txt', to: 'THIRD-PARTY-NOTICES.txt' },

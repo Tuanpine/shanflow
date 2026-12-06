@@ -1,12 +1,20 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { AgentEvent, ChildReportRow, HistoryPage, Session, SessionStatus, StoredNestRecord } from '@shared/protocol'
+import type {
+  AgentEvent,
+  ChildReportRow,
+  CodeReviewOpenFinding,
+  HistoryPage,
+  Session,
+  SessionStatus,
+  StoredNestRecord
+} from '@shared/protocol'
 import { sessionEngine } from '@shared/codex'
 import { startTitle } from '@shared/nesting'
 import type { Ports } from '../../ports'
 import type { RunStatusReader } from '../run-status'
 import { outcomeWord } from '../../transcript'
 import { logger } from '../../platform/logger'
-import { capGist, reportGist, startedByUser } from './report-gist'
+import { capGist, reportFindings, reportGist, startedByUser } from './report-gist'
 import type { TurnEnds, TurnFacts } from '../turn/turn-ends'
 import type { TurnOutcomeTracker } from './turn-outcome-tracker'
 
@@ -90,22 +98,30 @@ export class ChildReporter {
   private async deliver(childId: string, snapshot: Snapshot): Promise<void> {
     const child = this.deps.ports.sessionStore.getSession(childId)
     if (!child) return
-    const { gist, byUser } = await this.read(childId, snapshot)
+    const { gist, byUser, findings } = await this.read(childId, snapshot)
     const outcome = await this.deps.tracker.outcome(child, snapshot.facts)
     const parent = this.parentOf(childId)
     if (!parent) return
-    const row: ChildReportRow = { childId: child.id, title: startTitle(child.title, 0), engine: sessionEngine(child), outcome, gist }
+    const row: ChildReportRow = {
+      childId: child.id,
+      title: startTitle(child.title, 0),
+      engine: sessionEngine(child),
+      outcome,
+      gist,
+      ...(findings.length && { findings })
+    }
     this.record(child, parent, row, snapshot.endedAt)
     this.deps.deliver(parent.id, row, byUser)
   }
 
-  private async read(childId: string, snapshot: Snapshot): Promise<{ gist: string; byUser: boolean }> {
+  private async read(childId: string, snapshot: Snapshot): Promise<{ gist: string; byUser: boolean; findings: CodeReviewOpenFinding[] }> {
     const fallback = snapshot.facts.error ?? ''
     try {
       const page = await this.deps.history(childId)
-      return { gist: reportGist(page, snapshot.endedAt, fallback), byUser: startedByUser(page, snapshot.endedAt) }
+      const { endedAt } = snapshot
+      return { gist: reportGist(page, endedAt, fallback), byUser: startedByUser(page, endedAt), findings: reportFindings(page) }
     } catch {
-      return { gist: capGist(fallback), byUser: false }
+      return { gist: capGist(fallback), byUser: false, findings: [] }
     }
   }
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { ColdWriteReason, OptionOverrides, Session } from '@shared/protocol'
 import { coldWriteFloor } from '@shared/protocol'
-import { isCodexSession } from '@shared/codex'
+import { capsOf, sessionEngine } from '@shared/engines'
 import type { Ports } from '../../ports'
 import type { TurnConfigResolver } from '../turn/turn-config'
 import {
@@ -62,9 +62,9 @@ export class IdleAutoCompactScheduler {
     return rec
   }
 
-  private isCodex(sessionId: string): boolean {
+  private noIdleCompact(sessionId: string): boolean {
     const session = this.ports.sessionStore.getSession(sessionId)
-    return session !== undefined && isCodexSession(session)
+    return session !== undefined && !capsOf(sessionEngine(session)).idleCompact
   }
 
   private prune(sessionId: string): void {
@@ -73,7 +73,7 @@ export class IdleAutoCompactScheduler {
   }
 
   public arm(sessionId: string): void {
-    if (this.isCodex(sessionId)) return
+    if (this.noIdleCompact(sessionId)) return
     this.cancel(sessionId)
     const rec = this.records.get(sessionId)
     const handedOff = rec?.handedOff?.() ?? false
@@ -92,7 +92,7 @@ export class IdleAutoCompactScheduler {
   }
 
   public armGateWait(sessionId: string, handOff: GateHandOff): void {
-    if (this.isCodex(sessionId)) return
+    if (this.noIdleCompact(sessionId)) return
     const rec = this.record(sessionId)
     if (rec.gateTimer) return
     const expiresAt = Date.now() + PARK_TTL_MS

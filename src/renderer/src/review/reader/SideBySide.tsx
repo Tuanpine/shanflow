@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { ReaderPane } from './ReaderPane'
-import { splitRows } from './rows'
+import { rowKey, splitRows } from './rows'
 import { anchors, mapY, spanY, type Tops } from './geometry'
 import { drawSeam, drawStrip, type DrawChange } from './draw'
-import { scrollPaneTo, stripClick, useFrame, type ViewProps } from './views'
+import { scrollPaneTo, stripClick, useFindingMarks, useFrame, type ViewProps } from './views'
 import { useRowHeights } from './useRowHeights'
 import type { RowCtx } from './PaneRow'
 
@@ -22,7 +22,8 @@ export function SideBySide({
   openAt,
   onFold,
   marks,
-  navRef
+  navRef,
+  findings
 }: ViewProps & { sync: boolean }): React.JSX.Element {
   const { l, r } = useMemo(() => splitRows(model.segs, model.changes.length), [model])
   const { probe, lineH, foldH } = useRowHeights()
@@ -43,6 +44,7 @@ export function SideBySide({
   const geo = (s: Side) =>
     s === 'l' ? { tops: topsL.current, spans: l.spans } : { tops: topsR.current, spans: r.spans }
 
+  const { hits, ticks, below } = useFindingMarks(r.rows, findings, (row) => navRef.current?.toRow(rowKey(1, row)))
   const draw = useFrame(() => {
     const pl = paneL.current
     const pr = paneR.current
@@ -50,7 +52,7 @@ export function SideBySide({
     if (seamRef.current)
       drawSeam(seamRef.current, draws, { ...geo('l'), scroll: pl.scrollTop }, { ...geo('r'), scroll: pr.scrollTop })
     if (ovL.current) drawStrip(ovL.current, pl, draws, { ...geo('l'), cur })
-    if (ovR.current) drawStrip(ovR.current, pr, draws, { ...geo('r'), cur })
+    if (ovR.current) drawStrip(ovR.current, pr, draws, { ...geo('r'), cur, ticks })
   })
 
   const follow = (from: Side): void => {
@@ -72,7 +74,7 @@ export function SideBySide({
     if (sync) follow(leader.current)
     draw()
   }
-  useEffect(draw, [draws, cur])
+  useEffect(draw, [draws, cur, ticks])
   const layout = useEffectEvent(onLayout)
   useEffect(() => {
     const ro = new ResizeObserver(() => layout())
@@ -113,7 +115,7 @@ export function SideBySide({
   return (
     <div className="dbody split">
       {probe}
-      <div className="ov l" ref={ovL} aria-hidden onClick={(e) => stripClick(e, paneL.current, go, () => (leader.current = 'l'))} />
+      <div className="ov l" ref={ovL} aria-hidden onClick={(e) => stripClick(e, paneL.current, { go, lead: () => (leader.current = 'l') })} />
       <ReaderPane
         pane={0}
         rows={l.rows}
@@ -143,6 +145,8 @@ export function SideBySide({
         rows={r.rows}
         ctx={ctxR}
         marks={marks}
+        hits={hits}
+        below={below}
         wrap={wrap}
         lineH={lineH}
         foldH={foldH}
@@ -153,7 +157,12 @@ export function SideBySide({
         onLayout={onLayout}
         className="pr"
       />
-      <div className="ov r" ref={ovR} aria-hidden onClick={(e) => stripClick(e, paneR.current, go, () => (leader.current = 'r'))} />
+      <div
+        className="ov r"
+        ref={ovR}
+        aria-hidden
+        onClick={(e) => stripClick(e, paneR.current, { go, lead: () => (leader.current = 'r'), find: findings?.onPick })}
+      />
     </div>
   )
 }

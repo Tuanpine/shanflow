@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { EngineState, UsageDimValue } from '@shared/protocol'
+import { EXTERNAL_ENGINES } from '@shared/engines'
 import type { Slice, StoreGet, StoreSet } from './kit'
 import { trace } from '../../components/lib/trace'
 import { usage } from '../../usage'
@@ -8,7 +9,10 @@ import { signInNeed } from '../sign-in-state'
 const api = window.api
 const log = trace('store')
 
-export type SignInTarget = { engine: 'claude' } | { engine: 'codex'; tab?: 'chatgpt' | 'apiKey' | undefined }
+export type SignInTarget =
+  | { engine: 'claude' }
+  | { engine: 'codex'; tab?: 'chatgpt' | 'apiKey' | undefined }
+  | { engine: 'antigravity'; verify?: true | undefined }
 
 export interface SignInSlice {
   claudeSignedIn: boolean | null
@@ -80,7 +84,7 @@ export const createSignInSlice: Slice<SignInSlice> = (set, get) => ({
   }
 })
 
-const CODEX_REREAD: ReadonlySet<EngineState | undefined> = new Set(['signed-out', 'rejected', 'unknown'])
+const REREAD: ReadonlySet<EngineState | undefined> = new Set(['signed-out', 'rejected', 'unknown'])
 
 let unwatch: (() => void) | null = null
 
@@ -89,7 +93,9 @@ export function watchSignIn(get: StoreGet): void {
   void get().checkClaudeSignIn()
   const onFocus = (): void => {
     if (get().claudeSignedIn !== true) void get().checkClaudeSignIn()
-    if (CODEX_REREAD.has(get().engineAuth.codex?.state)) void get().loadEngineAuth('read')
+    const { antigravity } = get().engineAuth
+    if (antigravity && REREAD.has(antigravity.state)) void get().loadEngineAuth(undefined, 'antigravity')
+    if (EXTERNAL_ENGINES.some((e) => REREAD.has(get().engineAuth[e]?.state))) void get().loadEngineAuth('read')
   }
   window.addEventListener('focus', onFocus)
   unwatch = () => window.removeEventListener('focus', onFocus)

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { asAgentSessionId, sessionRoot, type AgentEvent } from '@shared/protocol'
+import { asAgentSessionId, sessionRoot, type AgentEngine, type AgentEvent } from '@shared/protocol'
+import { sessionEngine } from '@shared/engines'
 import type { AppToolServer, Ports, RunCallbacks, TurnCompleteInfo } from '../../ports'
 import type { CompactionWindowResolver } from '../compact/compaction-window'
 import type { RunRegistry } from '../run-registry'
@@ -17,6 +18,7 @@ type RunCallbackPorts = Pick<
   Ports,
   | 'browser'
   | 'diagramValidator'
+  | 'enginePolicy'
   | 'files'
   | 'interrupted'
   | 'projectStore'
@@ -71,7 +73,7 @@ export class RunCallbackFactory {
       appTools: this.appTools,
       onAgentSessionId: (agentSessionId) => this.adoptAgentSessionId(sessionId, agentSessionId, stashAgentSessionId),
       onTurnComplete: (info) => this.turnComplete(sessionId, info),
-      onStartFailed: () => this.ports.usage?.count('engine.startFailed', { engine: 'claude' }),
+      onStartFailed: () => this.ports.usage?.count('engine.startFailed', { engine: this.engineOf(sessionId) }),
       ...this.subAgentCallbacks(sessionId),
       onInterruptedPartial: (id, text) => {
         const s = this.ports.sessionStore.getSession(sessionId)
@@ -89,6 +91,11 @@ export class RunCallbackFactory {
       listSkillNames: (path) => this.ports.files.skillNames(path),
       onRawSdkMessage: (raw) => this.ports.remoteBridge?.tee(sessionId, raw)
     }
+  }
+
+  private engineOf(sessionId: string): AgentEngine {
+    const session = this.ports.sessionStore.getSession(sessionId)
+    return session ? sessionEngine(session) : 'claude'
   }
 
   private emit(e: AgentEvent): void {

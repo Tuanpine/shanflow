@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useStore, groupsForProject, freeBandName, inListedWorktree } from '../../store'
 import type { Session } from '@shared/protocol'
-import { isCodexSession } from '@shared/codex'
+import { isClaudeSession } from '@shared/engines'
 import { childrenOf, parentOf } from '../../store/nesting'
 import { IsoMark, NestUp } from '../icons'
 import { RailMenu, RailSubMenu, type MenuPos } from './RailMenu'
@@ -21,7 +21,7 @@ function IdleCompactSetting({ session, onClose }: { session: Session; onClose: (
   const setSessionOption = useStore((s) => s.setSessionOption)
   const fromProject = useStore((s) => s.projects.find((p) => p.id === session.projectId)?.settings?.autoCompactIdle)
   const fromApp = useStore((s) => s.autoCompactIdle)
-  if (isCodexSession(session)) return null
+  if (!isClaudeSession(session)) return null
   const own = session.options?.autoCompactIdle
   const def = fromProject ?? fromApp
   const source = fromProject != null ? 'the project' : 'app settings'

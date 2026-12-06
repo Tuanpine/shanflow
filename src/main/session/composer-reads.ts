@@ -4,6 +4,8 @@ import { sessionEngine } from '@shared/codex'
 import type { AgentEngine, AgentSummary, DirEntry, EngineScope, EngineSkill, FileRef, PaletteItem, SkillDoctorFacts, SlashCommand } from '@shared/protocol'
 import { sessionRoot } from '@shared/protocol'
 import type { AgentRun, EnginePalette, Ports } from '../ports'
+import { resolveProjectPaths } from '../file-viewer/resolve-paths'
+import { isFilesRoot } from './files-root'
 import { requireSession } from './session-lookup'
 
 export interface ComposerReadsHost {
@@ -96,21 +98,23 @@ export class ComposerReads {
     return project ? this.searchFolders(project.path, dirs, query) : Promise.resolve([])
   }
 
-  public listProjectDir(projectId: string, relDir: string): Promise<DirEntry[]> {
-    const project = this.ports.projectStore.getProject(projectId)
-    return project ? this.ports.files.listDir(project.path, relDir) : Promise.resolve([])
+  public listRootDir(root: string, relDir: string): Promise<DirEntry[]> {
+    return isFilesRoot(this.ports, root) ? this.ports.files.listDir(root, relDir) : Promise.resolve([])
   }
 
-  public filterProjectFiles(projectId: string, query: string): Promise<string[]> {
-    const project = this.ports.projectStore.getProject(projectId)
-    return project ? this.ports.files.filterFiles(project.path, query) : Promise.resolve([])
+  public filterRootFiles(root: string, query: string): Promise<string[]> {
+    return isFilesRoot(this.ports, root) ? this.ports.files.filterFiles(root, query) : Promise.resolve([])
+  }
+
+  public resolveRootPaths(root: string, paths: string[]): Record<string, string> {
+    return resolveProjectPaths(paths, isFilesRoot(this.ports, root) ? root : undefined)
   }
 
   public async listCommands(sessionId: string): Promise<SlashCommand[]> {
     const own = this.palette(sessionId)
     if (own) {
       const skills = await own.port.skills(own.root).catch(() => [])
-      return skills.filter((s) => s.enabled).map(slashSkill)
+      return [...(own.port.commands?.(sessionId) ?? []), ...skills.filter((s) => s.enabled).map(slashSkill)]
     }
     const warm = this.engine.liveRun(sessionId) ?? this.engine.parkedRun(sessionId)
     const native = warm?.listCommands ? await warm.listCommands() : []

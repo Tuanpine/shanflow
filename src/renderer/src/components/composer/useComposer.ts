@@ -199,7 +199,7 @@ export function useComposer(newSession?: NewSessionCtx) {
   useEffect(() => {
     if (!pendingComposer) return
     if (pendingComposer === 'attach') fileInput.current?.click()
-    else setPillMenu('style')
+    else setPillMenu(pendingComposer)
     useStore.getState().clearPendingComposer()
   }, [pendingComposer])
 

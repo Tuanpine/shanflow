@@ -19,7 +19,7 @@ export interface TerminalHandle {
   onData(cb: (data: string) => void): () => void
   onSelectionChange(cb: () => void): () => void
   getSelection(): string
-  fit(): { cols: number; rows: number }
+  fit(grid?: { cols: number; rows: number }): { cols: number; rows: number }
   focus(): void
   dispose(): void
 }
@@ -85,9 +85,10 @@ export function createXterm(): TerminalHandle {
       return () => d.dispose()
     },
     getSelection: () => term.getSelection(),
-    fit: () => {
+    fit: (grid) => {
       if (term.options.fontSize !== fontPx()) term.options.fontSize = fontPx()
-      fit.fit()
+      if (grid) term.resize(grid.cols, grid.rows)
+      else fit.fit()
       log('xterm.fit', { cols: term.cols, rows: term.rows })
       return { cols: term.cols, rows: term.rows }
     },

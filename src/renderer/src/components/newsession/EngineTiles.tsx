@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { useEffect, useRef, useState, type KeyboardEvent, type SVGProps } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import type { AgentEngine, ClaudeAccount, EngineAuth } from '@shared/protocol'
+import type { AgentEngine, ClaudeAccount, EngineAuth, ExternalEngine } from '@shared/protocol'
+import { ENGINE_IDS, ENGINE_NAME, isExternalEngine } from '@shared/engines'
 import { useStore } from '../../store'
-import { engineToAdd, tileEngines, type EngineAdd } from '../../store/engine-ready'
-import { Check, ClaudeMark, CodexMark } from '../icons'
+import { engineNeeds, tileEngines, type EngineNeed } from '../../store/engine-ready'
+import { Check, ENGINE_MARK } from '../icons'
 import { newViewEngine } from '../composer/engine-models'
 import { payLong, payShort } from '../engines/pay-line'
 import { claudePlanShort, useClaudeAccount } from '../settings/EngineStatus'
@@ -13,42 +14,26 @@ import './engine-tiles.css'
 
 const log = trace('app')
 
-interface Tile {
-  engine: AgentEngine
-  name: string
-  title: string
-  Mark: (p: SVGProps<SVGSVGElement>) => React.JSX.Element
-}
-
-const TILES: Tile[] = [
-  { engine: 'claude', name: 'Claude', title: 'Claude Code', Mark: ClaudeMark },
-  { engine: 'codex', name: 'Codex', title: 'Codex', Mark: CodexMark }
-]
+const TITLE: Record<AgentEngine, string> = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity' }
 
 const STEP: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }
 
-function PayLine({ tile, auth, claude }: { tile: Tile; auth: EngineAuth | undefined; claude: ClaudeAccount | undefined }) {
-  const pay = tile.engine === 'codex' ? payShort(auth) : claudePlanShort(claude)
+type Auths = Partial<Record<ExternalEngine, EngineAuth>>
+
+function PayLine({ engine, auths, claude }: { engine: AgentEngine; auths: Auths; claude: ClaudeAccount | undefined }) {
+  const pay = isExternalEngine(engine) ? payShort(auths[engine]) : claudePlanShort(claude)
   return pay ? <span className="pay">{pay}</span> : null
 }
 
-const tileTitle = (tile: Tile, auth: EngineAuth | undefined): string => {
-  const long = tile.engine === 'codex' ? payLong(auth) : undefined
-  return long ? `${tile.title}\n${long}` : tile.title
+const tileTitle = (engine: AgentEngine, auths: Auths): string => {
+  const long = isExternalEngine(engine) ? payLong(auths[engine]) : undefined
+  return [TITLE[engine], long].filter(Boolean).join('\n')
 }
 
-const NAME: Record<AgentEngine, string> = { claude: 'Claude', codex: 'Codex' }
-
-function AddEngine({ add, onAdd }: { add: EngineAdd; onAdd: (engine: AgentEngine) => void }) {
-  const label = `${add.need === 'add' ? 'Add' : 'Sign in to'} ${NAME[add.engine]}`
+function AddEngine({ engine, need, onAdd }: { engine: AgentEngine; need: EngineNeed; onAdd: (engine: AgentEngine) => void }) {
+  const label = `${need === 'add' ? 'Add' : 'Sign in to'} ${ENGINE_NAME[engine]}`
   return (
-    <button
-      type="button"
-      className="eng-add"
-      aria-label={label}
-      data-tip={label}
-      onClick={() => onAdd(add.engine)}
-    >
+    <button type="button" className="eng-add" aria-label={label} data-tip={label} onClick={() => onAdd(engine)}>
       <svg viewBox="0 0 16 16" fill="none" strokeWidth="1.5" aria-hidden="true">
         <path d="M8 3v10M3 8h10" />
       </svg>
@@ -57,22 +42,21 @@ function AddEngine({ add, onAdd }: { add: EngineAdd; onAdd: (engine: AgentEngine
 }
 
 export function EngineTiles() {
-  const ready = useStore(useShallow(tileEngines))
-  const add = useStore(useShallow(engineToAdd))
+  const shown = useStore(useShallow(tileEngines))
+  const needs = useStore(useShallow(engineNeeds))
   const engine = useStore(newViewEngine)
-  const codexAuth = useStore((s) => s.engineAuth.codex)
+  const auths = useStore((s) => s.engineAuth)
   const claude = useStore((s) => s.account.claude)
   useClaudeAccount(true)
   const setNewSessionEngine = useStore((s) => s.setNewSessionEngine)
   const openSignIn = useStore((s) => s.openSignIn)
   const [adding, setAdding] = useState<AgentEngine | null>(null)
   useEffect(() => {
-    if (!adding || !ready.includes(adding)) return
+    if (!adding || !shown.includes(adding)) return
     setNewSessionEngine(adding)
     setAdding(null)
-  }, [adding, ready, setNewSessionEngine])
+  }, [adding, shown, setNewSessionEngine])
   const tiles = useRef<(HTMLButtonElement | null)[]>([])
-  const shown = TILES.filter((t) => ready.includes(t.engine))
 
   const pick = (next: AgentEngine): void => {
     if (next === engine) return
@@ -83,9 +67,9 @@ export function EngineTiles() {
     const step = STEP[e.key]
     if (!step) return
     e.preventDefault()
-    const at = shown.findIndex((t) => t.engine === engine)
+    const at = shown.indexOf(engine)
     const next = (at + step + shown.length) % shown.length
-    pick(shown[next]!.engine)
+    pick(shown[next]!)
     tiles.current[next]?.focus()
   }
   const onAdd = (next: AgentEngine): void => {
@@ -94,20 +78,16 @@ export function EngineTiles() {
     openSignIn('new-session', { engine: next })
   }
 
-  if (shown.length < 2 && !add) return null
+  if (shown.length < 2 && !needs.some(Boolean)) return null
   return (
     <div className="eng-strip">
-      <div
-        className="eng-tiles"
-        role="radiogroup"
-        aria-label="Engine — who runs this session"
-        onKeyDown={onKey}
-      >
+      <div className="eng-tiles" role="radiogroup" aria-label="Engine — who runs this session" onKeyDown={onKey}>
         {shown.map((t, i) => {
-          const on = t.engine === engine
+          const on = t === engine
+          const Mark = ENGINE_MARK[t]
           return (
             <button
-              key={t.engine}
+              key={t}
               ref={(el) => {
                 tiles.current[i] = el
               }}
@@ -116,18 +96,21 @@ export function EngineTiles() {
               role="radio"
               aria-checked={on}
               tabIndex={on ? 0 : -1}
-              data-tip={tileTitle(t, codexAuth)}
-              onClick={() => pick(t.engine)}
+              data-tip={tileTitle(t, auths)}
+              onClick={() => pick(t)}
             >
               <Check className="ck" aria-hidden="true" />
-              <t.Mark className="em" aria-hidden="true" />
-              <span className="en">{t.name}</span>
-              <PayLine tile={t} auth={codexAuth} claude={claude} />
+              <Mark className="em" aria-hidden="true" />
+              <span className="en">{ENGINE_NAME[t]}</span>
+              <PayLine engine={t} auths={auths} claude={claude} />
             </button>
           )
         })}
       </div>
-      {add && <AddEngine add={add} onAdd={onAdd} />}
+      {ENGINE_IDS.map((e, i) => {
+        const need = needs[i]
+        return need ? <AddEngine key={e} engine={e} need={need} onAdd={onAdd} /> : null
+      })}
     </div>
   )
 }

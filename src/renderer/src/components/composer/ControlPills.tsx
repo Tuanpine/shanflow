@@ -6,7 +6,7 @@ import type { PermissionMode } from '@shared/protocol'
 import { Shield, ShieldOff, Check, Lock } from '../icons'
 import { ModelEffortPills } from './ModelEffortPills'
 import { pillEngine } from './engine-models'
-import { REVIEW_LOCK_TEACH, modesFor, shownMode } from './mode-options'
+import { NEXT_TURN, REVIEW_LOCK_TEACH, appliesNextTurn, modesFor, shownMode } from './mode-options'
 import { networkTitleSuffix, shownNetwork } from './network-options'
 import { useDropdown } from './useDropdown'
 import { useOptionCascade } from './useOptionCascade'
@@ -53,6 +53,7 @@ export function ControlPills({
   }
 
   const current = modes.find((m) => m.value === mode) ?? modes.find((m) => m.value === 'default')!
+  const allNext = running && modes.every((m) => m.value === mode || appliesNextTurn(engine, mode, m.value))
   const { triggerRef: permRef, style: permStyle } = useDropdown(pillMenu === 'perm', 380)
   const { menuRef, onKeyDown, onTrigger } = usePillMenu(pillMenu === 'perm' && !!permStyle, () => setPillMenu(() => null))
 
@@ -96,30 +97,33 @@ export function ControlPills({
               style={permStyle}
               onKeyDown={onKeyDown}
             >
-              {modes.map((m) => (
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={m.value === mode}
-                  key={m.value}
-                  className={`perm-option${m.value === mode ? ' selected' : ''}`}
-                  onClick={() => setMode(m.value)}
-                >
-                  <span className="perm-text">
-                    <span className="perm-name">
-                      {m.short}
-                      {m.value === mode && <Check className="tick" />}
+              {modes.map((m) => {
+                const marker = !allNext && running && appliesNextTurn(engine, mode, m.value) ? NEXT_TURN : m.marker
+                return (
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={m.value === mode}
+                    key={m.value}
+                    className={`perm-option${m.value === mode ? ' selected' : ''}`}
+                    onClick={() => setMode(m.value)}
+                  >
+                    <span className="perm-text">
+                      <span className="perm-name">
+                        {m.short}
+                        {m.value === mode && <Check className="tick" />}
+                      </span>
+                      <span className={`perm-desc${m.danger ? ' risk' : ''}`}>{m.desc}</span>
                     </span>
-                    <span className={`perm-desc${m.danger ? ' risk' : ''}`}>{m.desc}</span>
-                  </span>
-                  {m.marker && (
-                    <span className="perm-marker" data-tip={m.marker.tip}>
-                      {m.marker.label}
-                    </span>
-                  )}
-                </button>
-              ))}
-              {engine === 'codex' && running && (
+                    {marker && (
+                      <span className="perm-marker" data-tip={marker.tip}>
+                        {marker.label}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+              {allNext && (
                 <>
                   <div className="dropdown-sep" />
                   <div className="dropdown-h dropdown-foot">Applies next turn</div>

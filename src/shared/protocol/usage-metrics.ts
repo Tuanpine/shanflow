@@ -4,8 +4,8 @@ import type { ReleaseChannel } from './app-release'
 export const USAGE_SCHEMA_VERSION = 1
 
 export const USAGE_DIMENSIONS = {
-  engine: ['claude', 'codex'],
-  family: ['opus', 'sonnet', 'haiku', 'fable', 'gpt', 'other'],
+  engine: ['claude', 'codex', 'antigravity'],
+  family: ['opus', 'sonnet', 'haiku', 'fable', 'gpt', 'gemini', 'other'],
   effort: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'none'],
   mode: ['default', 'acceptEdits', 'plan', 'auto', 'bypass'],
   failure: ['engine', 'plan-limit', 'network', 'other'],
@@ -31,7 +31,7 @@ export const USAGE_DIMENSIONS = {
   plan: ['pro', 'max', 'team', 'enterprise', 'api-key', 'unknown'],
   need: ['set-up', 'sign-in'],
   entry: ['first-run', 'new-session', 'settings', 'thread', 'sidebar'],
-  way: ['claude-code', 'console', 'codex-download', 'chatgpt', 'device-code', 'api-key'],
+  way: ['claude-code', 'console', 'codex-download', 'chatgpt', 'device-code', 'api-key', 'agy-sign-in'],
   result: ['ok', 'failed', 'cancelled', 'install-failed'],
   via: ['playground', 'picker', 'drop']
 } as const

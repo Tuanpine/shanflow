@@ -8,6 +8,7 @@ import {
   type Project,
   type Session
 } from '@shared/protocol'
+import { ENGINE_IDS } from '@shared/engines'
 import { mergeOverrides } from '@shared/options'
 import type { Persistence } from './store'
 
@@ -88,17 +89,18 @@ const isWorkflowTier = (t: string | undefined): boolean => t === 'max' || t === 
 
 function validateEngineKeys(merged: AppSettings): void {
   if (merged.codexThinking !== undefined && !SAVED_EFFORTS.includes(merged.codexThinking)) delete merged.codexThinking
-  if (merged.newSessionEngine !== undefined && merged.newSessionEngine !== 'claude' && merged.newSessionEngine !== 'codex')
-    delete merged.newSessionEngine
+  if (merged.antigravityThinking !== undefined && !SAVED_EFFORTS.includes(merged.antigravityThinking)) delete merged.antigravityThinking
+  if (merged.newSessionEngine !== undefined && !ENGINE_IDS.includes(merged.newSessionEngine)) delete merged.newSessionEngine
   if (merged.outputStyle !== undefined && typeof merged.outputStyle !== 'string') delete merged.outputStyle
 }
 
 function withoutWorkflowTiers(partial: Partial<AppSettings>): Partial<AppSettings> {
-  const { thinking, codexThinking, ...rest } = partial
+  const { thinking, codexThinking, antigravityThinking, ...rest } = partial
   return {
     ...rest,
     ...(thinking !== undefined && !isWorkflowTier(thinking) ? { thinking } : {}),
-    ...(codexThinking !== undefined && !isWorkflowTier(codexThinking) ? { codexThinking } : {})
+    ...(codexThinking !== undefined && !isWorkflowTier(codexThinking) ? { codexThinking } : {}),
+    ...(antigravityThinking !== undefined && !isWorkflowTier(antigravityThinking) ? { antigravityThinking } : {})
   }
 }
 

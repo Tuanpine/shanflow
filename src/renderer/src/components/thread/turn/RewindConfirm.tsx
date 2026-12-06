@@ -21,10 +21,10 @@ const choiceOf = (p: RewindFilesPreview): Choice =>
   p.unavailableReason ? { block: p.unavailableReason } : { counts: restoreCounts(p.files) }
 
 function useRestoreChoice(sid: string, checkpointUuid: string): Choice {
-  const codex = useStore((s) => sessionEngineOf(s, sid) === 'codex')
-  const [choice, setChoice] = useState<Choice>(codex ? { block: 'codex' } : undefined)
+  const engine = useStore((s) => sessionEngineOf(s, sid))
+  const [choice, setChoice] = useState<Choice>(engine !== 'claude' ? { block: engine } : undefined)
   useEffect(() => {
-    if (codex) return
+    if (engine !== 'claude') return
     let live = true
     api.previewRewindFiles(sid, checkpointUuid).then(
       (p) => live && setChoice(choiceOf(p)),
@@ -33,7 +33,7 @@ function useRestoreChoice(sid: string, checkpointUuid: string): Choice {
     return () => {
       live = false
     }
-  }, [codex, sid, checkpointUuid])
+  }, [engine, sid, checkpointUuid])
   return choice
 }
 

@@ -73,3 +73,4 @@ export type {
   TranscriptFrame
 } from '../history/transcript-frame'
 export { answeredQuestionItem } from './answered-question-item'
+export { promptItems, userItem, type PromptRowOpts, type UserHistoryItem } from './user-item'

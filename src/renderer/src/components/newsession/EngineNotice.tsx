@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect } from 'react'
-import type { EngineState } from '@shared/protocol'
+import type { EngineState, ExternalEngine } from '@shared/protocol'
+import { EXTERNAL_ENGINES } from '@shared/engines'
 import { useStore } from '../../store'
 import { checkKindFor } from '../engines/engine-copy'
 import { trace } from '../lib/trace'
@@ -17,8 +18,8 @@ export function useEngineRecheck(poll: boolean, active = true): void {
   useEffect(() => {
     if (!active) return
     const readWhen = (states: ReadonlySet<EngineState>) => (): void => {
-      const state = useStore.getState().engineAuth.codex?.state
-      if (state !== undefined && states.has(state)) void loadEngineAuth('read')
+      const auth = useStore.getState().engineAuth
+      if (EXTERNAL_ENGINES.some((e) => states.has(auth[e]?.state ?? 'ready'))) void loadEngineAuth('read')
     }
     const onFocus = readWhen(FOCUS_STATES)
     window.addEventListener('focus', onFocus)
@@ -35,11 +36,11 @@ export function EngineCopy({ text, className }: { text: string; className?: stri
   return <span className={className ? `eng-copy ${className}` : 'eng-copy'}>{parts}</span>
 }
 
-export function useCheckAgain(): () => void {
+export function useCheckAgain(engine: ExternalEngine = 'codex'): () => void {
   const checkEngineAgain = useStore((s) => s.checkEngineAgain)
   return () => {
-    const state = useStore.getState().engineAuth.codex?.state
-    log('engine-check', { state })
-    void checkEngineAgain(checkKindFor(state))
+    const auth = useStore.getState().engineAuth[engine]
+    log('engine-check', { engine, state: auth?.state })
+    void checkEngineAgain(checkKindFor(auth?.state, engine), engine)
   }
 }

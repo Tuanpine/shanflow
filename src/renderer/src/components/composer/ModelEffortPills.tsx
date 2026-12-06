@@ -5,6 +5,7 @@ import { useStore } from '../../store'
 import { turnRunning } from '../../store/session-status'
 import type { AgentEngine, ModelId, ProviderId, SupportedModel } from '@shared/protocol'
 import { parseProviderModel } from '@shared/providers'
+import { ENGINE_NAME, isExternalEngine } from '@shared/engines'
 import { Check } from '../icons'
 import { listedModel, modelShortLabel } from '../lib/model-label'
 import { fmtBurn } from '../lib/burn'
@@ -12,12 +13,14 @@ import { useDropdown } from './useDropdown'
 import { usePillMenu } from './usePillMenu'
 import { useOptionCascade } from './useOptionCascade'
 import { EffortPill } from './EffortPill'
-import { isNewCodexView, modelWindowLabel, pillEngine, pillModel, scopeModels, upSwitchBurns } from './engine-models'
+import { rungsFor } from './effort-rungs'
+import { newEngineView, modelWindowLabel, optionPatch, pillEngine, pillModel, scopeModels, upSwitchBurns } from './engine-models'
 import type { PillMenu } from './pill-menu'
 import { trace } from '../lib/trace'
 import { keyText } from '../lib/chords'
 import { FastMark, FastSwitch } from './FastSwitch'
 import { OutputStyleMenu } from './OutputStyleMenu'
+import { CodeReviewMenu } from './CodeReviewMenu'
 import { ProviderBar, providerSegmentReason } from './ProviderBar'
 
 export { modelWindowLabel, scopeModels }
@@ -28,22 +31,22 @@ const log = trace('composer')
 function rowTitle(m: SupportedModel, engine: AgentEngine, models: SupportedModel[]): string {
   if (/default/i.test(m.displayName)) return modelShortLabel(m.value, models)
   const sep = m.description.indexOf('·')
-  if (engine === 'codex' || sep < 0) return m.displayName
+  if (isExternalEngine(engine) || sep < 0) return m.displayName
   return m.description.slice(0, sep).trim().replace(/\s*with 1M context/i, ' 1M')
 }
 
 type EmptyRowProps = { engine: AgentEngine; scoped: number; total: number; closeMenu: () => void }
 
-function CodexEmptyRow({ engine, scoped, total, closeMenu }: EmptyRowProps) {
+function EngineEmptyRow({ engine, scoped, total, closeMenu }: EmptyRowProps) {
   const openSettings = useStore((s) => s.openSettings)
-  if (engine !== 'codex' || scoped > 0 || total === 0) return null
+  if (!isExternalEngine(engine) || scoped > 0 || total === 0) return null
   const open = (): void => {
     closeMenu()
-    openSettings('codex')
+    openSettings(engine)
   }
   return (
     <button type="button" role="menuitem" className="model-option model-empty" onClick={open}>
-      No Codex models — see Settings → Codex
+      No {ENGINE_NAME[engine]} models — see Settings → {ENGINE_NAME[engine]}
     </button>
   )
 }
@@ -59,7 +62,7 @@ function ModelPill({
   const ensureSupportedModels = useStore((s) => s.ensureSupportedModels)
   const providers = useStore((s) => s.providers)
   const model = listedModel(useStore(pillModel), supportedModels)
-  const newCodex = useStore(isNewCodexView)
+  const newEngine = useStore(newEngineView)
   const engine = useStore(pillEngine)
   const running = useStore((s) => turnRunning(s, s.activeId))
   const contextTokens = useStore((s) =>
@@ -83,8 +86,8 @@ function ModelPill({
   }, [open])
 
   const setModel = (m: ModelId) => {
-    log('model', { value: m, scope: newCodex ? 'new-codex' : scope() })
-    setOption(newCodex ? { codexModel: m } : { model: m })
+    log('model', { value: m, scope: newEngine ? `new-${newEngine}` : scope() })
+    setOption(optionPatch(useStore.getState(), 'model', m))
   }
 
   const offerFires = (to: ModelId) => upSwitchBurns(engine, model, to, contextTokens)
@@ -116,7 +119,7 @@ function ModelPill({
   const selectedIsLegacy = legacy.some((m) => m.value === model)
   const olderOpen = showOlder || selectedIsLegacy
 
-  const usableProviders = engine === 'codex' ? [] : providers.filter((p) => !providerSegmentReason(p))
+  const usableProviders = engine !== 'claude' ? [] : providers.filter((p) => !providerSegmentReason(p))
 
   const renderRow = (m: SupportedModel) => {
     const title = rowTitle(m, engine, supportedModels)
@@ -206,7 +209,7 @@ function ModelPill({
             {supportedModels.length === 0 && (
               <div className="model-empty">Loading models…</div>
             )}
-            <CodexEmptyRow
+            <EngineEmptyRow
               engine={engine}
               scoped={scoped.length}
               total={supportedModels.length}
@@ -238,6 +241,7 @@ function ModelPill({
           document.body
         )}
       <OutputStyleMenu open={pillMenu === 'style'} anchor={triggerRef} close={() => setPillMenu(() => null)} />
+      <CodeReviewMenu open={pillMenu === 'review'} anchor={triggerRef} close={() => setPillMenu(() => null)} />
     </div>
   )
 }
@@ -249,10 +253,11 @@ export function ModelEffortPills({
   pillMenu: PillMenu
   setPillMenu: (fn: (m: PillMenu) => PillMenu) => void
 }) {
+  const engine = useStore(pillEngine)
   return (
     <span className="pill-grp">
       <ModelPill pillMenu={pillMenu} setPillMenu={setPillMenu} />
-      <EffortPill pillMenu={pillMenu} setPillMenu={setPillMenu} />
+      {rungsFor(engine).length > 0 && <EffortPill pillMenu={pillMenu} setPillMenu={setPillMenu} />}
     </span>
   )
 }

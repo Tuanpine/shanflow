@@ -32,11 +32,11 @@ function debouncedLoadChanges(get: StoreGet, sid: string): void {
 export interface ReviewSlice {
   changes: Record<string, ChangesSummary>
   changesScope: TurnChangesScope | null
-  compareBase: { sessionId: string; base: string } | null
+  compareBase: { sessionId: string; base: string; branch?: string } | null
   reviewReadingPath: string | null
 
   setReviewReadingPath(path: string | null): void
-  setCompareBase(sessionId: string, base: string | null): void
+  setCompareBase(sessionId: string, base: string | null, branch?: string): void
   openReviewWindow(): Promise<void>
   loadChanges(sessionId: string): Promise<void>
   scopeChangesToTurn(scope: TurnChangesScope): void
@@ -51,11 +51,11 @@ export const createReviewSlice: Slice<ReviewSlice> = (set, get) => ({
 
   setReviewReadingPath: (reviewReadingPath) => set({ reviewReadingPath }),
 
-  setCompareBase: (sessionId, base) => {
-    log('setCompareBase', { sid: sessionId, base })
+  setCompareBase: (sessionId, base, branch) => {
+    log('setCompareBase', { sid: sessionId, base, branch })
     const cur = get().compareBase
-    if (cur?.sessionId !== sessionId || cur.base !== base) get().clearBranchChanges()
-    set({ compareBase: base != null ? { sessionId, base } : null })
+    if (cur?.sessionId !== sessionId || cur.base !== base || cur.branch !== branch) get().clearBranchChanges()
+    set({ compareBase: base == null ? null : branch ? { sessionId, base, branch } : { sessionId, base } })
   },
 
   async openReviewWindow() {

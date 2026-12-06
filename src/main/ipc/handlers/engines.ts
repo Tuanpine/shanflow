@@ -2,7 +2,14 @@
 import { dialog } from 'electron'
 import { codexThreadId, isCodexSession } from '@shared/codex'
 import { homedir } from 'os'
-import { CLAUDE_SIGN_IN_TERMINAL, type EngineAuth } from '@shared/protocol'
+import {
+  AGY_SIGN_IN_TERMINAL,
+  CLAUDE_SIGN_IN_TERMINAL,
+  type AgyTerminalRun,
+  type EngineAuth,
+  type OpenTerminalResult
+} from '@shared/protocol'
+import { limitFeed, requireExternalEngine } from '../../ports'
 import { fetchClaudeChangelog } from '../../engine/claude-changelog'
 import { logger } from '../../platform/logger'
 import type { HandlerContext, HandlersFor } from '../handler-context'
@@ -25,6 +32,7 @@ type EngineCommand =
   | 'chooseEngineBinary'
   | 'clearEngineBinary'
   | 'downloadEngine'
+  | 'startAgySignInTerminal'
   | 'getEngineLimits'
   | 'getEngineLimitHistory'
   | 'approveAutoDenial'
@@ -44,10 +52,16 @@ function setBinary(ctx: HandlerContext, codexBinaryPath: string | undefined): Pr
   return ctx.codexEngine.binaryChanged()
 }
 
+function agySignInTerminal(ctx: HandlerContext, grid: { cols: number; rows: number }, run: AgyTerminalRun | undefined): OpenTerminalResult {
+  const command = requireExternalEngine(ctx, 'antigravity').signInCommand?.(run)
+  if (!command) return { unavailable: true, reason: 'spawn-failed' }
+  return ctx.terminalManager.runCommand(AGY_SIGN_IN_TERMINAL, command.cwd ?? homedir(), grid, command)
+}
+
 export function engineHandlers(ctx: HandlerContext): HandlersFor<EngineCommand | PluginCommand> {
   return {
     ...pluginHandlers(ctx),
-    getEngineAuth: (_engine, recheck) => ctx.codexEngine.auth(recheck),
+    getEngineAuth: (engine, recheck) => requireExternalEngine(ctx, engine).auth(recheck),
     getClaudeAuth: () => ctx.claudeAuth(),
     getClaudeSignIn: () => ctx.claudeSignIn.status(),
     startClaudeConsoleSignIn: () => ctx.claudeSignIn.startConsole(),
@@ -70,9 +84,13 @@ export function engineHandlers(ctx: HandlerContext): HandlersFor<EngineCommand |
       return picked.canceled || !path ? ctx.codexEngine.auth() : setBinary(ctx, path)
     },
     clearEngineBinary: () => setBinary(ctx, undefined),
-    downloadEngine: () => ctx.codexEngine.downloadCodex(),
-    cancelEngineDownload: async () => ctx.codexEngine.cancelDownload(),
-    getEngineLimits: () => ctx.codexEngine.limits(),
+    downloadEngine: (engine) => {
+      const port = requireExternalEngine(ctx, engine)
+      return port.install ? port.install() : port.auth()
+    },
+    cancelEngineDownload: async (engine) => requireExternalEngine(ctx, engine).cancelInstall?.(),
+    startAgySignInTerminal: async (grid, run) => agySignInTerminal(ctx, grid, run),
+    getEngineLimits: async (engine) => (await limitFeed(ctx, engine)?.limits()) ?? null,
     getEngineLimitHistory: () => ctx.codexEngine.limitHistory(),
     approveAutoDenial: async (sessionId, denialId) => {
       const threadId = rootThreadId(ctx, sessionId)

@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { GitCommit } from '@shared/protocol'
+import type { FileChange, GitCommit } from '@shared/protocol'
 import { DiffPane, type ReaderPrefs } from '../DiffPane'
+import type { ReaderFindings } from '../readerFindings'
 import { fileSteps } from '../reader/fileSteps'
 import type { SideTitle } from '../reader/ReaderBar'
-import { shownDiff, type HistoryVM } from './historyModel'
+import { shownDiff, type GitHistory, type HistoryVM } from './historyModel'
 
 function titles(c: GitCommit): SideTitle {
   return {
@@ -22,13 +23,29 @@ function titles(c: GitCommit): SideTitle {
   }
 }
 
-export function CommitReader({ history, prefs }: { history: HistoryVM; prefs: ReaderPrefs }): React.JSX.Element | null {
+export function commitFile(h: GitHistory | null): FileChange | undefined {
+  const files = shownDiff(h)?.files ?? []
+  return files.find((f) => f.path === h?.file) ?? files[0]
+}
+
+export function CommitReader({
+  history,
+  prefs,
+  findings,
+  fullText
+}: {
+  history: HistoryVM
+  prefs: ReaderPrefs
+  findings?: ReaderFindings | undefined
+  fullText?: string | null | undefined
+}): React.JSX.Element | null {
   const h = history.state
   const commit = h?.shown
   if (!h || !commit) return null
   const diff = shownDiff(h)
   const files = diff?.files ?? []
-  const file = files.find((f) => f.path === h.file) ?? files[0]
+  if (findings?.alone) return <>{findings.alone}</>
+  const file = commitFile(h)
   if (!file) return diff ? <p className="review-empty">This commit has no file changes to show.</p> : null
   const steps = fileSteps(files, file, (f) => history.openFile(f.path))
   return (
@@ -41,6 +58,8 @@ export function CommitReader({ history, prefs }: { history: HistoryVM; prefs: Re
       files={steps.step}
       titles={titles(commit)}
       ownHead
+      fullText={fullText}
+      findings={findings}
     />
   )
 }

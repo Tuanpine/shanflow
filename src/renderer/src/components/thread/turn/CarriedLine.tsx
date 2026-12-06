@@ -12,7 +12,8 @@ type CarriedItem = Extract<ThreadItem, { role: 'carried' }>
 
 const LEFT_OUT: Record<AgentEngine, string> = {
   claude: 'thinking · images · edits as file names only · long tool output shortened',
-  codex: 'long tool output shortened'
+  codex: 'long tool output shortened',
+  antigravity: 'thinking · long tool output shortened'
 }
 
 const turns = (n: number): string => `${n} ${n === 1 ? 'turn' : 'turns'}`

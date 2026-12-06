@@ -377,14 +377,21 @@ function instructionPaths(projectPath: string): Record<InstructionFileKey, { lab
     project: { label: 'CLAUDE.md', path: join(projectPath, 'CLAUDE.md') },
     global: { label: '~/.claude/CLAUDE.md', path: join(homedir(), '.claude', 'CLAUDE.md') },
     codexProject: { label: 'AGENTS.md', path: join(projectPath, 'AGENTS.md') },
-    codexGlobal: { label: '~/.codex/AGENTS.md', path: join(homedir(), '.codex', 'AGENTS.md') }
+    codexGlobal: { label: '~/.codex/AGENTS.md', path: join(homedir(), '.codex', 'AGENTS.md') },
+    agyProject: { label: 'GEMINI.md', path: join(projectPath, 'GEMINI.md') }
   }
 }
 
 export function getMemoryInfo(projectPath: string): MemoryInfo {
   const paths = instructionPaths(projectPath)
   const info = (key: InstructionFileKey): MemoryFileInfo => memoryFile(paths[key].label, paths[key].path)
-  return { project: info('project'), global: info('global'), codexProject: info('codexProject'), codexGlobal: info('codexGlobal') }
+  return {
+    project: info('project'),
+    global: info('global'),
+    codexProject: info('codexProject'),
+    codexGlobal: info('codexGlobal'),
+    agyProject: info('agyProject')
+  }
 }
 
 export function createInstructionFile(projectPath: string, key: InstructionFileKey): string {

@@ -11,7 +11,7 @@ import { CommitPicker } from '../../review/history/CommitPicker'
 
 const log = trace('review')
 
-export type ReviewScope = { kind: 'working' } | { kind: 'branch'; base: string }
+export type ReviewScope = { kind: 'working' } | { kind: 'branch'; base: string; branch?: string }
 
 export interface LastTurnChanges {
   paths: string
@@ -54,7 +54,7 @@ function answerOf(scope: ReviewScope, base: string | undefined, turnOn: boolean,
   if (history) return 'history'
   if (turnOn) return 'turn'
   if (scope.kind === 'working') return 'working'
-  return scope.base === base ? 'base' : 'branch'
+  return scope.base === base && !scope.branch ? 'base' : 'branch'
 }
 
 function chipLabel(answer: Answer, scope: ReviewScope, hash: string | undefined): React.ReactNode {
@@ -65,7 +65,7 @@ function chipLabel(answer: Answer, scope: ReviewScope, hash: string | undefined)
       </>
     )
   if (answer === 'turn') return 'Last turn'
-  return scope.kind === 'branch' ? `vs ${scope.base}` : 'Working changes'
+  return scope.kind === 'branch' ? `${scope.branch ?? ''} vs ${scope.base}`.trimStart() : 'Working changes'
 }
 
 function HistoryRow({ on, onPick }: { on: boolean; onPick: () => void }): React.JSX.Element {
@@ -115,7 +115,7 @@ function BranchesView({ sessionId, scope, onPick }: { sessionId: string; scope: 
   }, [sessionId])
   const q = query.trim().toLowerCase()
   const hits = (branches ?? []).filter((b) => b.name.toLowerCase().includes(q))
-  const on = (name: string): boolean => scope.kind === 'branch' && scope.base === name
+  const on = (name: string): boolean => scope.kind === 'branch' && !scope.branch && scope.base === name
   return (
     <>
       <FilterField

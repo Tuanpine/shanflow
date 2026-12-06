@@ -12,7 +12,7 @@ import { focusComposer } from '../lib/composerRecovery'
 import { isComposing, pickDigit } from '../lib/keyboard'
 import { claim } from '../lib/menu-nav'
 import { listedModel, modelShortLabel } from '../lib/model-label'
-import { isNewCodexView, pillEngine, pillModel } from './engine-models'
+import { newEngineView, optionPatch, pillEngine, pillModel } from './engine-models'
 import { availableRungs, effortPillLabel, isWorkflowTier, rungGated, rungGateReason, rungsFor, shownRungIdx, tierCopy } from './effort-rungs'
 
 export { availableRungs, effortPillLabel, isWorkflowTier, RUNGS, rungGated, rungGateReason, shownRungIdx, type EffortRung } from './effort-rungs'
@@ -47,8 +47,8 @@ export function EffortPill({
   const supportedModels = useStore((s) => s.supportedModels)
   const model = listedModel(useStore(pillModel), supportedModels)
   const engine = useStore(pillEngine)
-  const newCodex = useStore(isNewCodexView)
-  const thinking = useStore((s) => s.effectiveOptions(s.activeId, isNewCodexView(s) ? 'codex' : undefined).thinking)
+  const newEngine = useStore(newEngineView)
+  const thinking = useStore((s) => s.effectiveOptions(s.activeId, newEngineView(s)).thinking)
   const { setOption, scope } = useOptionCascade()
   const sliderRef = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
@@ -63,8 +63,8 @@ export function EffortPill({
   const tier = tierCopy(engine)
 
   const setThinking = (t: ThinkingMode) => {
-    log('effort', { value: t, scope: newCodex ? 'new-codex' : scope() })
-    setOption(newCodex ? { codexThinking: t } : { thinking: t })
+    log('effort', { value: t, scope: newEngine ? `new-${newEngine}` : scope() })
+    setOption(optionPatch(useStore.getState(), 'thinking', t))
   }
 
   const setFromX = (clientX: number) => {

@@ -50,6 +50,7 @@ export interface AppToolLease {
   attach(runId: string): void
   detach(runId: string): void
   admit(check: CallerCheck): void
+  hide(tools: readonly string[]): void
   revoke(): void
 }
 

@@ -8,7 +8,7 @@ export interface QuitFacts {
   processes?: number | undefined
 }
 
-export type SignInShell = 'claude'
+export type SignInShell = 'claude' | 'antigravity'
 
 export type QuitProcess =
   | { kind: 'terminal'; terminalId: string; sessionId: string; name: string; command?: string | undefined }

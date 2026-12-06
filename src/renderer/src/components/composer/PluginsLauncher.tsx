@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { sessionEngine } from '@shared/codex'
+import { sessionEngine } from '@shared/engines'
 import { useStore } from '../../store'
 import { pluginsOn, rosterOf, type PluginsTarget } from '../../store/slices/plugins'
 import { usePluginRead } from '../plugins/usePluginRoster'

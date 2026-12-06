@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../../store'
 import { turnRunning } from '../../store/session-status'
 import type { AgentEngine, McpServerInfo, McpServerStatus, PluginRoster } from '@shared/protocol'
-import { isCodexSession } from '@shared/codex'
+import { capsOf } from '@shared/engines'
+import { activeLists } from '../../store/context-window'
 import { rosterOf } from '../../store/slices/plugins'
 import { trace } from '../lib/trace'
 import { undecided } from '../mcp/McpServerState'
@@ -125,12 +126,11 @@ export function useSessionMcp(open: boolean, newView?: NewView) {
   const activeId = useStore((s) => s.activeId)
   const atStart = newView?.engine === 'claude'
   const newProjectId = atStart ? newView.projectId : undefined
-  const sessionRoster = useStore((s) => {
-    const session = s.sessions.find((x) => x.id === s.activeId)
-    return !!session && isCodexSession(session)
-  })
-  const ownsRoster = sessionRoster || newView?.engine === 'codex'
-  const projectId = useStore((s) => newProjectId ?? (ownsRoster ? undefined : s.sessions.find((x) => x.id === s.activeId)?.projectId))
+  const lists = useStore(activeLists)
+  const ownsRoster = lists === 'engine' || (newView !== undefined && capsOf(newView.engine).lists === 'engine')
+  const listsNone = (newView ? capsOf(newView.engine).lists : lists) === 'none'
+  const probes = !ownsRoster && lists === 'claude-disk'
+  const projectId = useStore((s) => newProjectId ?? (probes ? s.sessions.find((x) => x.id === s.activeId)?.projectId : undefined))
   const disabled =
     useStore((s) => (newProjectId ? (s.newCaps?.projectId === newProjectId ? s.newCaps.mcpOff : undefined) : s.activeId ? s.mcpDisabled[s.activeId] : undefined)) ?? []
   const running = useStore((s) => turnRunning(s, s.activeId))
@@ -140,11 +140,11 @@ export function useSessionMcp(open: boolean, newView?: NewView) {
   const openMcp = useStore((s) => s.openMcp)
 
   const configured = useServers(projectId)
-  const plugins = rosterOf(usePluginRead(ownsRoster ? undefined : 'claude', projectId, open))
+  const plugins = rosterOf(usePluginRead(ownsRoster || listsNone ? undefined : 'claude', projectId, open))
   const servers: SessionServer[] = [...configured, ...pluginServers(plugins)]
   const { status, setStatus, probing } = useMcpProbe(open && !atStart, projectId, running)
   const { pending, mark } = usePending(activeId, running)
-  const live = useLive(open, activeId, ownsRoster)
+  const live = useLive(open, activeId, ownsRoster || listsNone)
   const [testing, setTesting] = useState<string | null>(null)
   const statusOf = (s: McpServerInfo): McpServerStatus | undefined => (atStart ? undefined : (status[s.name] ?? live?.[s.name]))
 

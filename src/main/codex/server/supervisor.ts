@@ -2,7 +2,7 @@
 import { logger } from '../../platform/logger'
 import type { BinarySource } from '../env'
 import { CodexUnavailableError } from '../errors'
-import { CrashLoop } from './crash-loop'
+import { CrashLoop } from '../../platform/crash-loop'
 import { CODEX_TESTED_MAX, parseUserAgentVersion, versionAccepted, versionSkew, type VersionPolicy } from '../version'
 import { OPT_OUT_NOTIFICATIONS } from './opt-out'
 import type { InitializeParams } from './protocol/InitializeParams'
@@ -97,7 +97,7 @@ export class CodexSupervisor {
   private live: LiveServer | undefined
   private generation = 0
   private readonly exitListeners = new Set<(e: ServerExit) => void>()
-  private readonly crashes = new CrashLoop()
+  private readonly crashes = new CrashLoop('codex app-server', 'codex/supervisor')
   private launchedVersion: string | undefined
   private disposed = false
 

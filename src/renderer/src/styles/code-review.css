@@ -1,0 +1,320 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.dc.cr-card {
+  max-width: 600px;
+  gap: 4px;
+  padding: 9px 12px 10px;
+}
+.dc.cr-card.shut {
+  padding: 6px 12px;
+}
+.dc.cr-card.drain-hold {
+  opacity: 0;
+  pointer-events: none;
+}
+.dc.cr-card.cr-flash {
+  animation: cr-flash 1.6s ease-out;
+}
+@keyframes cr-flash {
+  0% {
+    background: var(--surface-selected);
+  }
+  100% {
+    background: var(--card);
+  }
+}
+.cr-h {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 22px;
+  min-width: 0;
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+.cr-h > svg.ic {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  stroke: var(--text-3);
+}
+.cr-h > svg.ic.ok {
+  stroke: var(--ok);
+}
+.cr-aside {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-regular);
+  color: var(--text-2);
+}
+.cr-h .dc-tog {
+  margin-left: auto;
+}
+.cr-list {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 4px;
+}
+.dc.cr-card .dc-acts {
+  margin-top: 6px;
+}
+
+.cr-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border-radius: var(--r-2);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  color: var(--text);
+}
+.cr-row[role='button'] {
+  cursor: pointer;
+}
+.cr-row[role='button']:hover {
+  background: var(--surface-hover);
+}
+.cr-row:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+.cr-mk {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  margin-top: 4px;
+  stroke: var(--text-3);
+}
+.cr-row.fixing .cr-mk {
+  stroke: var(--accent);
+}
+.cr-row.fixed {
+  color: var(--text-3);
+}
+.cr-row.fixed .cr-tt {
+  text-decoration: line-through;
+}
+.cr-row.fixed .cr-mk {
+  stroke: var(--card);
+}
+.cr-row.fixed .cr-mk circle {
+  fill: var(--text-3);
+  stroke: var(--text-3);
+}
+.cr-row.nochange {
+  color: var(--text-2);
+}
+.cr-t {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cr-p {
+  display: inline-block;
+  width: 48px;
+  margin-right: 8px;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--text-2);
+}
+.cr-p.p0 {
+  color: var(--danger);
+}
+.cr-st {
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.cr-at {
+  flex: none;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-code-meta);
+  color: var(--text-3);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+.cr-at:hover {
+  color: var(--text);
+  text-decoration-color: var(--text-3);
+}
+.cr-at:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.cr-x {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 68ch;
+  margin: 2px 0 8px 21px;
+  font-size: var(--fs-ui);
+  line-height: 1.55;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.cr-x.pri {
+  margin-left: 77px;
+}
+.cr-fail {
+  color: var(--text-2);
+}
+.cr-x code {
+  padding: 0 4px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: var(--text);
+  background: var(--surface-selected);
+}
+.cr-x .dc-acts {
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.cr-meta {
+  margin-left: auto;
+  padding-left: 12px;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.dc-btn.sm {
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: var(--fs-label);
+}
+.cr-foot {
+  margin: 2px 0 0;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+.cr-gone {
+  all: unset;
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+.cr-gone:hover {
+  color: var(--text);
+}
+.cr-gone:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.cr-lk {
+  color: var(--text-2);
+  cursor: pointer;
+  text-decoration: underline dotted var(--border-strong);
+  text-underline-offset: 3px;
+}
+.cr-lk:hover {
+  color: var(--text);
+}
+.cr-upd-n {
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+
+.ub-anchor:has(> .user-bubble.is-fix),
+.user-bubble.is-fix {
+  max-width: 100%;
+}
+.user-bubble.is-fix .cr-fx-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.user-bubble.is-fix .cr-fx-h > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  stroke: var(--text-2);
+}
+.cr-fx {
+  margin: 4px 0 0;
+  padding: 0 0 0 22px;
+  list-style: none;
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  color: var(--text-2);
+}
+.cr-fx li {
+  display: flex;
+  gap: 8px;
+}
+.cr-fx .cr-at {
+  margin-left: auto;
+  padding-left: 12px;
+}
+
+.cr-list.cr-rp {
+  max-width: var(--measure-read);
+  margin: 2px 0 0 5.5px;
+  padding: 0 0 2px 18.5px;
+  border-left: 2px solid var(--border-strong);
+}
+
+.cr-mi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px var(--sp-2);
+  border: 0;
+  border-radius: var(--r-2);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-ui);
+  color: var(--text);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cr-mi:is(:hover, :focus-visible) {
+  background: var(--surface-selected);
+  outline: none;
+}
+.cr-mi.more {
+  color: var(--text-2);
+}
+.cr-mi-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cr-mi-d {
+  margin-left: auto;
+  padding-left: 14px;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+.cr-sha {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-code);
+  color: var(--text-3);
+}
+.cr-mh {
+  padding: 8px 8px 4px;
+  font: var(--fw-medium) var(--fs-micro) / 1 var(--font-ui);
+  letter-spacing: var(--track-engraved);
+  text-transform: uppercase;
+  color: var(--text-3);
+}

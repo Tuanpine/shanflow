@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { FileChange } from './changes'
+import type { CodeReviewCall } from './code-review'
 import type { BaseEvent } from './domain'
 import type { NextStep } from './next-step'
 
@@ -36,6 +37,7 @@ export interface ActionCard {
   prompt?: string
   background?: true
   nextStep?: NextStep | undefined
+  codeReview?: CodeReviewCall | undefined
 }
 
 export type DiffLineType = 'add' | 'del' | 'ctx' | 'hunk'

@@ -43,12 +43,15 @@ import { MarkdownText } from './MarkdownText'
 import { NoticeRow } from './NoticeRow'
 import { CompactionDivider } from './turn/CompactionDivider'
 import { useThreadSession } from './thread-engine'
+import { CodeReviewUpdate } from './review/CodeReviewUpdate'
+import { isReviewUpdate } from './review/code-reviews'
 
 type SilentItem = Extract<ThreadItem, { role: 'user' | 'note' | 'scope' | 'rewound' | 'wake' | 'nestRecord' | 'carried' }>
 const SILENT_ROLES: ReadonlySet<ThreadItem['role']> = new Set(['user', 'note', 'scope', 'rewound', 'wake', 'nestRecord', 'carried'])
 const isSilent = (it: ThreadItem): it is SilentItem => SILENT_ROLES.has(it.role)
 
 function actionRow(item: ActionItem): ReactElement {
+  if (isReviewUpdate(item)) return <CodeReviewUpdate item={item} />
   if (isSessionStart(item.card.tool)) return <StartRecords item={item} />
   return isSessionSend(item.card.tool) ? <SendReceipt item={item} /> : <ActionRow item={item} />
 }

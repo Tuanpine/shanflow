@@ -554,6 +554,23 @@ mark.fm.cur .sy-punct {
   font-size: var(--fs-label);
   color: var(--text-3);
 }
+.fvr-root.fvr-wt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.fvr-wt svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.fvr-wt-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .fvr-controls {
   flex: none;

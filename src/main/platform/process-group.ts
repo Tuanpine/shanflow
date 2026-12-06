@@ -16,11 +16,14 @@ export interface ProcessGroup {
   killTree: (signal?: NodeJS.Signals) => boolean
 }
 
+export const isSinglePid = (pid: number | undefined): pid is number =>
+  pid !== undefined && Number.isInteger(pid) && pid > 1 && pid !== process.pid
+
 export function spawnProcessGroup(command: string, args: string[], options: ProcessGroupOptions = {}): ProcessGroup {
   const child = spawn(command, args, {
     cwd: options.cwd,
     env: options.env,
-    detached: true,
+    detached: process.platform !== 'win32',
     windowsHide: true,
     stdio: ['pipe', 'pipe', 'pipe']
   })
@@ -45,6 +48,7 @@ export function spawnProcessGroup(command: string, args: string[], options: Proc
 }
 
 function killGroup(pid: number, signal: NodeJS.Signals): boolean {
+  if (!isSinglePid(pid)) return false
   try {
     if (process.platform === 'win32') {
       spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true })

@@ -1,0 +1,15 @@
+{
+  "modeIds": { "default": null, "acceptEdits": null, "plan": null, "auto": null },
+  "modeVia": "config",
+  "steer": { "reply": "with-turn", "lands": "fold" },
+  "cancel": { "answersCancelled": true, "killsChildren": false },
+  "resume": "resume",
+  "compact": { "viaCommand": true, "emitsUpdates": true },
+  "usage": { "updates": true, "perTurnTokens": false },
+  "mcpHttp": true,
+  "nativePlan": false,
+  "alwaysOptions": false,
+  "elicitation": true,
+  "autoCompactRatio": 0.8,
+  "toolNames": {}
+}

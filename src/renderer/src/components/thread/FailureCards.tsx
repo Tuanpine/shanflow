@@ -16,7 +16,8 @@ export function refusalTitle(message: string): string {
 
 const MODEL_GONE: Record<AgentEngine, string> = {
   claude: 'This model isn’t available in this version of Claude Code',
-  codex: 'This model isn’t available with your ChatGPT account'
+  codex: 'This model isn’t available with your ChatGPT account',
+  antigravity: 'This model isn’t available with your Google account'
 }
 
 export function otherModel(engine: AgentEngine, failure: SwitchFailure, current: ModelId): ModelId {
@@ -70,7 +71,8 @@ export function ModelSwitchCard({ id, failure, message }: { id: string; failure:
 
 const ENGINE_ENDED: Record<AgentEngine, string> = {
   claude: 'Claude Code stopped before it replied',
-  codex: 'Codex stopped before it replied'
+  codex: 'Codex stopped before it replied',
+  antigravity: 'Antigravity stopped before it replied'
 }
 
 export function EngineFailureCard({ id, message }: { id: string; message: string }) {

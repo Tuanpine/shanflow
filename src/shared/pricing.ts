@@ -9,9 +9,12 @@ export interface ListPrice {
   cacheWrite1h?: number
 }
 
+export type ServiceTier = 'standard' | 'priority' | 'flex'
+
 export interface ModelPrice {
   base: ListPrice
   long?: { over: number; price: ListPrice }
+  tiers?: Readonly<Record<Exclude<ServiceTier, 'standard'>, number>>
 }
 
 export interface TurnTokens {
@@ -42,6 +45,14 @@ const OPENAI_SHORT_CONTEXT = 272_000
 const openai = (input: number, cacheRead: number, output: number, long?: ListPrice): ModelPrice => ({
   base: { input, output, cacheRead },
   ...(long && { long: { over: OPENAI_SHORT_CONTEXT, price: long } })
+})
+
+const GEMINI_TIERS = { priority: 1.8, flex: 0.5 } as const
+const GEMINI_SHORT_CONTEXT = 200_000
+const gemini = (input: number, cacheRead: number, output: number, long?: ListPrice): ModelPrice => ({
+  base: { input, output, cacheRead },
+  ...(long && { long: { over: GEMINI_SHORT_CONTEXT, price: long } }),
+  tiers: GEMINI_TIERS
 })
 
 const LIST_PRICES: Readonly<Record<string, ModelPrice>> = {
@@ -77,7 +88,17 @@ const LIST_PRICES: Readonly<Record<string, ModelPrice>> = {
   'gpt-5.1': openai(1.25, 0.125, 10),
   'gpt-5': openai(1.25, 0.125, 10),
   'gpt-5-mini': openai(0.25, 0.025, 2),
-  'gpt-5-nano': openai(0.05, 0.005, 0.4)
+  'gpt-5-nano': openai(0.05, 0.005, 0.4),
+  'gemini-4-carbon': gemini(2, 0.1, 10),
+  'gemini-4-argon': gemini(2, 0.1, 10),
+  'gemini-4-neon': gemini(3, 0.15, 15),
+  'gemini-4-hydrogen': gemini(1.5, 0.075, 7.5),
+  'gemini-3.8-flash': gemini(0.75, 0.075, 3.75),
+  'gemini-3.6-flash': gemini(0.75, 0.075, 3.75),
+  'gemini-3.5-flash-lite': gemini(0.3, 0.03, 2.5),
+  'gemini-3.1-flash-lite': gemini(0.25, 0.025, 1.5),
+  'gemini-3.1-pro-preview': gemini(2, 0.2, 12, { input: 4, cacheRead: 0.4, output: 18 }),
+  'gemini-3-flash-preview': gemini(0.5, 0.05, 3)
 }
 
 const ONE_M_SUFFIX = ' (1M context)'
@@ -89,14 +110,15 @@ export function priceOf(model: string | null): ModelPrice | null {
   return Object.hasOwn(LIST_PRICES, key) ? (LIST_PRICES[key] ?? null) : null
 }
 
-export function turnCost(model: string | null, t: TurnTokens): TurnCost | null {
+export function turnCost(model: string | null, t: TurnTokens, tier: ServiceTier = 'standard'): TurnCost | null {
   const price = priceOf(model)
   if (!price) return null
   const p = price.long && t.prompt > price.long.over ? price.long.price : price.base
+  const m = tier === 'standard' ? 1 : (price.tiers?.[tier] ?? 1)
   const writes = t.cacheWrite5m * (p.cacheWrite5m ?? p.input) + t.cacheWrite1h * (p.cacheWrite1h ?? p.input)
   return {
-    warm: (t.cacheRead * p.cacheRead) / PER_M,
-    cold: (t.input * p.input + writes) / PER_M,
-    output: (t.output * p.output) / PER_M
+    warm: (t.cacheRead * p.cacheRead * m) / PER_M,
+    cold: ((t.input * p.input + writes) * m) / PER_M,
+    output: (t.output * p.output * m) / PER_M
   }
 }

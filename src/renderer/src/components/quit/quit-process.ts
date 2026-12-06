@@ -10,7 +10,8 @@ export interface ProcessRowText {
 }
 
 const SIGN_IN: Record<SignInShell, { command: string; engine: string }> = {
-  claude: { command: 'claude auth login', engine: 'Claude' }
+  claude: { command: 'claude auth login', engine: 'Claude' },
+  antigravity: { command: 'agy acp --login', engine: 'Antigravity' }
 }
 
 const inProject = (project: string | undefined): string => (project ? ` — ${project}` : '')

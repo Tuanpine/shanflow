@@ -6,6 +6,7 @@ import { trace } from '../lib/trace'
 import { FileTypeIcon } from '../icons'
 import { gitClass, gitMarkOf } from '../lib/gitStatus'
 import { Facts } from '../lib/FactDot'
+import { FindingCount } from './FindingCount'
 
 const vcsLog = trace('vcs')
 
@@ -212,6 +213,7 @@ export function FlatRow({
       {commit && <Keep path={f.path} commit={commit} />}
       <Mod f={f} />
       <PathLabel f={f} flat />
+      <FindingCount path={f.path} />
       <Delta f={f} />
       {commit?.onTrack && f.changeType === 'N' && <RfileAdd path={f.path} onTrack={commit.onTrack} />}
     </div>
@@ -251,6 +253,7 @@ function TreeFileRow({
       {commit && <Keep path={f.path} commit={commit} />}
       <Mod f={f} />
       <PathLabel f={f} flat={false} />
+      <FindingCount path={f.path} />
       <Delta f={f} />
       {commit?.onTrack && f.changeType === 'N' && <RfileAdd path={f.path} onTrack={commit.onTrack} />}
     </div>

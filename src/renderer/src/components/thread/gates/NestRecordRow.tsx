@@ -4,6 +4,7 @@ import type { NestRecord, SessionId } from '@shared/protocol'
 import { formatClock } from '@shared/schedule-time'
 import { absoluteTime, useStore, type ThreadItem } from '../../../store'
 import { NestUp } from '../../icons'
+import { ReportLine } from '../turn/ReportTurn'
 import { FactDot } from '../../lib/FactDot'
 import { ScheduleNoteRow } from './ScheduleNoteRow'
 
@@ -14,6 +15,7 @@ const backgroundTasks = (n: number): string => `${n} background task${n === 1 ? 
 export function NestRecordRow({ item }: { item: NestRecordItem }) {
   const { record } = item
   if (record.kind === 'schedule') return <ScheduleNoteRow note={record.note} at={record.at} />
+  if (record.kind === 'report-in') return <div className="turn report"><ReportLine row={record.row} at={record.at} /></div>
   return (
     <div className="perm-note nest-rec">
       <NestUp />
@@ -22,7 +24,7 @@ export function NestRecordRow({ item }: { item: NestRecordItem }) {
   )
 }
 
-function recordLine(record: Exclude<NestRecord, { kind: 'schedule' }>): ReactNode {
+function recordLine(record: Exclude<NestRecord, { kind: 'schedule' | 'report-in' }>): ReactNode {
   if (record.kind === 'report-waits')
     return <span className="wait">{`Report waits — ${backgroundTasks(record.count)} still running`}</span>
   const peer = <PeerName id={record.peerId} title={record.peerTitle} />

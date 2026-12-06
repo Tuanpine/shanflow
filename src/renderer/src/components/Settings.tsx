@@ -12,6 +12,7 @@ import { PrivacyPanel } from './settings/PrivacyPanel'
 import { EnginesListPanel } from './settings/EnginesListPanel'
 import { ClaudePanel } from './settings/ClaudePanel'
 import { CodexPanel } from './settings/CodexPanel'
+import { AntigravityPanel } from './settings/AntigravityPanel'
 import { PermissionsPanel } from './settings/PermissionsPanel'
 import { ShortcutsPanel } from './settings/ShortcutsPanel'
 import { AppSkillsPanel } from './settings/AppSkillsPanel'
@@ -43,6 +44,7 @@ export function Settings() {
     return s.projects.find((p) => p.id === sess?.projectId)
   })
   const usageData = useStore((s) => (s.analytics?.channel === 'dev' ? null : s.analytics))
+  const agyReported = useStore((s) => !!s.engineAuth.antigravity)
   const archivedCount = useStore((s) =>
     s.archivedSessions.reduce((n, x) => n + (x.projectId === project?.id ? 1 : 0), 0)
   )
@@ -130,7 +132,7 @@ export function Settings() {
     show(t)
   }
 
-  const appTabs = APP_TABS.filter((t) => (t === 'privacy' ? usageData : true))
+  const appTabs = APP_TABS.filter((t) => (t === 'privacy' ? usageData : t === 'antigravity' ? agyReported : true))
   const tabs = scope === 'app' ? appTabs : PROJECT_TABS
 
   const pane = (id: SettingsTab, children: React.JSX.Element): React.JSX.Element => (
@@ -192,6 +194,7 @@ export function Settings() {
               {pane('engines', <EnginesListPanel onOpen={goTab} active={activeTab === 'engines'} />)}
               {pane('claude', <ClaudePanel project={project} active={activeTab === 'claude'} />)}
               {pane('codex', <CodexPanel project={project} active={activeTab === 'codex'} />)}
+              {agyReported && pane('antigravity', <AntigravityPanel active={activeTab === 'antigravity'} />)}
               {pane('permissions', <PermissionsPanel />)}
               {pane('skillsapp', <AppSkillsPanel project={project} active={activeTab === 'skillsapp'} />)}
               {pane('shortcuts', <ShortcutsPanel active={activeTab === 'shortcuts'} />)}

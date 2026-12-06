@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { ENGINE_IDS } from '@shared/engines'
 import { useStore } from '../../store'
 import { repeatsOf } from '../../store/schedule-selectors'
 import { SANDBOX_UNSAVED } from '../settings/options'
 import type { AppCommand, AppCommandCtx } from './app-commands'
 
-const BOTH = ['claude', 'codex'] as const
+const ALL = ENGINE_IDS
 const CLAUDE = ['claude'] as const
 
 const FULL_CHANGELOG = 'https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md'
@@ -56,7 +57,7 @@ function sandbox({ s, sessionId }: AppCommandCtx, arg: string): void {
 export const CLI_SCREEN_COMMANDS: AppCommand[] = [
   { name: 'version', description: 'Claude Code’s version', engines: CLAUDE, newView: true, run: (ctx) => void showVersion(ctx) },
   { name: 'release-notes', description: 'What’s new in Claude Code', engines: CLAUDE, newView: true, run: (ctx) => void showReleaseNotes(ctx) },
-  { name: 'loops', description: 'Repeats in this session', engines: BOTH, newView: false, run: showLoops },
+  { name: 'loops', description: 'Repeats in this session', engines: ALL, newView: false, run: showLoops },
   { name: 'skill-doctor', description: 'Unused skills and their context cost', engines: CLAUDE, newView: false, run: ({ s }) => s.openSettings('skillsproj') },
   {
     name: 'sandbox',

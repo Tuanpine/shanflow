@@ -8,6 +8,8 @@ import { isCmdOrCtrl } from '../lib/keyboard'
 import { collapseStep, expandStep, folderOf } from '../lib/treeCollapse'
 import { trace } from '../lib/trace'
 import type { TreeMenuTarget } from '../../fileviewer/TreeRowMenu'
+import { FindingMarks } from './FindingCount'
+import type { FileMark } from './findings'
 
 export { formatSizeDelta } from './ChangesTreeRows'
 
@@ -22,13 +24,15 @@ export function ChangesBrowser({
   selectedPath,
   onSelect: onSelectProp,
   commit = null,
-  onRowContext
+  onRowContext,
+  marks
 }: {
   files: FileChange[]
   selectedPath?: string | undefined
   onSelect: (f: FileChange) => void
   commit?: CommitPick | null
   onRowContext?: ((t: TreeMenuTarget) => void) | undefined
+  marks?: ReadonlyMap<string, FileMark> | undefined
 }): React.JSX.Element {
   const [view, setView] = useState<FileView>(loadView)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
@@ -158,50 +162,52 @@ export function ChangesBrowser({
           )}
         </div>
       )}
-      <div className="tree-scroll" onContextMenu={onCtx}>
-        {noMatch ? (
-          <div className="tf-none">No files or folders match.</div>
-        ) : view === 'folder' ? (
-          <div
-            className="rfiles tree"
-            role="tree"
-            aria-label="Changed files by folder"
-            ref={railRef}
-            onKeyDown={onRailKey}
-          >
-            <TreeNodes
-              nodes={tree}
-              depth={0}
-              collapsed={treeCollapsed}
-              toggle={(path) => {
-                toggleFolder(path)
-                setSelectedDir(path)
-              }}
-              selectedPath={selectedDir ?? selectedPath}
-              onSelect={onSelect}
-              commit={commit}
-            />
-          </div>
-        ) : (
-          <div
-            className="rfiles"
-            role="listbox"
-            aria-label="Changed files"
-            ref={railRef}
-            onKeyDown={onRailKey}
-          >
-            {shownFiles.map((f) => (
-              <FlatRow
-                key={f.path}
-                f={f}
-                active={selectedPath === f.path}
-                onOpen={() => onSelect(f)}
+      <FindingMarks value={marks}>
+        <div className="tree-scroll" onContextMenu={onCtx}>
+          {noMatch ? (
+            <div className="tf-none">No files or folders match.</div>
+          ) : view === 'folder' ? (
+            <div
+              className="rfiles tree"
+              role="tree"
+              aria-label="Changed files by folder"
+              ref={railRef}
+              onKeyDown={onRailKey}
+            >
+              <TreeNodes
+                nodes={tree}
+                depth={0}
+                collapsed={treeCollapsed}
+                toggle={(path) => {
+                  toggleFolder(path)
+                  setSelectedDir(path)
+                }}
+                selectedPath={selectedDir ?? selectedPath}
+                onSelect={onSelect}
                 commit={commit}
               />
-            ))}
-          </div>
-        )}
-      </div>
+            </div>
+          ) : (
+            <div
+              className="rfiles"
+              role="listbox"
+              aria-label="Changed files"
+              ref={railRef}
+              onKeyDown={onRailKey}
+            >
+              {shownFiles.map((f) => (
+                <FlatRow
+                  key={f.path}
+                  f={f}
+                  active={selectedPath === f.path}
+                  onOpen={() => onSelect(f)}
+                  commit={commit}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </FindingMarks>
     </>
   )
 }

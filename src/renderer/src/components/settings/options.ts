@@ -35,6 +35,7 @@ export const TAB_TITLE: Record<SettingsTab, string> = {
   engines: 'Engines',
   claude: 'Claude',
   codex: 'Codex',
+  antigravity: 'Antigravity',
   permissions: 'Permissions',
   skillsapp: 'Skills',
   shortcuts: 'Shortcuts',
@@ -54,6 +55,7 @@ export const APP_TABS: SettingsTab[] = [
   'engines',
   'claude',
   'codex',
+  'antigravity',
   'permissions',
   'skillsapp',
   'shortcuts'

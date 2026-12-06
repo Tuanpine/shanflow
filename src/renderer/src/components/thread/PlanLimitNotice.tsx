@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { ReactElement } from 'react'
-import { ENGINE_NAME, otherEngine } from '@shared/codex'
+import { ENGINE_NAME, carryTargets } from '@shared/engines'
 import { useStore, type ThreadItem } from '../../store'
 import { ENGINE_MARK } from '../icons'
 import { engineAvailable } from '../composer/engine-models'
@@ -13,11 +13,12 @@ function isLatestTurn(items: ThreadItem[] | undefined, id: string): boolean {
 
 export function PlanLimitNotice({ id, children }: { id: string; children: ReactElement }) {
   const sessionId = useThreadSession()
-  const other = otherEngine(useThreadEngine())
-  const offered = useStore((s) => engineAvailable(s, other) && isLatestTurn(s.threads[sessionId], id))
+  const engine = useThreadEngine()
+  const other = useStore((s) => carryTargets(engine).find((e) => engineAvailable(s, e)))
+  const latest = useStore((s) => isLatestTurn(s.threads[sessionId], id))
   const forkActive = useStore((s) => s.forkActive)
   const forking = useStore((s) => s.forking)
-  if (!offered) return children
+  if (other === undefined || !latest) return children
   const Mark = ENGINE_MARK[other]
   const go = (): void => void forkActive(other).then(() => requestAnimationFrame(focusComposer))
   return (

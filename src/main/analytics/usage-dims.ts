@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { isCodexModel, sessionEngine } from '@shared/codex'
+import { modelEngine, sessionEngine } from '@shared/engines'
 import { parseProviderModel } from '@shared/providers'
 import type {
   ClaudeLogin,
+  ExternalEngine,
   CompactInitiator,
   FailureKind,
   ModelId,
@@ -15,9 +16,11 @@ import type {
 import type { TurnConfig, UsageCounter } from '../ports'
 
 const CLAUDE_FAMILIES = ['opus', 'sonnet', 'haiku', 'fable'] as const
+const EXTERNAL_FAMILY: Record<ExternalEngine, UsageDimValue<'family'>> = { codex: 'gpt', antigravity: 'gemini' }
 
 export function usageFamily(model: ModelId): UsageDimValue<'family'> {
-  if (isCodexModel(model)) return 'gpt'
+  const engine = modelEngine(model)
+  if (engine !== 'claude') return EXTERNAL_FAMILY[engine]
   if (parseProviderModel(model).provider) return 'other'
   if (model === 'default') return 'opus'
   const lower = model.toLowerCase()

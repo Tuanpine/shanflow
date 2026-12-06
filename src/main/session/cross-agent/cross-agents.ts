@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { randomUUID } from 'crypto'
-import { ENGINE_NAME, codexModelId, isCodexModel, modelEngine, sessionEngine } from '@shared/codex'
+import { ENGINE_NAME, engineModelId, modelEngine, sessionEngine } from '@shared/engines'
 import { UNAVAILABLE_WHY } from '@shared/nesting'
 import { engineDefaults } from '@shared/options'
 import { ownRoot, sessionRoot } from '@shared/protocol'
@@ -9,6 +9,7 @@ import type { CrossAgentOutcome, CrossAgentRunner, CrossAgentSpec, Ports } from 
 import { buildTaskNotification } from '../../transcript'
 import { logger } from '../../platform/logger'
 import type { EngineGate } from '../lineage/engine-gate'
+import { sessionRef } from '../session-lookup'
 import { askRefusal } from './ask-gate'
 
 const log = logger('cross-agent')
@@ -28,7 +29,7 @@ export interface CrossAgentHost {
   wake(sessionId: string, prompt: string, wake: WakeTask): void
 }
 
-type CrossAgentPorts = Pick<Ports, 'sessionStore' | 'settings' | 'projectStore' | 'crossAgents' | 'ruleTexts'>
+type CrossAgentPorts = Pick<Ports, 'sessionStore' | 'settings' | 'projectStore' | 'crossAgents' | 'ruleTexts' | 'enginePolicy'>
 
 interface Live {
   sessionId: string
@@ -40,7 +41,7 @@ const EFFORT_LEVEL: Record<ThinkingMode, string> = { low: 'low', medium: 'medium
 function modelFor(engine: AgentEngine, raw: string | undefined): ModelId | undefined {
   const id = raw?.trim()
   if (!id) return undefined
-  const full = engine === 'codex' && !isCodexModel(id) ? codexModelId(id) : id
+  const full = engineModelId(engine, id)
   return modelEngine(full) === engine ? full : undefined
 }
 
@@ -55,11 +56,13 @@ export class CrossAgents {
     private readonly host: CrossAgentHost
   ) {}
 
-  public async start(sessionId: string, req: CrossAgentRequest): Promise<string> {
+  public async start(sessionId: string, req: CrossAgentRequest, signal?: AbortSignal): Promise<string> {
     const session = this.ports.sessionStore.getSession(sessionId)
     if (!session) return 'Error: this session is gone.'
     const own = sessionEngine(session)
     if (req.engine === own) return `Not started: this session runs on ${ENGINE_NAME[own]}, so use your own sub-agent tool for that.`
+    const denied = this.ports.enginePolicy?.refusal(sessionRef(session), { engine: req.engine }, 'delegate')
+    if (denied) return `Not started. ${denied}`
     const rules = (): Promise<readonly string[]> => this.ports.ruleTexts?.read(ownRoot(session)) ?? Promise.resolve([])
     const refusal = await askRefusal(req.engine, req.userRequest, { turn: this.host.asks(sessionId), rules })
     if (refusal) return `Not started. ${refusal}`
@@ -68,7 +71,8 @@ export class CrossAgents {
     if (!runner || why) {
       return `Not started: ${ENGINE_NAME[req.engine]} isn't available here (${UNAVAILABLE_WHY[why ?? 'missing']}). Tell the user they can set it up in Settings.`
     }
-    const spec = this.spec(session, req)
+    const inline = this.ports.enginePolicy?.pullsResults(sessionRef(session)) === true
+    const spec = this.spec(session, req, inline ? signal : undefined)
     this.efforts.set(spec.taskId, EFFORT_LEVEL[spec.effort])
     this.host.emit({
       type: 'task.started',
@@ -81,7 +85,9 @@ export class CrossAgents {
       prompt: req.prompt,
       startedAt: Date.now()
     })
-    void this.run(spec, req, runner)
+    const outcome = this.run(spec, req, runner, inline)
+    if (inline) return inlineAnswer(req, ENGINE_NAME[req.engine], await outcome)
+    void outcome
     return `Started "${req.description}" on ${ENGINE_NAME[req.engine]} in the background (task ${spec.taskId}). It reads and searches but can't change files. Its result reaches you as a task notification when it ends, so don't wait for it or poll.`
   }
 
@@ -110,11 +116,12 @@ export class CrossAgents {
     this.runs.delete(sessionId)
   }
 
-  private spec(session: Session, req: CrossAgentRequest): CrossAgentSpec {
+  private spec(session: Session, req: CrossAgentRequest, callSignal: AbortSignal | undefined): CrossAgentSpec {
     const app = this.ports.settings.getSettings()
     const project = this.ports.projectStore.getProject(session.projectId)?.settings
     const defaults = engineDefaults(req.engine, project, app)
     const abort = new AbortController()
+    callSignal?.addEventListener('abort', () => abort.abort(), { once: true })
     const taskId = `xa-${randomUUID()}`
     this.live.set(taskId, { sessionId: session.id, abort })
     return {
@@ -128,7 +135,7 @@ export class CrossAgents {
     }
   }
 
-  private async run(spec: CrossAgentSpec, req: CrossAgentRequest, runner: CrossAgentRunner): Promise<void> {
+  private async run(spec: CrossAgentSpec, req: CrossAgentRequest, runner: CrossAgentRunner, inline: boolean): Promise<CrossAgentOutcome | undefined> {
     const { parentSessionId: sessionId, taskId, model } = spec
     const base = { sessionId, taskId, toolUseId: taskId, description: req.description, subagentType: ENGINE_NAME[req.engine] }
     const outcome = await runner.runCrossAgent(spec, {
@@ -139,13 +146,20 @@ export class CrossAgents {
       return { status: 'failed', text: err instanceof Error ? err.message : String(err), history: [], usage: { totalTokens: 0, toolUses: 0, durationMs: 0 } }
     })
     this.live.delete(taskId)
-    if (!this.ports.sessionStore.getSession(sessionId)) return
+    if (!this.ports.sessionStore.getSession(sessionId)) return undefined
     this.runs.set(sessionId, { ...this.runsOf(sessionId), [taskId]: outcome.history })
     const { status, text: result, usage } = outcome
     this.host.emit({ type: 'task.notification', sessionId, taskId, toolUseId: taskId, status, outputFile: '', summary: result, usage })
     log.info(`[${sessionId.slice(0, 8)}] ${taskId} on ${req.engine} ${status} (${usage.toolUses} tools, ${usage.totalTokens} tokens)`)
-    if (status === 'stopped') return
+    if (status === 'stopped' || inline) return outcome
     const prompt = buildTaskNotification({ taskId, title: req.description, engine: req.engine, status, result, durationMs: usage.durationMs })
     this.host.wake(sessionId, prompt, { taskId, toolUseId: taskId, kind: 'agent', title: req.description, status, durationMs: usage.durationMs, engine: req.engine })
+    return outcome
   }
+}
+
+function inlineAnswer(req: CrossAgentRequest, engineName: string, outcome: CrossAgentOutcome | undefined): string {
+  if (!outcome) return 'Error: this session is gone.'
+  if (outcome.status === 'stopped') return `"${req.description}" on ${engineName} was stopped before it finished.`
+  return `"${req.description}" on ${engineName} ${outcome.status}:\n\n${outcome.text}`
 }

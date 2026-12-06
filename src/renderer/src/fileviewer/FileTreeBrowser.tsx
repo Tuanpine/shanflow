@@ -10,14 +10,14 @@ import { useFileTree } from './useFileTree'
 
 const log = trace('fileviewer')
 
-function viewKey(projectId: string): string {
-  return `fileTreeView.${projectId}`
+function viewKey(root: string): string {
+  return `fileTreeView.${root}`
 }
 
-function readView(projectId: string | undefined): 'folder' | 'flat' {
-  if (!projectId) return 'folder'
+function readView(root: string | undefined): 'folder' | 'flat' {
+  if (!root) return 'folder'
   try {
-    const view = localStorage.getItem(viewKey(projectId))
+    const view = localStorage.getItem(viewKey(root))
     return view === 'flat' ? 'flat' : 'folder'
   } catch {
     return 'folder'
@@ -58,7 +58,7 @@ const ExpandGlyph = (): React.JSX.Element => (
   </svg>
 )
 
-function useTreeFind(projectId: string | undefined) {
+function useTreeFind(root: string | undefined) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const btn = useRef<HTMLButtonElement>(null)
@@ -71,14 +71,14 @@ function useTreeFind(projectId: string | undefined) {
 
   const [filter, setFilter] = useState<TreeFilterResult | null>(null)
   useEffect(() => {
-    if (!open || !projectId || !query.trim()) {
+    if (!open || !root || !query.trim()) {
       setFilter(null)
       return
     }
     let cancelled = false
     const t = setTimeout(() => {
       window.api
-        .filterProjectFiles(projectId, query)
+        .filterRootFiles(root, query)
         .then((paths) => !cancelled && setFilter(filterFromPaths(paths)))
         .catch(() => !cancelled && setFilter({ dirs: new Set(), files: new Set(), any: false }))
     }, 120)
@@ -86,7 +86,7 @@ function useTreeFind(projectId: string | undefined) {
       cancelled = true
       clearTimeout(t)
     }
-  }, [open, projectId, query])
+  }, [open, root, query])
 
   const openField = (): void => {
     log('tree.filter', { open: true })
@@ -101,59 +101,65 @@ function useTreeFind(projectId: string | undefined) {
   return { open, query, setQuery, filter, btn, openField, close }
 }
 
-function useIsGit(projectPath: string | undefined): boolean {
+function useIsGit(root: string | undefined): boolean {
   const [git, setGit] = useState(false)
   useEffect(() => {
     setGit(false)
-    if (!projectPath) return
+    if (!root) return
     let live = true
     window.api
-      .listBranchesAt(`${projectPath}/.`)
+      .listBranchesAt(`${root}/.`)
       .then((b) => live && setGit(b.length > 0))
       .catch(() => {})
     return () => {
       live = false
     }
-  }, [projectPath])
+  }, [root])
   return git
 }
 
 export function FileTreeBrowser({
-  projectId,
-  projectPath,
+  root,
   selectedPath,
+  revealDir,
   onSelect,
   onCompare,
   onHistory
 }: {
-  projectId: string | undefined
-  projectPath?: string | undefined
+  root: string | undefined
   selectedPath?: string | undefined
+  revealDir?: { rel: string } | null | undefined
   onSelect: (path: string) => void
   onCompare?: ((path: string, branch: string) => void) | undefined
   onHistory?: ((path: string, commit: GitCommit) => void) | undefined
 }): React.JSX.Element {
-  const git = useIsGit(projectPath)
-  const [view, setView] = useState<'folder' | 'flat'>(() => readView(projectId))
+  const git = useIsGit(root)
+  const [view, setView] = useState<'folder' | 'flat'>(() => readView(root))
 
   useEffect(() => {
-    if (projectId) setView(readView(projectId))
-  }, [projectId])
+    if (root) setView(readView(root))
+  }, [root])
 
   useEffect(() => {
-    if (projectId) localStorage.setItem(viewKey(projectId), view)
-  }, [projectId, view])
+    if (root) localStorage.setItem(viewKey(root), view)
+  }, [root, view])
 
   const [selectedDir, setSelectedDir] = useState<string | undefined>(undefined)
-  useEffect(() => setSelectedDir(undefined), [projectId, selectedPath])
+  useEffect(() => setSelectedDir(undefined), [root, selectedPath])
   const pickFile = (path: string): void => {
     setSelectedDir(undefined)
     onSelect(path)
   }
 
-  const find = useTreeFind(projectId)
+  const find = useTreeFind(root)
   const { filter } = find
-  const tree = useFileTree(projectId, selectedPath, filter?.dirs, selectedDir)
+  const tree = useFileTree(root, selectedPath, filter?.dirs, selectedDir)
+  const { expandTo } = tree
+  useEffect(() => {
+    if (!revealDir) return
+    setSelectedDir(revealDir.rel)
+    expandTo(revealDir.rel)
+  }, [revealDir, expandTo])
   const allCollapsed = tree.expanded.size === 0
 
   const pickView = (v: 'folder' | 'flat'): void => {
@@ -161,8 +167,8 @@ export function FileTreeBrowser({
     setView(v)
   }
   const ignorePath = (path: string): void => {
-    if (!projectId) return
-    void window.api.ignoreProjectFiles(projectId, [path]).then(() => tree.refresh())
+    if (!root) return
+    void window.api.ignoreRootFiles(root, [path]).then(() => tree.refresh())
   }
 
   return (
@@ -251,8 +257,8 @@ export function FileTreeBrowser({
         selectedPath={selectedDir ?? selectedPath}
         onSelect={pickFile}
         onPickDir={setSelectedDir}
-        projectPath={projectPath}
-        acts={{ git, onCompare, onHistory, onIgnore: projectId ? ignorePath : undefined }}
+        projectPath={root}
+        acts={{ git, onCompare, onHistory, onIgnore: root ? ignorePath : undefined }}
       />
     </>
   )

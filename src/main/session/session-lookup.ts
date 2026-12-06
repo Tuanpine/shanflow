@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { Project, Session } from '@shared/protocol'
-import type { Ports } from '../ports'
+import { sessionEngine } from '@shared/engines'
+import type { EnginePolicy, Ports, Reach, SessionRef } from '../ports'
 
 export function requireSession(ports: Pick<Ports, 'sessionStore'>, sessionId: string): Session {
   const session = ports.sessionStore.getSession(sessionId)
@@ -18,4 +19,17 @@ export function projectPath(ports: Pick<Ports, 'projectStore'>, projectId: strin
   const project = ports.projectStore.getProject(projectId)
   if (!project) throw new Error(`No such project: ${projectId}`)
   return project.path
+}
+
+export function sessionRef(session: Session): SessionRef {
+  return { sessionId: session.id, engine: sessionEngine(session), agentSessionId: session.agentSessionId }
+}
+
+export function takesNoAppPrompts(ports: Pick<Ports, 'sessionStore' | 'enginePolicy'>, sessionId: string): boolean {
+  const session = ports.sessionStore.getSession(sessionId)
+  return !!session && ports.enginePolicy?.acceptsAppPrompts(sessionRef(session)) === false
+}
+
+export function reachRefusal(policy: Pick<EnginePolicy, 'refusal'> | undefined, from: Session, via: Reach): string | undefined {
+  return policy?.refusal(sessionRef(from), { engine: 'claude' }, via)
 }

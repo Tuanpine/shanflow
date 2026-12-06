@@ -6,11 +6,15 @@ import { CoveredContext, DepartureContext, useHiddenThinking } from './hooks/use
 import { TurnFoot } from './turn/TurnFoot'
 import { NextStepForm } from './turn/NextStepForm'
 import { withoutWrapUp } from './turn/next-step'
+import { CodeReviewCard } from './review/CodeReviewCard'
+import { withoutCodeReview } from './review/code-reviews'
 import { useTurnPlan } from '../plan/useTurnPlan'
 import { renderItems } from './renderItems'
 import { sameItems } from './units'
 import { isCompaction, isNoticeItem } from './NoticeRow'
 import { foldPoints } from './answer-line'
+import { useThreadSession } from './thread-engine'
+import { turnRunning } from '../../store/session-status'
 import { withFoldLines } from './turn/TurnFold'
 import { TurnImages } from './turn/TurnImages'
 import { TurnPicsContext, useTurnPics } from './actions/ToolPics'
@@ -57,6 +61,8 @@ function upToRevealing(items: ThreadItem[], revealing: ReadonlySet<string>): Thr
 
 const isAfterTurn = (it: ThreadItem): boolean => it.role === 'nestRecord' || it.role === 'carried' || isCompaction(it)
 
+const hasFoot = (body: ThreadItem[], review: string | undefined): boolean => body.length > 0 || !!review
+
 export const AssistBlock = memo(function AssistBlock({
   items: rawItems,
   turnAt,
@@ -80,7 +86,8 @@ export const AssistBlock = memo(function AssistBlock({
   followed?: boolean | undefined
   onExplainSimply?: (() => void) | undefined
 }) {
-  const { items: blockItems, next } = withoutWrapUp(useTurnPlan(rawItems, !!draining))
+  const { items: unwrapped, next } = withoutWrapUp(useTurnPlan(rawItems, !!draining))
+  const { items: blockItems, review } = withoutCodeReview(unwrapped)
   const { body: allItems, trailing: records } = splitTrailing(blockItems, isAfterTurn)
   const posture = useThinkingPosture()
   const claims = useStore((s) => s.thinkingClaims)
@@ -91,13 +98,15 @@ export const AssistBlock = memo(function AssistBlock({
     !!streaming
   )
   const anchorId = rawItems[0]!.id
+  const sid = useThreadSession()
+  const inFlight = useStore((s) => !!latest && turnRunning(s, sid))
   const magnify = useMagnify('assistant', () => assistantText(items), () => anchorId)
   const foot = useSettleReveal(streaming, !!draining)
   const reveal = useRevealDrain()
   const pics = useTurnPics(items)
 
   const { body, trailing } = splitTrailing(items, isNoticeItem)
-  const points = foot.show ? foldPoints(allItems, trailing, isNoticeItem) : []
+  const points = foot.show ? foldPoints(allItems, trailing, isNoticeItem, inFlight) : []
   const settled = streaming ? null : withFoldLines(renderItems(body), points, anchorId, foot.fade)
 
   return (
@@ -113,8 +122,9 @@ export const AssistBlock = memo(function AssistBlock({
             <TurnPicsContext.Provider value={pics}>
             {settled ?? renderItems(upToRevealing(items, reveal.ids), { streaming: true })}
             <TurnImages items={items} />
-            {!streaming && foot.show && body.length > 0 && (
+            {!streaming && foot.show && hasFoot(body, review) && (
               <>
+                <CodeReviewCard reviewKey={review} hold={foot.fade} />
                 <TurnFoot
                   items={items}
                   turnAt={turnAt}

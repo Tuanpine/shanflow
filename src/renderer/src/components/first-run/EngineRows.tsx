@@ -6,6 +6,7 @@ import { claudeNeedsSetUp, claudeSignedOut } from '../../store/sign-in-state'
 import { ENGINE_MARK } from '../icons'
 import { STATUS_WORD, canDownload } from '../engines/engine-copy'
 import { codexStateWord } from '../settings/EngineStatus'
+import { engineStateWord } from '../engines/engine-words'
 
 interface RowState {
   dot?: 'warn'
@@ -18,7 +19,8 @@ const notInstalled = (run: () => void): RowState => ({ word: STATUS_WORD.missing
 
 const NEEDS: Record<AgentEngine, string> = {
   codex: 'Works with a free ChatGPT account',
-  claude: 'Needs a Claude Pro or Max plan'
+  claude: 'Needs a Claude Pro or Max plan',
+  antigravity: 'Works with a Google account'
 }
 
 function EngineRow({ engine, row }: { engine: AgentEngine; row: RowState }) {
@@ -57,10 +59,25 @@ function codexRow(auth: EngineAuth | undefined, open: () => void, settings: () =
   }
 }
 
+function agyRow(auth: EngineAuth, open: () => void): RowState {
+  switch (auth.state) {
+    case 'ready':
+      return {}
+    case 'signed-out':
+    case 'rejected':
+      return signedOut(open)
+    case 'missing':
+      return notInstalled(open)
+    default:
+      return { word: engineStateWord('antigravity', auth.state) }
+  }
+}
+
 export function EngineRows() {
   const claudeOut = useStore(claudeSignedOut)
   const claudeSetUp = useStore(claudeNeedsSetUp)
   const codex = useStore((s) => s.engineAuth.codex)
+  const agy = useStore((s) => s.engineAuth.antigravity)
   const openSignIn = useStore((s) => s.openSignIn)
   const openSettings = useStore((s) => s.openSettings)
 
@@ -72,8 +89,9 @@ export function EngineRows() {
           engine="claude"
           row={claudeSetUp ? notInstalled(() => openSignIn('first-run')) : claudeOut ? signedOut(() => openSignIn('first-run')) : {}}
         />
+        {agy && <EngineRow engine="antigravity" row={agyRow(agy, () => openSignIn('first-run', { engine: 'antigravity' }))} />}
       </div>
-      <div className="fr-either">Either one is enough.</div>
+      <div className="fr-either">{agy ? 'Any one is enough.' : 'Either one is enough.'}</div>
     </>
   )
 }

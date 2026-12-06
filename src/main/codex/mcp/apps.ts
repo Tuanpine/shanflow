@@ -11,7 +11,7 @@ export interface CodexAppFacts { id: string; name: string; description?: string;
 export type CodexAppsState =
   | { state: 'ready'; apps: CodexAppFacts[] }
   | { state: 'unavailable'; reason: string }
-  | { state: 'needs-chatgpt-login'; account: Exclude<EngineAccountKind, 'chatgpt'> }
+  | { state: 'needs-chatgpt-login'; account: Exclude<EngineAccountKind, 'chatgpt' | 'google'> }
 
 export interface AppsDeps extends Pick<ServerAccess, 'ensure'> {
   account(handle: CodexServerHandle): Promise<AccountRead>

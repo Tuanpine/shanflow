@@ -15,7 +15,7 @@ import type {
   WorktreeCloseAction
 } from '@shared/protocol'
 import { asProjectId, asSessionId, ownsWorktree, SCHEMA_VERSION, sessionRoot } from '@shared/protocol'
-import { isCodexSession, modelEngine } from '@shared/codex'
+import { aName, isClaudeSession, knownEngine, modelEngine, sessionEngine } from '@shared/engines'
 import { NEW_SESSION_TITLE } from '@shared/session-title'
 import type { Awaitable, Ports } from '../ports'
 import { logger } from '../platform/logger'
@@ -160,7 +160,7 @@ export class SessionLifecycle {
   }
 
   public async archiveSession(sessionId: string): Promise<void> {
-    if (this.isRunningCodex(sessionId)) await this.host.engine.interrupt(sessionId)
+    if (this.isRunningExternal(sessionId)) await this.host.engine.interrupt(sessionId)
     const session = requireSession(this.ports, sessionId)
     session.archived = true
     session.archivedAt = Date.now()
@@ -192,12 +192,12 @@ export class SessionLifecycle {
   }
 
   public listArchivedSessions(): Session[] {
-    return this.ports.sessionStore.listAllSessions().filter((s) => s.archived)
+    return this.ports.sessionStore.listAllSessions().filter((s) => s.archived && knownEngine(s))
   }
 
   public async deleteSession(sessionId: string, worktree?: WorktreeCloseAction): Promise<void> {
     slog.info(`[${sessionId.slice(0, 8)}] deleteSession${worktree ? ` (worktree: ${worktree})` : ''}`)
-    if (this.isRunningCodex(sessionId)) await this.host.engine.interrupt(sessionId)
+    if (this.isRunningExternal(sessionId)) await this.host.engine.interrupt(sessionId)
     const closing = this.ports.sessionStore.getSession(sessionId)
     const closingProject = closing && this.ports.projectStore.getProject(closing.projectId)
     this.host.sweepSessionState(sessionId)
@@ -223,9 +223,9 @@ export class SessionLifecycle {
     return this.ports.transcripts.deleteTranscript(sessionRoot(closing), agentSessionId)
   }
 
-  private isRunningCodex(sessionId: string): boolean {
+  private isRunningExternal(sessionId: string): boolean {
     const session = this.ports.sessionStore.getSession(sessionId)
-    return !!session && isCodexSession(session) && this.host.engine.isRunning(sessionId)
+    return !!session && !isClaudeSession(session) && this.host.engine.isRunning(sessionId)
   }
 
   public moveSession(sessionId: string, targetProjectId: string): void {
@@ -235,8 +235,8 @@ export class SessionLifecycle {
       throw new Error('A session in a family can’t move projects — detach it first.')
     if (session.worktree)
       throw new Error('An isolated session cannot move projects — its worktree belongs to this project')
-    if (isCodexSession(session))
-      throw new Error('A Codex session can’t move projects — its thread is bound to this folder.')
+    if (!isClaudeSession(session))
+      throw new Error(`${capitalized(aName(sessionEngine(session)))} session can’t move projects — its thread is bound to this folder.`)
     const oldPath = session.projectPath
     const oldProjectId = session.projectId
     this.host.engine.detachForMove(sessionId)
@@ -261,9 +261,11 @@ export class SessionLifecycle {
   }
 }
 
+const capitalized = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+
 function setupFields(engine: AgentEngine, options: OptionOverrides | undefined): Pick<Session, 'engine' | 'options'> {
   const own = ownEngineOptions(engine, options)
-  return { ...(engine === 'codex' ? { engine } : {}), ...(own ? { options: own } : {}) }
+  return { ...(engine !== 'claude' ? { engine } : {}), ...(own ? { options: own } : {}) }
 }
 
 function ownEngineOptions(engine: AgentEngine, options: OptionOverrides | undefined): OptionOverrides | undefined {

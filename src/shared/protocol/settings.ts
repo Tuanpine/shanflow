@@ -54,6 +54,9 @@ export interface EngineSettings {
   claudeAiConnectors?: boolean | undefined
   codexModel?: ModelId | undefined
   codexThinking?: ThinkingMode | undefined
+  antigravityModel?: ModelId | undefined
+  antigravityThinking?: ThinkingMode | undefined
+  agyCrossEngine?: boolean | undefined
   newSessionEngine?: AgentEngine | undefined
   outputStyle?: string | undefined
 }

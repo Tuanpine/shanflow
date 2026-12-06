@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react'
 import { useStore } from '../../store'
 import { useCopyFeedback } from '../lib/clipboard'
 import { isMacPlatform } from '../lib/keyboard'
+import { Cmd } from './Cmd'
 import { CloseButton, SheetFrame } from './SheetFrame'
 import { useConsoleSignIn, type ConsoleFailure, type ConsoleSignIn } from './useConsoleSignIn'
 import { usePlanTerminal, type PlanTerminal } from './usePlanTerminal'
@@ -114,18 +115,6 @@ function PlanLead({ open, toggle }: { open: boolean; toggle: () => void }) {
         </ol>
       )}
     </>
-  )
-}
-
-function Cmd({ text }: { text: string }) {
-  const { copied, copy } = useCopyFeedback(() => text)
-  return (
-    <span className="si-cmd">
-      {text}
-      <button type="button" onClick={copy}>
-        {copied ? 'Copied' : 'Copy'}
-      </button>
-    </span>
   )
 }
 

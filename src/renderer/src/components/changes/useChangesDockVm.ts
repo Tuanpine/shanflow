@@ -8,6 +8,7 @@ import { sessionStatus } from '../../store/session-status'
 import type { ReviewOpenIntent } from '../../store/types'
 import type { DockHeadVM } from '../review/reviewVm'
 import { useCompareScope } from './useCompareScope'
+import { offBranch } from '../review/reviewLogic'
 import { usePushFlow, type PushFlow } from './push/usePushFlow'
 
 export interface ChangesDockVM extends DockHeadVM {
@@ -52,6 +53,7 @@ export function useChangesDockVm(activeId: string | null): ChangesDockVM {
   }, [activeId, turnRunning, workingSig])
 
   const branchScoped = revScope.kind === 'branch'
+  const readOnly = offBranch(revScope) != null
   const activeSummary: ChangesSummary | null = branchScoped
     ? (branchChanges?.summary ?? null)
     : (changes ?? null)
@@ -79,6 +81,7 @@ export function useChangesDockVm(activeId: string | null): ChangesDockVM {
     setRevScope,
     toggleTm: enterTm,
     branchScoped,
+    readOnly,
     turnRunning,
     vcs,
     openReview,

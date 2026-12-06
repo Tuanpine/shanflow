@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { AgentEngine } from '@shared/protocol'
+import type { AgentEngine, EngineCapabilities } from '@shared/protocol'
 import { nominalContextWindow } from '@shared/protocol'
-import { sessionEngine } from '@shared/codex'
+import { capsOf, sessionEngine } from '@shared/engines'
 import type { State } from './types'
 
 export function sessionEngineOf(s: Partial<Pick<State, 'sessions'>>, sessionId: string | null): AgentEngine {
@@ -9,8 +9,12 @@ export function sessionEngineOf(s: Partial<Pick<State, 'sessions'>>, sessionId: 
   return session ? sessionEngine(session) : 'claude'
 }
 
+export function activeLists(s: Partial<Pick<State, 'sessions'>> & Pick<State, 'activeId'>): EngineCapabilities['lists'] {
+  return capsOf(sessionEngineOf(s, s.activeId)).lists
+}
+
 export function advertisedWindow(s: State, sessionId: string): number {
-  if (sessionEngineOf(s, sessionId) === 'codex') return 0
+  if (sessionEngineOf(s, sessionId) !== 'claude') return 0
   const model = s.effectiveOptions(sessionId).model
   const row = s.supportedModels.find((m) => m.value === model)
   return row ? nominalContextWindow(row) : 0

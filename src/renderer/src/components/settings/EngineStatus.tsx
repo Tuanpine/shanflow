@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect } from 'react'
-import type { AgentEngine, ClaudeAccount, ClaudeAuthWithoutConnectors, EngineAuth, EngineState } from '@shared/protocol'
-import { ENGINE_NAME } from '@shared/codex'
+import type { AgentEngine, ClaudeAccount, ClaudeAuthWithoutConnectors, EngineAuth, EngineState, ExternalEngine } from '@shared/protocol'
+import { ENGINE_NAME, isExternalEngine } from '@shared/engines'
+import { engineStateWord } from '../engines/engine-words'
 import { useStore } from '../../store'
 import { claudeNeedsSetUp, claudeSignedOut } from '../../store/sign-in-state'
 import { ENGINE_MARK } from '../icons/engine'
@@ -27,22 +28,13 @@ export function claudePlanLabel(c?: ClaudeAccount): string | undefined {
 
 export const claudePlanShort = (c?: ClaudeAccount): string | undefined => claudePlanLabel(c)?.replace(/^Claude /, '')
 
-const CODEX_WORD: Record<Exclude<EngineState, 'ready'>, string> = {
-  'signed-out': 'Signed out',
-  rejected: 'Signed out',
-  missing: 'Not installed',
-  unknown: 'Checking…',
-  unsupported: 'Unsupported version',
-  'cant-start': 'Can’t start'
-}
-
 export const codexWarns = (state: EngineState | undefined): boolean => state === 'signed-out' || state === 'rejected'
 
-export const codexStateWord = (state: EngineState): string => (state === 'ready' ? 'Ready' : CODEX_WORD[state])
+export const codexStateWord = (state: EngineState): string => engineStateWord('codex', state)
 
-function codexStatus(auth: EngineAuth | undefined): { label?: string; warn: boolean } {
+function externalStatus(engine: ExternalEngine, auth: EngineAuth | undefined): { label?: string; warn: boolean } {
   const state = auth?.state ?? 'unknown'
-  const label = state === 'ready' ? (planShort(auth) ?? 'Ready') : codexStateWord(state)
+  const label = state === 'ready' ? (planShort(auth) ?? 'Ready') : engineStateWord(engine, state)
   return { label, warn: codexWarns(state) }
 }
 
@@ -50,9 +42,9 @@ export function useEngineStatus(engine: AgentEngine): { label?: string | undefin
   const signedOut = useStore(claudeSignedOut)
   const setUp = useStore(claudeNeedsSetUp)
   const claude = useStore((s) => s.account.claude)
-  const codexAuth = useStore((s) => s.engineAuth.codex)
-  if (engine === 'codex') return codexStatus(codexAuth)
-  if (setUp) return { label: CODEX_WORD.missing, warn: false }
+  const auth = useStore((s) => (isExternalEngine(engine) ? s.engineAuth[engine] : undefined))
+  if (isExternalEngine(engine)) return externalStatus(engine, auth)
+  if (setUp) return { label: engineStateWord('codex', 'missing'), warn: false }
   return signedOut ? { label: 'Signed out', warn: true } : { label: claudePlanLabel(claude), warn: false }
 }
 

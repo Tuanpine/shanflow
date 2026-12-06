@@ -122,7 +122,7 @@ function newWorktreeOnTop(get: StoreGet, projectId: ProjectId, listed: readonly 
 function newViewSetup(get: StoreGet, projectId: string, engine: AgentEngine | undefined): { setup: SessionSetup | undefined; mcpOff: string[] | undefined } {
   const dirs: SessionSetup | undefined = get().newDirs.length ? { extraDirs: get().newDirs } : undefined
   const options = newViewOptions(engine ?? 'claude', get().newOpts)
-  if (engine === 'codex') return { setup: { engine: 'codex', ...dirs, options }, mcpOff: undefined }
+  if (engine && engine !== 'claude') return { setup: { engine, ...dirs, options }, mcpOff: undefined }
   const picks = get().newCaps
   const caps = picks?.projectId === projectId ? picks : undefined
   return { setup: { ...dirs, options: caps?.skills ? { ...options, skills: caps.skills } : options }, mcpOff: caps?.mcpOff.length ? caps.mcpOff : undefined }

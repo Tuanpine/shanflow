@@ -7,6 +7,7 @@ import { trace } from '../../components/lib/trace'
 import { resolveUnsend } from './turn-unsend'
 import { releaseHolds } from '../live-hold'
 import { endRunPatch } from '../run-end'
+import { sessionEngineOf } from '../context-window'
 import { patchPhase } from '../run-phase'
 import { without } from '../session-sweep'
 import { workAnchors } from '../thread-reconcile'
@@ -120,7 +121,9 @@ const isCodex = (s: State, sid: string): boolean => s.sessions.some((x) => x.id 
 const keyWorked = (s: State, sid: string): Partial<State> => (s.codexKeyRejected && isCodex(s, sid) ? { codexKeyRejected: false } : {})
 
 function signInFailed(s: State, e: Extract<AgentEvent, { type: 'turn.error' }>): Partial<State> {
-  if (!isCodex(s, e.sessionId)) return { claudeSignedIn: false }
+  const engine = sessionEngineOf(s, e.sessionId)
+  if (engine === 'claude') return { claudeSignedIn: false }
+  if (engine !== 'codex') return {}
   const apiKey = s.engineAuth.codex?.account === 'apiKey'
   return { codexFreshLogin: false, codexKeyRejected: apiKey && e.message === CODEX_CREDENTIALS_REJECTED_MESSAGE }
 }

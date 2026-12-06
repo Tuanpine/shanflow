@@ -1,19 +1,12 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { basename } from 'node:path'
-import { parseAttachedFilesMarker, unnamedFiles } from '@shared/attachments'
-import { stripPageNotes } from '@shared/page-notes'
-import { splitTerminalOutput } from '@shared/terminal-output'
 import type { ActionCard, HistoryItem, QuestionAnswer } from '@shared/protocol'
 import { isSessionStart } from '@shared/tool-kind'
 import {
   answeredQuestionItem,
   isTaskNotification,
-  parseInjectPrompt,
-  parseNestPrompt,
-  reportItemId,
-  splitAttachedReport,
-  typedForm,
-  wakeTasksFromText
+  promptItems,
+  wakeTasksFromText,
+  type UserHistoryItem
 } from '../transcript'
 import type { AnsweredQuestionEntry } from '../ports'
 import { isAsyncQuestion, RepliedQuestions } from './async-questions'
@@ -51,7 +44,6 @@ interface SpawnRows {
   readonly shown: Set<string>
 }
 
-type UserHistoryItem = Extract<HistoryItem, { kind: 'user' }>
 export function partialKey(codexTurnId: string, itemId: string): string {
   return `${codexTurnId}:${itemId}`
 }
@@ -139,13 +131,8 @@ class TurnReplay {
 
   private prompt(content: UserInput[], turn: Turn, id: string, answer?: QuestionAnswer): void {
     const at = turn.startedAt !== null ? { at: turn.startedAt * 1000 } : {}
-    const split = splitAttachedReport(textOf(content))
-    if (split) this.push({ kind: 'user', id: reportItemId(id), ...split.report, ...at })
-    this.push({
-      ...userItem(content, split?.text, at, id === turn.id ? id : undefined),
-      id,
-      ...(answer ? { answer } : {})
-    })
+    const images = content.flatMap((c) => (c.type === 'image' && 'url' in c ? [c.url] : []))
+    for (const row of promptItems(textOf(content), images, { id, at, anchor: id === turn.id ? id : undefined, answer })) this.push(row)
   }
 
   private spawnRows(item: SpawnItem, turn: Turn): void {
@@ -234,32 +221,3 @@ const isCompactTurn = (turn: Turn): boolean => turn.items.every((i) => i.type ==
 const compactInitiator = (turn: Turn): 'manual' | 'auto-window' => (isCompactTurn(turn) ? 'manual' : 'auto-window')
 
 const isPrompt = (item: ThreadItem, turn: Turn): boolean => turn.items.find((i) => i.type === 'userMessage') === item
-
-
-function userItem(content: UserInput[], own: string | undefined, at: { at?: number }, anchor: string | undefined): UserHistoryItem {
-  const entry = own ?? textOf(content)
-  const images = content.flatMap((c) => (c.type === 'image' && 'url' in c ? [c.url] : []))
-  const base: UserHistoryItem = {
-    kind: 'user',
-    text: entry,
-    ...(images.length ? { images } : {}),
-    ...at,
-    ...(anchor !== undefined ? { checkpointUuid: anchor } : {})
-  }
-  const nested = parseNestPrompt(entry)
-  if (nested) return { ...base, ...nested }
-  const peer = parseInjectPrompt(entry)
-  if (peer) {
-    return {
-      ...base,
-      text: peer.text,
-      from: { title: peer.name, project: peer.project ?? '' },
-      ...(peer.title ? { title: peer.title } : {}),
-      ...(peer.needsResponse !== undefined ? { needsResponse: peer.needsResponse } : {})
-    }
-  }
-  const { paths, strippedText } = parseAttachedFilesMarker(entry)
-  const attachedFiles = unnamedFiles(strippedText, paths.map((p) => basename(p)))
-  const typed = splitTerminalOutput(stripPageNotes(typedForm(paths.length ? strippedText : entry)))
-  return { ...base, ...typed, ...(attachedFiles.length ? { attachedFiles } : {}) }
-}

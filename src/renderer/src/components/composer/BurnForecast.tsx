@@ -25,7 +25,7 @@ const CLOSER: Record<ForecastFamily, string> = {
 
 export function BurnForecast() {
   const activeId = useStore((s) => s.activeId)
-  const codex = useStore((s) => sessionEngineOf(s, s.activeId) === 'codex')
+  const external = useStore((s) => sessionEngineOf(s, s.activeId) !== 'claude')
   const status = useStore((s) => (activeId ? (sessionStatus(s, activeId) ?? 'idle') : 'idle'))
   const running = useStore((s) => turnRunning(s, activeId))
   const contextTokens = useStore((s) =>
@@ -45,7 +45,7 @@ export function BurnForecast() {
   const [tipOpen, setTipOpen] = useState(false)
 
   useEffect(() => {
-    if (codex || !activeId || !atRest(status) || running) return
+    if (external || !activeId || !atRest(status) || running) return
     let stale = false
     const check = () =>
       api.predictColdWrite(activeId).then(
@@ -63,7 +63,7 @@ export function BurnForecast() {
       stale = true
       clearInterval(t)
     }
-  }, [codex, activeId, status, running, contextTokens, lastActiveAt, setForecast])
+  }, [external, activeId, status, running, contextTokens, lastActiveAt, setForecast])
 
   useEffect(() => {
     setNoteOpen(false)
@@ -83,7 +83,7 @@ export function BurnForecast() {
 
   const now = useNow(visible)
 
-  if (codex || !visible || !forecast || !activeId) return null
+  if (external || !visible || !forecast || !activeId) return null
 
   const tokens = <b>~{fmtBurn(forecast.tokens)} tokens</b>
   const idleMs = lastActiveAt != null ? now - lastActiveAt : null

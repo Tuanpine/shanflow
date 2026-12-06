@@ -37,6 +37,7 @@ export const SAVE_SCHEDULE_TOOL = 'mcp__message-bus__save_schedule'
 export const DELETE_SCHEDULE_TOOL = 'mcp__message-bus__delete_schedule'
 export const WRAP_UP_TOOL = 'mcp__message-bus__wrap_up'
 export const UPDATE_PLAN_TOOL = 'mcp__message-bus__update_plan'
+export const REPORT_CODE_REVIEW_TOOL = 'mcp__message-bus__report_code_review'
 export const BROWSER_TOOL_PREFIX = 'mcp__shanflow-browser__'
 export const TERMINAL_TOOL_PREFIX = 'mcp__shanflow-terminal__'
 export const CHROME_TOOL_PREFIX = 'mcp__claude-in-chrome__'
@@ -56,3 +57,5 @@ export function classify(toolName: string): ActionKind {
 }
 
 export const isWrapUp = (tool: string | undefined): boolean => tool === WRAP_UP_TOOL
+
+export const isCodeReview = (tool: string | undefined): boolean => tool === REPORT_CODE_REVIEW_TOOL

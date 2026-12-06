@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { sessionRoot, type Session } from '@shared/protocol'
+import { isClaudeSession } from '@shared/engines'
 import type { AgentRun, Ports } from '../ports'
 import { McpCoordinator, type McpSessionOverrides } from './mcp-coordinator'
 import { McpApprovalCache } from './mcp-approval-cache'
@@ -27,7 +28,7 @@ export function buildMcpCoordinator(
   const claudeRuns = (keep: (s: Session) => boolean): AgentRun[] =>
     ports.sessionStore
       .listSessions()
-      .filter((s) => s.engine !== 'codex' && keep(s))
+      .filter((s) => isClaudeSession(s) && keep(s))
       .flatMap((s) => engine.liveRun(s.id) ?? engine.parkedRun(s.id) ?? [])
   const host = {
     projectPath: (id: string) => projectPath(ports, id),

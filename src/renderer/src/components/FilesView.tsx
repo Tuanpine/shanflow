@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
+import { useShallow } from 'zustand/react/shallow'
+import { filesRoot, filesWorktree } from '../store/files-root'
+import { FilesRootLabel } from '../fileviewer/FilesRootLabel'
 import { FileTreeBrowser } from '../fileviewer/FileTreeBrowser'
 import { FilesReader, type FilesMode } from '../fileviewer/FilesReader'
 import { FvThread } from '../fileviewer/FvThread'
@@ -14,9 +17,10 @@ function resolveAbs(projectPath: string, rel: string): string {
 }
 
 export function FilesView(): React.JSX.Element {
-  const projectId = useStore((s) => s.filesProjectId)
   const relPath = useStore((s) => s.filesPath)
   const project = useStore((s) => s.projects.find((p) => p.id === s.filesProjectId))
+  const root = useStore((s) => filesRoot(s, s.filesProjectId))
+  const worktree = useStore(useShallow((s) => filesWorktree(s, s.filesProjectId)))
   const selectFilesPath = useStore((s) => s.selectFilesPath)
   const activeId = useStore((s) => s.activeId)
   const closeFiles = useStore((s) => s.closeFiles)
@@ -33,7 +37,7 @@ export function FilesView(): React.JSX.Element {
 
   const hasFile = !!relPath
   const hasSession = !!activeId
-  const absPath = relPath && project ? resolveAbs(project.path, relPath) : undefined
+  const absPath = relPath && root ? resolveAbs(root, relPath) : undefined
   const fileName = relPath?.split('/').pop() ?? ''
 
   const changeMode = (m: FilesMode): void => {
@@ -115,7 +119,7 @@ export function FilesView(): React.JSX.Element {
               onOpenWindow={() =>
                 void window.api.openFileViewer({
                   path: absPath,
-                  ...(project && { project: { id: project.id, name: project.name, path: project.path } })
+                  ...(project && root && { project: { id: project.id, name: project.name, path: root } })
                 })
               }
             />
@@ -136,11 +140,10 @@ export function FilesView(): React.JSX.Element {
         <aside className="fv-rail" aria-label={`Files — ${project?.name ?? 'project'}`}>
           <div className="fvr-head">
             <span className="fvr-title">Files</span>
-            {project && <span className="fvr-root">{project.name}/</span>}
+            {project && <FilesRootLabel name={project.name} worktree={worktree} />}
           </div>
           <FileTreeBrowser
-            projectId={projectId ?? undefined}
-            projectPath={project?.path}
+            root={root}
             selectedPath={relPath ?? undefined}
             onSelect={selectFilesPath}
           />

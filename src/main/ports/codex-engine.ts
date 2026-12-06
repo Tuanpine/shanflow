@@ -6,31 +6,24 @@ import type {
   CodexSignInStart,
   CodexSignInStep,
   EngineAuth,
-  EngineRecheck,
-  PlanUsageSample,
-  SupportedModel
+  PlanUsageSample
 } from '@shared/protocol'
 import type { AsideAnswer } from './agent-run'
 import type { AsideStream } from './aside-fork'
 import type { EngineLimitFeed } from './engine-limit-feed'
 import type { CrossAgentRunner } from './cross-agent'
+import type { EngineAsideSource, ExternalEnginePort } from './external-engine'
 
-export interface CodexEnginePort extends EngineLimitFeed, CrossAgentRunner {
-  modelEntries(): Promise<SupportedModel[]>
-  dispose(): Promise<void> | undefined
-  auth(recheck?: EngineRecheck): Promise<EngineAuth>
-  onAuthChanged(listener: (auth: EngineAuth) => void): () => void
+export interface CodexEnginePort extends ExternalEnginePort, EngineLimitFeed, CrossAgentRunner {
+  readonly engine: 'codex'
   binaryChanged(): Promise<EngineAuth>
-  downloadCodex(): Promise<EngineAuth>
-  cancelDownload(): void
   limitHistory(): PlanUsageSample[]
   approveDeniedAction(reviewId: string, rootThreadId: string): Promise<AutoDenialApproval>
   askAside(sessionId: string, source: CodexAsideSource, ask: AsideQuestion, stream: AsideStream): Promise<AsideAnswer | null>
   readonly signIn: CodexSignInPort
-  dropSession(sessionId: string): void
 }
 
-export type CodexAsideSource = ({ thread: string } | { cwd: string }) & { nextStepsOff?: boolean | undefined }
+export type CodexAsideSource = EngineAsideSource
 
 export interface CodexSignInPort {
   start(start: CodexSignInStart): Promise<CodexSignInStep>

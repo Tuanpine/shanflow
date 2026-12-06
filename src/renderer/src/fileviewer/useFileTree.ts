@@ -11,19 +11,20 @@ export interface FileTreeModel {
   expanded: ReadonlySet<string>
   isExpanded: (dirPath: string) => boolean
   toggle: (dirPath: string) => void
+  expandTo: (dir: string) => void
   expandStep: () => void
   canExpand: boolean
   collapseStep: () => void
   refresh: () => void
 }
 
-function expandedKey(projectId: string): string {
-  return `fileTreeExpanded.${projectId}`
+function expandedKey(root: string): string {
+  return `fileTreeExpanded.${root}`
 }
 
-function readExpanded(projectId: string): Set<string> {
+function readExpanded(root: string): Set<string> {
   try {
-    const raw = JSON.parse(localStorage.getItem(expandedKey(projectId)) ?? '[]')
+    const raw = JSON.parse(localStorage.getItem(expandedKey(root)) ?? '[]')
     return new Set(Array.isArray(raw) ? (raw as string[]) : [])
   } catch {
     return new Set()
@@ -31,17 +32,17 @@ function readExpanded(projectId: string): Set<string> {
 }
 
 function loadDir(
-  projectId: string,
+  root: string,
   dirPath: string,
   setChildren: Dispatch<SetStateAction<Record<string, DirEntry[]>>>,
   setLoading: Dispatch<SetStateAction<ReadonlySet<string>>>
 ): void {
   setLoading((prev) => new Set(prev).add(dirPath))
   window.api
-    .listProjectDir(projectId, dirPath)
+    .listRootDir(root, dirPath)
     .then((entries) => setChildren((prev) => ({ ...prev, [dirPath]: entries })))
     .catch((err) => {
-      log.error('listProjectDir', { dirPath, err: String(err) })
+      log.error('listRootDir', { dirPath, err: String(err) })
       setChildren((prev) => ({ ...prev, [dirPath]: [] }))
     })
     .finally(() =>
@@ -54,7 +55,7 @@ function loadDir(
 }
 
 export function useFileTree(
-  projectId: string | undefined,
+  root: string | undefined,
   revealPath?: string | undefined,
   revealDirs?: ReadonlySet<string> | undefined,
   selectedDir?: string | undefined
@@ -65,17 +66,17 @@ export function useFileTree(
 
   const load = useCallback(
     (dirPath: string): void => {
-      if (projectId) loadDir(projectId, dirPath, setChildren, setLoading)
+      if (root) loadDir(root, dirPath, setChildren, setLoading)
     },
-    [projectId]
+    [root]
   )
 
   useEffect(() => {
     setChildren({})
-    setExpanded(projectId ? readExpanded(projectId) : new Set())
+    setExpanded(root ? readExpanded(root) : new Set())
     setLoading(new Set())
-    if (projectId) load('')
-  }, [projectId, load])
+    if (root) load('')
+  }, [root, load])
 
   useEffect(() => {
     const wanted = revealDirs ? new Set([...expanded, ...revealDirs]) : expanded
@@ -97,8 +98,8 @@ export function useFileTree(
   }, [revealPath])
 
   useEffect(() => {
-    if (projectId) localStorage.setItem(expandedKey(projectId), JSON.stringify([...expanded]))
-  }, [projectId, expanded])
+    if (root) localStorage.setItem(expandedKey(root), JSON.stringify([...expanded]))
+  }, [root, expanded])
 
   const toggle = useCallback((dirPath: string): void => {
     setExpanded((prev) => {
@@ -109,10 +110,15 @@ export function useFileTree(
     })
   }, [])
 
+  const expandTo = useCallback((dir: string): void => {
+    const want = [...pathAncestors(dir), dir]
+    setExpanded((prev) => (want.every((d) => prev.has(d)) ? prev : new Set([...prev, ...want])))
+  }, [])
+
   const refresh = useCallback((): void => {
     setChildren({})
-    if (projectId) load('')
-  }, [projectId, load])
+    if (root) load('')
+  }, [root, load])
 
   const known = Object.values(children).flatMap((entries) =>
     entries.filter((e) => e.kind === 'dir' && !e.ignored).map((e) => e.path)
@@ -136,6 +142,7 @@ export function useFileTree(
     expanded,
     isExpanded: (p) => expanded.has(p),
     toggle,
+    expandTo,
     expandStep: expand,
     canExpand: toExpand.size > expanded.size,
     collapseStep: collapse,

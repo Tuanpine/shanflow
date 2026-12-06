@@ -5,12 +5,14 @@ import type { FileChange, PrDraft } from '@shared/protocol'
 import { useStore } from '../../store'
 import { sessionStatus } from '../../store/session-status'
 import { useCompareScope } from '../changes/useCompareScope'
-import { commitReceipt, computeBuildNote, reviewEmptyLine } from './reviewLogic'
+import { openAtRef } from '../lib/openFile'
+import { commitReceipt, computeBuildNote, offBranch, reviewEmptyLine } from './reviewLogic'
 import { usePendingReviewIntents } from './usePendingReviewIntents'
 import type { ReviewVM } from './reviewVm'
 import { trace } from '../lib/trace'
 import { reviewEscKey } from './reviewEsc'
 import { usePushFlow } from '../changes/push/usePushFlow'
+import { usePickedFindings } from './findings/useFindingsForReader'
 
 const log = trace('review')
 
@@ -96,17 +98,24 @@ export function useReviewState(): ReviewVM {
   }, [])
 
   const branchScoped = revScope.kind === 'branch'
+  const away = offBranch(revScope)
   const activeSummary = branchScoped ? (branchChanges?.summary ?? null) : (changes ?? null)
   const files = activeSummary?.files ?? []
   const workingFiles = changes?.files ?? []
   const selected: FileChange | undefined = files.find((f) => f.path === selectedPath) ?? files[0]
   selRef.current = selected?.path ?? null
+  const { findings, walked, unlisted } = usePickedFindings(activeId, {
+    listed: activeSummary?.files,
+    picked: selectedPath,
+    shown: selected?.path,
+    ownHead: false
+  })
   useEffect(() => {
-    if (selected && selectedPath != null && selected.path !== selectedPath) {
+    if (selected && selectedPath != null && selected.path !== selectedPath && selectedPath !== walked) {
       setNotice(`Changes updated — now showing ${selected.fileName}`)
       setSelectedPath(selected.path)
     }
-  }, [selected, selectedPath])
+  }, [selected, selectedPath, walked])
 
   useEffect(() => {
     useStore.getState().reconcileReviewIncluded((changes?.files ?? []).map((f) => f.path))
@@ -155,7 +164,8 @@ export function useReviewState(): ReviewVM {
     workingSummary: changes ?? null,
     fileCount: files.length,
     branchChanges,
-    base: branchScoped ? revScope.base : ''
+    base: branchScoped ? revScope.base : '',
+    branch: away
   })
 
   const back = (): void => {
@@ -209,11 +219,14 @@ export function useReviewState(): ReviewVM {
     branchChanges,
     tmOn,
     branchScoped,
+    readOnly: away != null,
     activeSummary,
     files,
     workingFiles,
     selected,
     startAt,
+    findings,
+    unlisted,
     selectedPaths,
     buildNote,
     emptyLine,
@@ -231,7 +244,10 @@ export function useReviewState(): ReviewVM {
     setAllIncluded,
     toggleInclude,
     toggleChange,
-    openFile: (path, line) => useStore.getState().browseFile(path, line),
+    openFile: (path, line) => {
+      if (away && activeId) void openAtRef({ sessionId: activeId, ref: away, path, line })
+      else useStore.getState().browseFile(path, line)
+    },
     trackFiles: (paths) => {
       if (activeId) void useStore.getState().trackReviewFiles(activeId, paths)
     },

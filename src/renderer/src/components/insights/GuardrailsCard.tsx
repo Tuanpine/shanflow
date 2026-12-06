@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { UsageEngine, UsageGuardrails } from '@shared/protocol'
+import { isExternalEngine } from '@shared/engines'
 import { formatTokens } from '../../store'
 import { RowMark } from './EngineSeg'
 
@@ -15,7 +16,7 @@ export function GuardrailsCard({
   engine: UsageEngine
   marks: boolean
 }): React.JSX.Element | null {
-  if (!guardrails || engine === 'codex' || guardrails.autoCompactions === 0) return null
+  if (!guardrails || (engine !== 'all' && isExternalEngine(engine)) || guardrails.autoCompactions === 0) return null
   return (
     <>
       <div className="section-lbl">

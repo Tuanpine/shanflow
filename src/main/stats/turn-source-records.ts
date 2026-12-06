@@ -52,6 +52,7 @@ class SessionOwners {
 
 function tokenTurn(r: TokenTurnRecord): TokenTurn {
   const turn: TokenTurn = { at: r.at, tokens: r.input + r.output, inputTotal: r.input, cacheRead: r.cachedInput, model: r.model ?? null }
+  if (r.serviceTier && r.serviceTier !== 'standard') turn.serviceTier = r.serviceTier
   return r.contextTokens === undefined ? turn : { ...turn, promptTokens: r.contextTokens }
 }
 

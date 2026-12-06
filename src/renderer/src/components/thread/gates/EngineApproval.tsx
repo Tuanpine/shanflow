@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { PermissionDecision } from '@shared/protocol'
+import { ENGINE_NAME } from '@shared/engines'
 import { useStore, type ThreadItem } from '../../../store'
 import { sessionEngineOf } from '../../../store/context-window'
 import { trace } from '../../lib/trace'
@@ -50,7 +51,7 @@ export function EngineApproval({ item }: { item: PermItem }) {
           </>
         }
       >
-        {approvalTitle(request, engine === 'codex' ? 'Codex' : 'Claude')}
+        {approvalTitle(request, ENGINE_NAME[engine])}
       </DcHead>
       {why && <div className="dc-note perm-why">{why}</div>}
       <ApprovalBody request={request} />

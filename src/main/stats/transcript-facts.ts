@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { ServiceTier } from '@shared/pricing'
 import { modelLabelFromRaw } from '@shared/protocol'
 import {
   classifyQueuedCommandFrame,
@@ -34,6 +35,7 @@ export interface TokenTurn {
   cacheWrite?: number
   cacheWrite1h?: number
   promptTokens?: number
+  serviceTier?: ServiceTier
   messageId?: string
 }
 

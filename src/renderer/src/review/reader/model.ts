@@ -85,11 +85,39 @@ export const foldStep = (count: number): number => (count - FOLD_STEP < 4 ? coun
 
 export type Opened = ReadonlyMap<string, number>
 
-export function foldSegs(
-  segs: Seg[],
-  scopes: Map<number, string>,
-  o: { collapse: boolean; opened: Opened; query: string }
-): Seg[] {
+export interface FoldOpts {
+  collapse: boolean
+  opened: Opened
+  query: string
+  reveal?: readonly [number, number] | undefined
+}
+
+type Ctx = Extract<Seg, { t: 'ctx' }>
+
+const stretch = (lines: Ctx[], scope: string): Seg[] =>
+  lines.length < 4 ? lines : [{ t: 'fold', key: `r${lines[0]!.o}`, count: lines.length, scope, expandable: true }]
+
+function revealRun(run: Ctx[], [head, end]: [number, number], o: FoldOpts, scope: string): Seg[] | null {
+  if (!o.reveal) return null
+  const [a, b] = o.reveal
+  const hidden = run.slice(head, end)
+  const i0 = hidden.findIndex((l) => l.n >= a && l.n <= b)
+  if (i0 < 0) return null
+  const i1 = hidden.findLastIndex((l) => l.n >= a && l.n <= b)
+  const from = head + Math.max(0, i0 - K)
+  const to = head + Math.min(hidden.length - 1, i1 + K)
+  const before = run.slice(head, from)
+  const after = run.slice(to + 1, end)
+  if ([before[0], after[0]].some((l) => l && o.opened.has(`r${l.o}`))) return run
+  return [...run.slice(0, head), ...stretch(before, ''), ...run.slice(from, to + 1), ...stretch(after, scope), ...run.slice(end)]
+}
+
+function folded(run: Ctx[], [head, end]: [number, number], shown: number, fold: Seg): Seg[] {
+  const up = head === 0 && end < run.length
+  return [...run.slice(0, head + (up ? 0 : shown)), fold, ...run.slice(end - (up ? shown : 0))]
+}
+
+export function foldSegs(segs: Seg[], scopes: Map<number, string>, o: FoldOpts): Seg[] {
   const out: Seg[] = []
   const q = o.query.toLowerCase()
   let run: Extract<Seg, { t: 'ctx' }>[] = []
@@ -104,14 +132,10 @@ export function foldSegs(
     const hit = q !== '' && hidden.some((l) => l.text.toLowerCase().includes(q))
     const shown = o.opened.get(key) ?? 0
     const left = hidden.length - shown
-    if (!o.collapse || left < 4 || hit) out.push(...run)
-    else {
-      const next = run[L - tail]?.n ?? -1
-      const up = head === 0 && !isLast
-      out.push(...run.slice(0, head + (up ? 0 : shown)))
-      out.push({ t: 'fold', key, count: left, scope: scopes.get(next) ?? '', expandable: true })
-      out.push(...run.slice(L - tail - (up ? shown : 0)))
-    }
+    const scope = scopes.get(run[L - tail]?.n ?? -1) ?? ''
+    const span: [number, number] = [head, L - tail]
+    const revealed = !o.collapse || left < 4 || hit ? run : revealRun(run, span, o, scope)
+    out.push(...(revealed ?? folded(run, span, shown, { t: 'fold', key, count: left, scope, expandable: true })))
     run = []
   }
   segs.forEach((s, i) => {
@@ -131,17 +155,25 @@ export interface FileModel {
   segs: Seg[]
   changes: Change[]
   whole: boolean
+  digits: number
 }
 
-export function buildModel(
-  lines: DiffLine[],
-  full: string | null,
-  o: { collapse: boolean; opened: Opened; query: string }
-): FileModel {
+function lastLineDigits(segs: Seg[]): number {
+  let max = 1
+  for (const s of segs) {
+    if (s.t === 'ctx') max = Math.max(max, s.o, s.n)
+    else if (s.t === 'chg') max = Math.max(max, s.c.del.at(-1)?.o ?? 0, s.c.add.at(-1)?.n ?? 0)
+  }
+  return String(max).length
+}
+
+export function buildModel(lines: DiffLine[], full: string | null, o: FoldOpts): FileModel {
   const parsed = segmentDiff(lines)
   if (full == null) {
-    return { segs: foldSegs(parsed.segs, parsed.scopes, o), changes: parsed.changes, whole: false }
+    const segs = foldSegs(parsed.segs, parsed.scopes, o)
+    return { segs, changes: parsed.changes, whole: false, digits: lastLineDigits(parsed.segs) }
   }
   const whole = segmentDiff(fullFileDiff(full, lines))
-  return { segs: foldSegs(whole.segs, parsed.scopes, o), changes: whole.changes, whole: true }
+  const segs = foldSegs(whole.segs, parsed.scopes, o)
+  return { segs, changes: whole.changes, whole: true, digits: lastLineDigits(whole.segs) }
 }

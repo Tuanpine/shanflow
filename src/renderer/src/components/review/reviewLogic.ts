@@ -8,6 +8,9 @@ import type {
   FileChange,
   VcsState
 } from '@shared/protocol'
+import type { ReviewScope } from '../changes/ScopeChip'
+
+export const offBranch = (scope: ReviewScope): string | undefined => (scope.kind === 'branch' ? scope.branch : undefined)
 
 export const CHANGE_STATUS: Record<ChangeType, { word: string; cls: string }> = {
   M: { word: 'modified', cls: '' },
@@ -38,19 +41,20 @@ export function reviewEmptyLine(o: {
   fileCount: number
   branchChanges: BranchChanges | null
   base: string
+  branch?: string | undefined
 }): string | null {
   if (!o.branchScoped) {
     if (o.workingSummary && !o.workingSummary.isGit)
       return 'This project is not under version control — changes need git.'
     return o.fileCount === 0 ? 'No changes yet — diffs appear as the agent works.' : null
   }
-  if (o.branchChanges == null) return `Comparing to ${o.base}…`
+  if (o.branchChanges == null) return o.branch ? `Comparing ${o.branch} to ${o.base}…` : `Comparing to ${o.base}…`
   if (o.branchChanges.mergeBase == null) {
     return o.branchChanges.reason === 'unknown-ref'
       ? 'Branch not found — it may have been deleted.'
       : `No common history with ${o.branchChanges.base} — nothing to compare.`
   }
-  return o.fileCount === 0 ? 'No changes on this branch yet.' : null
+  return o.fileCount === 0 ? `No changes on ${o.branch ?? 'this branch'} yet.` : null
 }
 
 type Run = [firstOld: number, dels: number, firstNew: number, adds: number]

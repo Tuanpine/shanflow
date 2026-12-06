@@ -1,24 +1,12 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { execFile } from 'node:child_process'
 import { basename } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { promisify } from 'node:util'
 import { logger } from '../platform/logger'
+import type { ProcessRow, ProcessTable } from '../platform/process-table'
 import { unwrapShell } from './cards'
 import type { ReapTarget } from './command-ledger'
 
-export interface ProcessRow {
-  pid: number
-  ppid: number
-  pgid: number
-  startedAtMs: number
-  command: string
-}
-
-export interface ProcessTable {
-  list(): Promise<ProcessRow[]>
-  cwdOf?: ((pid: number) => Promise<string | undefined>) | undefined
-}
+export { psProcessTable, type ProcessRow, type ProcessTable } from '../platform/process-table'
 
 export interface ReapResult {
   killedPgids: number[]
@@ -40,13 +28,6 @@ const SIGKILL_AFTER_MS = 500
 export const START_TIE_BREAK_MS = 2_000
 const CODE_MODE_HOST = 'codex-code-mode-host'
 const SANDBOX_EXEC = /^(?:\S*\/)?sandbox-exec\s.*?\s--\s(.+)$/
-const PS_ARGS = ['-A', '-o', 'pid=,ppid=,pgid=,lstart=,command=']
-const PS_ROW = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\w{3}\s+\w{3}\s+\d{1,2}\s+\d{1,2}:\d{2}:\d{2}\s+\d{4})\s+(.*)$/
-
-const execFileAsync = promisify(execFile)
-
-export const psProcessTable: ProcessTable = { list: listProcesses }
-
 const signalGroup: GroupSignal = (pgid, sig) => {
   process.kill(-pgid, sig)
 }
@@ -212,19 +193,4 @@ export function runsAnyOf(row: ProcessRow, targets: ReapTarget[]): boolean {
 
 export function isCodeModeHost(command: string): boolean {
   return basename(command.trim().split(/\s+/)[0] ?? '').startsWith(CODE_MODE_HOST)
-}
-
-async function listProcesses(): Promise<ProcessRow[]> {
-  const { stdout } = await execFileAsync('/bin/ps', PS_ARGS, {
-    env: { ...process.env, LC_ALL: 'C' },
-    maxBuffer: 16 * 1024 * 1024
-  })
-  return stdout.split('\n').flatMap(parseRow)
-}
-
-function parseRow(line: string): ProcessRow[] {
-  const m = PS_ROW.exec(line)
-  const startedAtMs = m ? Date.parse(m[4] ?? '') : NaN
-  if (!m || Number.isNaN(startedAtMs)) return []
-  return [{ pid: Number(m[1]), ppid: Number(m[2]), pgid: Number(m[3]), startedAtMs, command: m[5] ?? '' }]
 }

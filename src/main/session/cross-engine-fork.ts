@@ -2,16 +2,16 @@
 import { randomUUID } from 'crypto'
 import type { AgentEngine, Session } from '@shared/protocol'
 import { asAgentSessionId, sessionRoot } from '@shared/protocol'
-import { ENGINE_NAME, sessionEngine } from '@shared/codex'
+import { ENGINE_NAME, carryTargets, sessionEngine } from '@shared/engines'
 import { UNAVAILABLE_WHY } from '@shared/nesting'
-import type { CarriedConversation, CarrySeedParams, CarrySource, EngineCarry, Ports } from '../ports'
+import type { CarriedConversation, CarryRequest, CarrySeedParams, EngineCarry, Ports } from '../ports'
 import { logger } from '../platform/logger'
 import { EngineGate } from './lineage/engine-gate'
 import { forkOnto } from './fork-onto'
 
 const slog = logger('session-fork-rewind')
 
-type CrossEngineForkPorts = Pick<Ports, 'sessionStore' | 'transcripts' | 'carry' | 'codexEngine' | 'planUsageCache'>
+type CrossEngineForkPorts = Pick<Ports, 'sessionStore' | 'transcripts' | 'carry' | 'codexEngine' | 'antigravityEngine' | 'planUsageCache'>
 
 export interface CrossEngineForkHost {
   carrySeedParams(session: Session): Omit<CarrySeedParams, 'agentSessionId'>
@@ -25,12 +25,14 @@ export class CrossEngineFork {
 
   public async fork(source: Session, target: AgentEngine, anchor: string | undefined): Promise<Session> {
     const carry = this.ports.carry
-    if (!carry) throw new Error(`Forking onto ${ENGINE_NAME[target]} isn’t available.`)
+    if (!carry || !carryTargets(sessionEngine(source)).includes(target)) throw new Error(`Forking onto ${ENGINE_NAME[target]} isn’t available.`)
     const reason = await new EngineGate(this.ports).unavailable(target)
     if (reason) throw new Error(`Can’t fork onto ${ENGINE_NAME[target]}: ${UNAVAILABLE_WHY[reason]}.`)
     const fork = forkOnto(source, target, Date.now())
-    const from = source.agentSessionId ? { agentSessionId: source.agentSessionId, cwd: sessionRoot(source), anchor } : undefined
-    const carried = from ? await this.carry(carry, from, fork) : undefined
+    const from = source.agentSessionId
+      ? { engine: sessionEngine(source), agentSessionId: source.agentSessionId, cwd: sessionRoot(source), anchor }
+      : undefined
+    const carried = from ? await this.carry(carry, from, fork, target) : undefined
     if (carried) {
       fork.agentSessionId = asAgentSessionId(carried.agentSessionId)
       const { turns, summary, omitted } = carried
@@ -45,17 +47,12 @@ export class CrossEngineFork {
     return fork
   }
 
-  private carry(carry: EngineCarry, from: CarrySource, fork: Session): Promise<CarriedConversation | undefined> {
-    return fork.engine === 'codex' ? carry.toCodex(from) : this.seedClaude(carry, from, fork)
-  }
-
-  private async seedClaude(carry: EngineCarry, from: CarrySource, fork: Session): Promise<CarriedConversation | undefined> {
-    const history = await this.ports.transcripts.getHistory(from.cwd, from.agentSessionId, { all: true })
+  private async carry(carry: EngineCarry, source: CarryRequest['source'], fork: Session, target: AgentEngine): Promise<CarriedConversation | undefined> {
     const agentSessionId = randomUUID()
     fork.agentSessionId = asAgentSessionId(agentSessionId)
     this.ports.sessionStore.upsertSession(fork)
     try {
-      const carried = await carry.toClaude(history, from.anchor, { ...this.host.carrySeedParams(fork), agentSessionId })
+      const carried = await carry.into(target, { source, seed: { ...this.host.carrySeedParams(fork), agentSessionId } })
       if (!carried) delete fork.agentSessionId
       return carried
     } catch (e) {

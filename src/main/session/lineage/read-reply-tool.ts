@@ -2,7 +2,8 @@
 import { z } from 'zod'
 import { sessionRoot, type HistoryPage, type Session } from '@shared/protocol'
 import { GIST_CUT } from '@shared/nesting'
-import type { AppToolDef, AppToolServer, Ports } from '../../ports'
+import type { AppToolDef, AppToolServer, EnginePolicy, Ports } from '../../ports'
+import { reachRefusal, sessionRef } from '../session-lookup'
 import { MESSAGE_BUS_SERVER } from '../../app-mcp-names'
 
 export const READ_REPLY_MAX_CHARS = 60_000
@@ -24,6 +25,7 @@ export const READ_REPLY_TOOLS: readonly AppToolDef[] = [
 export interface ReadReplyDeps {
   sessions: Pick<Ports['sessionStore'], 'getSession'>
   transcripts: Pick<Ports['transcripts'], 'getHistory'>
+  policy?: Pick<EnginePolicy, 'refusal'> | undefined
 }
 
 function lastReply(page: HistoryPage): string | undefined {
@@ -40,7 +42,11 @@ function capped(text: string): string {
 }
 
 async function readReply(deps: ReadReplyDeps, origin: string, id: string): Promise<string> {
+  const caller = deps.sessions.getSession(origin)
   const child: Session | undefined = deps.sessions.getSession(id.trim())
+  const refusal =
+    caller && (child ? deps.policy?.refusal(sessionRef(caller), sessionRef(child), 'message') : reachRefusal(deps.policy, caller, 'message'))
+  if (refusal) return refusal
   if (!child || child.parentId !== origin) return `Error: ${JSON.stringify(id)} isn't a session you started. Use the session id from its report.`
   if (!child.agentSessionId) return 'That session has no reply yet.'
   const page = await deps.transcripts.getHistory(sessionRoot(child), child.agentSessionId, { tail: true })

@@ -10,6 +10,7 @@ import { MarkdownText } from '../MarkdownText'
 import { weekdayClock } from '../../schedules/when-words'
 import { trace } from '../../lib/trace'
 import { FactDot } from '../../lib/FactDot'
+import { FindingRow } from '../review/FindingRow'
 
 const log = trace('thread')
 
@@ -37,11 +38,11 @@ export const ReportTurn = memo(function ReportTurn({ item }: { item: UserItem })
   )
 })
 
-function ReportLine({ row, at }: { row: ChildReportRow; at: number | undefined }) {
+export function ReportLine({ row, at }: { row: ChildReportRow; at: number | undefined }) {
   const listed = useStore((s) => s.sessions.some((x) => x.id === row.childId))
   const openSession = useStore((s) => s.openSession)
   const [open, setOpen] = useState(false)
-  const words = !!row.gist
+  const words = hasBody(row)
   const openChild = (): void => {
     if (!listed) return
     log('report-open', { childId: row.childId })
@@ -68,6 +69,7 @@ function ReportLine({ row, at }: { row: ChildReportRow; at: number | undefined }
         </span>
         <span className="act-status">
           <Outcome outcome={row.outcome} engine={row.engine} />
+          <OpenFindings n={row.findings?.length ?? 0} />
           {at !== undefined && (
             <time className="act-stat t" dateTime={new Date(at).toISOString()} data-tip={absoluteTime(at)}>
               {formatClock(at)}
@@ -89,8 +91,30 @@ function ReportLine({ row, at }: { row: ChildReportRow; at: number | undefined }
         </span>
         {words && <ChevronRight className="act-chev" aria-hidden="true" />}
       </div>
-      {open && <Gist gist={row.gist} onRest={openChild} />}
+      {open && <ReportBody row={row} onRest={openChild} />}
     </div>
+  )
+}
+
+const hasBody = (row: ChildReportRow): boolean => !!row.gist || !!row.findings?.length
+
+function OpenFindings({ n }: { n: number }) {
+  if (!n) return null
+  return <span className="act-stat">{n === 1 ? '1 open finding' : `${n} open findings`}</span>
+}
+
+function ReportBody({ row, onRest }: { row: ChildReportRow; onRest: () => void }) {
+  return (
+    <>
+      {!!row.findings?.length && (
+        <div className="cr-list cr-rp">
+          {row.findings.map((f, i) => (
+            <FindingRow key={i} item={{ ...f, status: 'open' }} />
+          ))}
+        </div>
+      )}
+      {!!row.gist && <Gist gist={row.gist} onRest={onRest} />}
+    </>
   )
 }
 

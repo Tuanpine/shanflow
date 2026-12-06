@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { AgentEngine, ThinkingMode } from '@shared/protocol'
+import { ENGINE_IDS, capsOf } from '@shared/engines'
 
 export type EffortRung = ThinkingMode
 
@@ -27,15 +28,27 @@ export const RUNGS: { value: EffortRung; label: string; level: string; education
   }
 ]
 
-export const CODEX_RUNGS: typeof RUNGS = [
-  ...RUNGS.filter((r) => r.value !== 'max' && r.value !== 'ultra'),
-  {
-    value: 'ultra',
-    label: 'Ultra',
-    level: 'ultra',
-    education: 'Ultra — deepest reasoning; Codex hands work to sub-agents without being asked'
-  }
-]
+const OWN_RUNGS: Record<AgentEngine, Partial<Record<EffortRung, (typeof RUNGS)[number]>>> = {
+  claude: {},
+  codex: {
+    ultra: {
+      value: 'ultra',
+      label: 'Ultra',
+      level: 'ultra',
+      education: 'Ultra — deepest reasoning; Codex hands work to sub-agents without being asked'
+    }
+  },
+  antigravity: {}
+}
+
+function ladderOf(e: AgentEngine): typeof RUNGS {
+  const ladder = capsOf(e).efforts.map((v) => OWN_RUNGS[e][v] ?? RUNGS.find((r) => r.value === v)!)
+  return ladder.length === RUNGS.length && ladder.every((r, i) => r === RUNGS[i]) ? RUNGS : ladder
+}
+
+const LADDERS = Object.fromEntries(ENGINE_IDS.map((e) => [e, ladderOf(e)])) as Record<AgentEngine, typeof RUNGS>
+
+export const CODEX_RUNGS: typeof RUNGS = LADDERS.codex
 
 export interface TierCopy {
   readonly mark?: string
@@ -45,11 +58,12 @@ const TIER_COPY: Record<AgentEngine, TierCopy> = {
   claude: {
     mark: '· workflows on'
   },
-  codex: {}
+  codex: {},
+  antigravity: {}
 }
 
 export function rungsFor(engine: AgentEngine): typeof RUNGS {
-  return engine === 'codex' ? CODEX_RUNGS : RUNGS
+  return LADDERS[engine]
 }
 
 export function tierCopy(engine: AgentEngine): TierCopy {

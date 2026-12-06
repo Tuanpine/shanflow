@@ -4,6 +4,7 @@ import type {
   AgentEngine,
   AgentEvent,
   EngineState,
+  ExternalEngine,
   HistoryPage,
   IsolationSetup,
   OptionOverrides,
@@ -15,10 +16,10 @@ import type {
   SessionId
 } from '@shared/protocol'
 import { ownsWorktree } from '@shared/protocol'
-import { modelEngine, sessionEngine } from '@shared/codex'
+import { capsOf, isExternalEngine, modelEngine, planAllowed, sessionEngine } from '@shared/engines'
 import { engineDefaults } from '@shared/options'
 import { parseProviderModel } from '@shared/providers'
-import type { Ports, ProjectDefaults, RepeatSessionInfo, RepeatSessionState, RunSession, ScheduleLauncher } from '../../ports'
+import { externalEngine, externalEngines, type Ports, type ProjectDefaults, type RepeatSessionInfo, type RepeatSessionState, type RunSession, type ScheduleLauncher } from '../../ports'
 import { buildRepeatFrame, buildRunFrame, scheduledNest, sendsUnframed } from '../../transcript'
 import { RUN_LOG_CAP } from '../../schedule/run-log'
 import { logger } from '../../platform/logger'
@@ -32,10 +33,10 @@ import type { UnattendedSessions } from './unattended'
 const log = logger('schedule-launcher')
 
 const NOT_GIT = "The project folder isn't a git repository, so the run can't have a worktree of its own."
-const CODEX_MISSING: ReadonlySet<EngineState> = new Set(['missing', 'unsupported', 'cant-start'])
+const ENGINE_MISSING: ReadonlySet<EngineState> = new Set(['missing', 'unsupported', 'cant-start'])
 
 export interface ScheduleLauncherDeps {
-  ports: Pick<Ports, 'sessionStore' | 'projectStore' | 'settings' | 'codexEngine' | 'usage'>
+  ports: Pick<Ports, 'sessionStore' | 'projectStore' | 'settings' | 'codexEngine' | 'antigravityEngine' | 'usage'>
   lifecycle: Pick<SessionLifecycle, 'createSession' | 'deleteSession' | 'archiveSession'>
   engine: Pick<TurnEngine, 'runTurn' | 'sendPrompt' | 'isRunning'>
   config: Pick<TurnConfigResolver, 'effectiveOptions'>
@@ -49,11 +50,11 @@ export interface ScheduleLauncherDeps {
 }
 
 export class SessionScheduleLauncher implements ScheduleLauncher {
-  private codexState: EngineState | undefined
-  private codexModels: ReadonlySet<string> | undefined
+  private readonly engineStates: Partial<Record<ExternalEngine, EngineState>> = {}
+  private readonly engineModels: Partial<Record<ExternalEngine, ReadonlySet<string>>> = {}
 
   public constructor(private readonly deps: ScheduleLauncherDeps) {
-    deps.ports.codexEngine?.onAuthChanged((auth) => (this.codexState = auth.state))
+    for (const port of externalEngines(deps.ports)) port.onAuthChanged((auth) => (this.engineStates[port.engine] = auth.state))
   }
 
   public preflight(task: ScheduledTask): RunWhy | null {
@@ -141,7 +142,7 @@ export class SessionScheduleLauncher implements ScheduleLauncher {
     const runsOn = engine ?? modelEngine(own?.model ?? app.model)
     const { model, thinking } = engineDefaults(runsOn, own, app)
     const mode = own?.permissionMode ?? app.permissionMode
-    const permissionMode = runsOn === 'codex' && mode === 'plan' ? 'default' : mode
+    const permissionMode = mode === 'plan' && !planAllowed(runsOn) ? 'default' : mode
     return { name: project.name, engine: runsOn, model, effort: thinking, permissionMode }
   }
 
@@ -168,26 +169,28 @@ export class SessionScheduleLauncher implements ScheduleLauncher {
   }
 
   private engineDown(engine: AgentEngine): RunWhy | undefined {
-    if (engine !== 'codex') return undefined
-    const state = this.codexState
-    if (!this.deps.ports.codexEngine || (state && CODEX_MISSING.has(state))) return { kind: 'engine-unavailable', engine }
+    if (!capsOf(engine).schedules) return { kind: 'engine-unavailable', engine }
+    if (!isExternalEngine(engine)) return undefined
+    const state = this.engineStates[engine]
+    if (!externalEngine(this.deps.ports, engine) || (state && ENGINE_MISSING.has(state))) return { kind: 'engine-unavailable', engine }
     return state === 'signed-out' || state === 'rejected' ? { kind: 'signed-out', engine } : undefined
   }
 
   private modelListed(model: string): boolean {
-    if (modelEngine(model) === 'codex') return this.codexListed(model)
+    const engine = modelEngine(model)
+    if (isExternalEngine(engine)) return this.engineListed(engine, model)
     if (parseProviderModel(model).provider) return true
     return this.deps.modelSupported?.(model) ?? true
   }
 
-  private codexListed(model: string): boolean {
-    void this.deps.ports.codexEngine?.modelEntries().then(
+  private engineListed(engine: ExternalEngine, model: string): boolean {
+    void externalEngine(this.deps.ports, engine)?.modelEntries().then(
       (models) => {
-        if (models.length) this.codexModels = new Set(models.map((m) => m.value))
+        if (models.length) this.engineModels[engine] = new Set(models.map((m) => m.value))
       },
       () => undefined
     )
-    return this.codexModels?.has(model) ?? true
+    return this.engineModels[engine]?.has(model) ?? true
   }
 
   private async cleanOwnWorktree(session: Session): Promise<boolean> {

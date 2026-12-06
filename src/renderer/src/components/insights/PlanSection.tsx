@@ -33,6 +33,7 @@ export function PlanSection({
   const claude = plan ? claudePlan(plan) : null
   const codex = codexPlan(limits, now)
 
+  if (engine === 'antigravity') return null
   if (engine === 'codex') {
     if (!codex) return null
     const curve = hasCurve(weeklyBucket(codex.weekly), codexHistory, now)

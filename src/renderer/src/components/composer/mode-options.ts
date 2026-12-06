@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { AgentEngine, PermissionMode } from '@shared/protocol'
+import { capsOf, planAllowed } from '@shared/engines'
 
 export interface ModeMarker {
   label: string
@@ -57,12 +58,27 @@ const CODEX_MODES: ModeOption[] = MODES.filter((m) => m.value !== 'plan').map((m
   ...(m.value === 'bypass' ? { marker: UNSANDBOXED } : {})
 }))
 
-export function modesFor(engine: AgentEngine): ModeOption[] {
-  return engine === 'codex' ? CODEX_MODES : MODES
+const AGY_DESC: Partial<Record<PermissionMode, string>> = {
+  auto: 'Edits, commands and web proceed; other tools still ask'
 }
+
+const AGY_MODES: ModeOption[] = MODES.map((m) => ({ ...m, desc: AGY_DESC[m.value] ?? m.desc }))
+
+const ENGINE_MODES: Record<AgentEngine, ModeOption[]> = { claude: MODES, codex: CODEX_MODES, antigravity: AGY_MODES }
+
+export function modesFor(engine: AgentEngine): ModeOption[] {
+  const own = capsOf(engine).modes
+  return ENGINE_MODES[engine].filter((m) => own.includes(m.value))
+}
+
+export function appliesNextTurn(engine: AgentEngine, from: PermissionMode, to: PermissionMode): boolean {
+  return from !== to && !capsOf(engine).liveMode
+}
+
+export const NEXT_TURN: ModeMarker = { label: 'Next turn', tip: 'Applies next turn' }
 
 export const REVIEW_LOCK_TEACH = 'Review session is read-only'
 
 export function shownMode(engine: AgentEngine, mode: PermissionMode): PermissionMode {
-  return engine === 'codex' && mode === 'plan' ? 'default' : mode
+  return mode === 'plan' && !planAllowed(engine) ? 'default' : mode
 }

@@ -8,6 +8,7 @@ import { fileSteps } from '../../review/reader/fileSteps'
 import type { ReviewVM } from './reviewVm'
 import { MaximizeButton } from '../lib/placement/MaximizeButton'
 import { useHistoryOn } from './HistoryReaderPane'
+import { UnlistedIdent } from './findings/FindingAlone'
 
 export function useFileHead(rx: ReviewVM): {
   title: React.ReactNode
@@ -18,6 +19,15 @@ export function useFileHead(rx: ReviewVM): {
   const historyOn = useHistoryOn()
   const past = rx.tmOn || historyOn
   const f = past ? undefined : rx.selected
+  const unlisted = past ? null : rx.unlisted
+  if (unlisted) {
+    const line = rx.findings?.items.find((x) => x.id === rx.findings?.curId)?.line ?? 1
+    return {
+      title: <UnlistedIdent path={unlisted} />,
+      fileActs: <FileActs onOpen={rx.openFile ? () => rx.openFile!(unlisted, line) : undefined} />,
+      openRef
+    }
+  }
   if (!f) return { title: rx.tmOn ? 'History' : 'Changes', fileActs: null, openRef }
   return {
     title: <FileIdent file={f} />,

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { createContext, useCallback, useContext, useEffect, useRef } from 'react'
 import type { DirEntry } from '@shared/protocol'
-import { FileTypeIcon } from '../components/icons'
+import { DirIcon, FileTypeIcon } from '../components/icons'
 import { GitWord, gitClass, gitMarkOf, gitPathTip, type GitMark } from '../components/lib/gitStatus'
 import { useGitFiles } from '../components/lib/useGitFiles'
 import { isCmdOrCtrl } from '../components/lib/keyboard'
@@ -14,12 +14,6 @@ const Chevron = (): React.JSX.Element => (
     <path d="M3 1.5L7 5l-4 3.5" />
   </svg>
 )
-const DirIcon = (): React.JSX.Element => (
-  <svg className="dir-ico" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.2">
-    <path d="M2 4.2h3.2l1.1 1.3H12v6.3H2z" />
-  </svg>
-)
-
 const TreeGit = createContext<(rel: string) => GitMark | null>(() => null)
 const MenuFor = createContext<string | null>(null)
 
@@ -177,6 +171,10 @@ function DirNode({
 }): React.JSX.Element {
   const open = filter ? true : tree.isExpanded(entry.path)
   const picked = selectedPath === entry.path
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (picked) row.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [picked])
   const menuOn = useContext(MenuFor) === entry.path
   const pick = (): void => {
     tree.toggle(entry.path)
@@ -185,6 +183,7 @@ function DirNode({
   return (
     <div className={`tnode${open ? '' : ' collapsed'}`}>
       <div
+        ref={row}
         className={`dir-row${picked ? ' cur' : ''}${entry.ignored ? ' ignored' : ''}${menuOn ? ' menu-for' : ''}`}
         role="treeitem"
         aria-expanded={open}

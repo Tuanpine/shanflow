@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { ChangesSummary, ChangeType, FileChange, GitCommit, GitLogPage } from '@shared/protocol'
+import type { BranchChanges, ChangesSummary, ChangeType, FileChange, GitCommit, GitLogPage } from '@shared/protocol'
 import { clog, git, isGitRepo, repoPathOf } from './git-exec'
 import { fileChangeOf } from './diff-parse'
 
@@ -121,20 +121,37 @@ function summaryOf(files: FileChange[]): ChangesSummary {
 
 export async function commitChanges(cwd: string, hash: string): Promise<ChangesSummary> {
   if (!(await isGitRepo(cwd))) return { files: [], additions: 0, deletions: 0, isGit: false }
-  const parent = await parentOf(cwd, hash)
+  return rangeChanges(cwd, await parentOf(cwd, hash), hash)
+}
+
+async function rangeChanges(cwd: string, from: string, to: string): Promise<ChangesSummary> {
   try {
-    const entries = parseNameStatus(await git(cwd, [...QP, 'diff', '--name-status', '-z', '-M', parent, hash]))
-    const byPath = chunksByPath(await git(cwd, [...QP, 'diff', '-M', parent, hash]))
+    const entries = parseNameStatus(await git(cwd, [...QP, 'diff', '--name-status', '-z', '-M', from, to]))
+    const byPath = chunksByPath(await git(cwd, [...QP, 'diff', '-M', from, to]))
     const files: FileChange[] = []
     for (const e of entries) {
-      const one = byPath.get(e.path) ?? (await git(cwd, [...QP, 'diff', '-M', parent, hash, '--', ...(e.oldPath ? [e.oldPath] : []), e.path]).catch(() => ''))
+      const one = byPath.get(e.path) ?? (await git(cwd, [...QP, 'diff', '-M', from, to, '--', ...(e.oldPath ? [e.oldPath] : []), e.path]).catch(() => ''))
       files.push(fileChangeOf(e.path, changeTypeOf(e.letter), one, e.oldPath))
     }
     return summaryOf(files)
   } catch (e) {
-    clog.warn(`commit diff failed in ${cwd} for ${hash}: ${e instanceof Error ? e.message : e}`)
+    clog.warn(`diff failed in ${cwd} for ${from}..${to}: ${e instanceof Error ? e.message : e}`)
     return summaryOf([])
   }
+}
+
+async function commitOf(cwd: string, ref: string): Promise<string | null> {
+  return (await git(cwd, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).catch(() => '')).trim() || null
+}
+
+export async function branchTipChanges(cwd: string, branch: string, base: string): Promise<BranchChanges> {
+  const empty = summaryOf([])
+  if (!(await isGitRepo(cwd))) return { summary: { ...empty, isGit: false }, base, mergeBase: null, reason: 'unknown-ref' }
+  const [tip, baseSha] = await Promise.all([commitOf(cwd, branch), commitOf(cwd, base)])
+  if (!tip || !baseSha) return { summary: empty, base, mergeBase: null, reason: 'unknown-ref' }
+  const mergeBase = (await git(cwd, ['merge-base', baseSha, tip]).catch(() => '')).trim()
+  if (!mergeBase) return { summary: empty, base, mergeBase: null, reason: 'no-merge-base' }
+  return { summary: await rangeChanges(cwd, mergeBase, tip), base, mergeBase }
 }
 
 export async function fileLog(path: string, skip: number): Promise<GitLogPage> {

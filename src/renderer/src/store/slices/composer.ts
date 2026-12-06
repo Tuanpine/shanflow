@@ -29,7 +29,7 @@ export interface ComposerSlice {
   docDrafts: Record<string, { text: string; segs: DocSeg[] }>
   pendingQuote: { text: string; turn?: number | undefined } | null
   pendingBrowserImage: { name: string; image: BrowserImage } | null
-  pendingComposer: 'attach' | 'style' | null
+  pendingComposer: 'attach' | 'style' | 'review' | null
   pendingRestore: { doc: ComposerDoc; focus: boolean } | null
   parkedRestores: Record<string, ComposerDoc>
   unsentPrompts: Record<string, { text: string; at: number }[]>
@@ -51,7 +51,7 @@ export interface ComposerSlice {
   requestRestore(text: string, images?: PromptImage[]): void
   restoreDoc(sessionId: string, doc: ComposerDoc, focus?: boolean): void
   takeParkedRestore(key: string): ComposerDoc | undefined
-  requestComposer(what: 'attach' | 'style'): void
+  requestComposer(what: 'attach' | 'style' | 'review'): void
   clearPendingComposer(): void
   loadSuggestion(sessionId: string): Promise<void>
   clearSuggestion(sessionId: string): void

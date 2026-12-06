@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useState } from 'react'
-import { CLAUDE_SIGNED_OUT_TITLE, CODEX_SIGN_IN_TITLE, NO_CREDITS_TITLE } from '@shared/sign-in-title'
+import { AGY_SIGN_IN_TITLE, AGY_VERIFY_TITLE, CLAUDE_SIGNED_OUT_TITLE, CODEX_SIGN_IN_TITLE, NO_CREDITS_TITLE } from '@shared/sign-in-title'
 import { useStore, type ThreadItem } from '../../store'
 import { userPrompt } from '../../store/composer-return'
 import { claudeSignedOut, liveSignInCard, type SignInCardKind } from '../../store/sign-in-state'
@@ -14,20 +14,30 @@ import { useThreadSession } from './thread-engine'
 interface SignInAction {
   label: string
   tip: string
-  target: SignInTarget
+  open: (s: State) => void
 }
+
+const signIn = (target: SignInTarget) => (s: State): void => s.openSignIn('thread', target)
 
 const ACTION: Record<SignInCardKind, SignInAction> = {
-  'claude': { label: 'Sign in', tip: 'Sign in to Claude', target: { engine: 'claude' } },
-  'signed-out': { label: 'Sign in', tip: 'Sign in to Codex', target: { engine: 'codex' } },
-  'expired': { label: 'Sign in', tip: 'Sign in to Codex', target: { engine: 'codex' } },
-  'key': { label: USE_ANOTHER_KEY, tip: 'Opens Sign in to Codex on the API key tab', target: { engine: 'codex', tab: 'apiKey' } }
+  'claude': { label: 'Sign in', tip: 'Sign in to Claude', open: signIn({ engine: 'claude' }) },
+  'signed-out': { label: 'Sign in', tip: 'Sign in to Codex', open: signIn({ engine: 'codex' }) },
+  'expired': { label: 'Sign in', tip: 'Sign in to Codex', open: signIn({ engine: 'codex' }) },
+  'key': { label: USE_ANOTHER_KEY, tip: 'Opens Sign in to Codex on the API key tab', open: signIn({ engine: 'codex', tab: 'apiKey' }) },
+  'agy-google': { label: 'Sign in', tip: 'Sign in to Antigravity', open: signIn({ engine: 'antigravity' }) },
+  'agy-verify': { label: 'Verify in agy…', tip: 'Opens Antigravity’s own CLI, which shows Google’s link', open: signIn({ engine: 'antigravity', verify: true }) }
 }
 
-const titleOf = (kind: SignInCardKind): string => (kind === 'claude' ? CLAUDE_SIGNED_OUT_TITLE : CODEX_SIGN_IN_TITLE[kind])
+function titleOf(kind: SignInCardKind): string {
+  if (kind === 'claude') return CLAUDE_SIGNED_OUT_TITLE
+  if (kind === 'agy-verify') return AGY_VERIFY_TITLE
+  return kind === 'agy-google' ? AGY_SIGN_IN_TITLE : CODEX_SIGN_IN_TITLE[kind]
+}
 
 function stillOut(kind: SignInCardKind, s: State): boolean {
   if (kind === 'claude') return claudeSignedOut(s)
+  if (kind === 'agy-google') return s.engineAuth.antigravity?.state !== 'ready'
+  if (kind === 'agy-verify') return true
   return !s.codexFreshLogin && !(kind === 'signed-out' && s.engineAuth.codex?.state === 'ready')
 }
 
@@ -35,7 +45,6 @@ export function SignInCard({ id, kind, message }: { id: string; kind: SignInCard
   const sessionId = useThreadSession()
   const live = useStore((s) => liveSignInCard(s.threads[sessionId]) === id)
   const signedOut = useStore((s) => stillOut(kind, s))
-  const openSignIn = useStore((s) => s.openSignIn)
   const retry = useRetry(sessionId)
   const title = titleOf(kind)
   if (!live) return <DcRecord kind="lock">{title}</DcRecord>
@@ -45,7 +54,7 @@ export function SignInCard({ id, kind, message }: { id: string; kind: SignInCard
       <EngineSaid message={message}>{title}</EngineSaid>
       <div className="dc-acts">
         {signedOut && (
-          <button type="button" className="dc-btn primary" data-tip={act.tip} onClick={() => openSignIn('thread', act.target)}>
+          <button type="button" className="dc-btn primary" data-tip={act.tip} onClick={() => act.open(useStore.getState())}>
             {act.label}
           </button>
         )}

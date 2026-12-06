@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { ReactNode } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import type { AgentEngine, PermissionMode, StartProposal, StartSetup } from '@shared/protocol'
-import { ENGINE_NAME } from '@shared/codex'
+import { ENGINE_NAME, isExternalEngine } from '@shared/engines'
 import { useStore } from '../../../store'
 import { ENGINE_MARK } from '../../icons'
 import { listedModel, modelShortLabel } from '../../lib/model-label'
@@ -10,7 +11,7 @@ import { engineModels } from '../../composer/engine-models'
 import { modesFor, shownMode } from '../../composer/mode-options'
 import { Choice, Pick } from './CardControls'
 import { WHY, useEngineDefaults } from './StartFacts'
-import { ENGINES, engineBlock, withEffort, withEngine, withModel } from './start-setup'
+import { engineBlock, startEngines, withEffort, withEngine, withModel } from './start-setup'
 
 interface RowProps {
   proposal: StartProposal
@@ -30,14 +31,16 @@ export function StartOptions({ id, ...row }: RowProps & { id?: string | undefine
 }
 
 function EngineRow({ proposal, setup, onChange }: RowProps) {
-  const state = useStore((s) => s.engineAuth.codex?.state)
-  const reached = useStore((s) => !!s.engineLimits.codex?.reached)
-  const blocked = (e: AgentEngine) => (e === setup.engine ? undefined : engineBlock(e, proposal, { state, reached }))
+  const auths = useStore((s) => s.engineAuth)
+  const limits = useStore((s) => s.engineLimits)
+  const engines = useStore(useShallow((s) => startEngines(s.engineAuth, s.supportedModels)))
+  const facts = (e: AgentEngine) => (isExternalEngine(e) ? { state: auths[e]?.state, reached: !!limits[e]?.reached } : { reached: false })
+  const blocked = (e: AgentEngine) => (e === setup.engine ? undefined : engineBlock(e, proposal, facts(e)))
   return (
     <>
       <span className="dc-t">Engine</span>
       <span className="dc-chs" role="radiogroup" aria-label="Engine">
-        {ENGINES.map((e) => {
+        {engines.map((e) => {
           const Mark = ENGINE_MARK[e]
           const reason = blocked(e)
           return (
@@ -75,12 +78,14 @@ function ModelRow({ setup, onChange }: RowProps) {
           options={[{ value: '', label: `Default (${modelShortLabel(defaults.model, models)})` }, ...modelOptions]}
           onPick={(v) => onChange(withModel(setup, v))}
         />
-        <Pick
-          label="Effort"
-          value={setup.effort ?? ''}
-          options={[{ value: '', label: `Default (${effortPillLabel(defaults.effort, setup.engine)})` }, ...effortOptions]}
-          onPick={(v) => onChange(withEffort(setup, v))}
-        />
+        {effortOptions.length > 0 && (
+          <Pick
+            label="Effort"
+            value={setup.effort ?? ''}
+            options={[{ value: '', label: `Default (${effortPillLabel(defaults.effort, setup.engine)})` }, ...effortOptions]}
+            onPick={(v) => onChange(withEffort(setup, v))}
+          />
+        )}
       </span>
     </>
   )

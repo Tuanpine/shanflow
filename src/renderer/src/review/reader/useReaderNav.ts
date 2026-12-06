@@ -19,6 +19,7 @@ export function useReaderNav(o: {
   fileNav?: FileNav | undefined
   navRef: MutableRefObject<ViewNav | null>
   startAt?: { path: string; change: number } | null | undefined
+  holdAt?: number | null | undefined
   onOpen?: (() => void) | undefined
 }): {
   cur: number
@@ -28,18 +29,23 @@ export function useReaderNav(o: {
   canPrev: boolean
   canNext: boolean
 } {
-  const { path, count, fileNav, navRef, startAt } = o
+  const { path, count, fileNav, navRef, startAt, holdAt } = o
   const [cur, setCurState] = useState(0)
   const edge = useRef<'first' | 'last'>('first')
   const at = count ? Math.min(cur, count - 1) : 0
 
   useLayoutEffect(() => {
     const asked = startAt && startAt.path === path ? startAt.change : null
-    const to = Math.min(asked ?? (edge.current === 'last' ? count - 1 : 0), Math.max(0, count - 1))
+    const held = asked == null ? (holdAt ?? null) : null
+    const to = Math.min(asked ?? held ?? (edge.current === 'last' ? count - 1 : 0), Math.max(0, count - 1))
     edge.current = 'first'
     setCurState(to)
-    requestAnimationFrame(() => navRef.current?.toChange(to))
+    if (held == null) requestAnimationFrame(() => navRef.current?.toChange(to))
   }, [path, startAt])
+
+  useLayoutEffect(() => {
+    if (holdAt != null && !(startAt && startAt.path === path)) setCurState(Math.min(holdAt, Math.max(0, count - 1)))
+  }, [holdAt])
 
   const setCur = (b: number): void => setCurState(b)
   const step = (d: 1 | -1): void => {

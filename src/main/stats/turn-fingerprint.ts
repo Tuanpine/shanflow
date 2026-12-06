@@ -42,6 +42,6 @@ export function turnConfigFingerprint(cfg: TurnConfig): string {
     ...(cfg.connectorsOff ? { connectorsOff: true } : {}),
     ...(cfg.chrome ? { chrome: true } : {}),
     ...(cfg.nextStepsOff ? { nextStepsOff: true } : {}),
-    ...(cfg.engine === 'codex' ? { engine: 'codex' } : {})
+    ...(cfg.engine !== 'claude' ? { engine: cfg.engine } : {})
   })
 }

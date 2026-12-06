@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useCallback, useEffect, useState } from 'react'
+import { useStore } from '../../store'
+import { offeredExternal } from '../composer/engine-models'
 import type { Project, ProjectAutomation, ProjectConfigEntry } from '@shared/protocol'
 import { trace } from '../lib/trace'
 import { SetEmpty } from './controls'
 import { FactDot } from '../lib/FactDot'
-import { EngLbl, ToolLbl, useShowEngines } from './engine-controls'
+import { EngLbl, ToolLbl } from './engine-controls'
 import { groupHooks } from './hook-registry'
 import { ClaudeMcpGroup, CodexMcpGroup } from './ToolsMcpGroups'
 
@@ -108,7 +110,7 @@ function CommandsGroup({
 }
 
 export function ProjectToolsPanel({ project, active }: { project: Project; active: boolean }) {
-  const showEngines = useShowEngines()
+  const codex = useStore((s) => offeredExternal(s).includes('codex'))
   const [auto, setAuto] = useState<ProjectAutomation | null>(null)
 
   const read = useCallback((): (() => void) => {
@@ -138,7 +140,7 @@ export function ProjectToolsPanel({ project, active }: { project: Project; activ
 
   return (
     <>
-      {showEngines && <EngLbl engine="claude" />}
+      {codex && <EngLbl engine="claude" />}
       <ClaudeMcpGroup project={project} active={active} />
       <HooksGroup auto={auto} onOpen={open} settingsPath={`${project.path}/.claude/settings.json`} />
       <CommandsGroup
@@ -147,7 +149,7 @@ export function ProjectToolsPanel({ project, active }: { project: Project; activ
         onOpen={open}
         onScaffold={scaffold}
       />
-      {showEngines && (
+      {codex && (
         <>
           <EngLbl engine="codex" />
           <CodexMcpGroup project={project} active={active} />

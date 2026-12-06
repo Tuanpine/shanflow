@@ -1,8 +1,11 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import type { AgentEngine, InstructionFileKey, MemoryInfo, Project } from '@shared/protocol'
 import { trace } from '../lib/trace'
-import { EngLbl, useShowEngines } from './engine-controls'
+import { useShallow } from 'zustand/react/shallow'
+import { useStore } from '../../store'
+import { offeredExternal } from '../composer/engine-models'
+import { EngLbl } from './engine-controls'
 import { FactDot } from '../lib/FactDot'
 
 const api = window.api
@@ -25,11 +28,16 @@ const FILES: Record<AgentEngine, { key: InstructionFileKey; scope: string; open:
   codex: [
     { key: 'codexProject', scope: 'this project', open: 'Open AGENTS.md' },
     { key: 'codexGlobal', scope: 'every project', open: 'Open global AGENTS.md' }
+  ],
+  antigravity: [
+    { key: 'agyProject', scope: 'this project', open: 'Open GEMINI.md' },
+    { key: 'codexProject', scope: 'this project', open: 'Open AGENTS.md' }
   ]
 }
 
 export function InstructionsPanel({ project }: { project: Project }) {
-  const showEngines = useShowEngines()
+  const engines = useStore(useShallow(offeredExternal))
+  const showEngines = engines.length > 0
   const [info, setInfo] = useState<MemoryInfo | null>(null)
 
   const read = useCallback((): (() => void) => {
@@ -63,6 +71,7 @@ export function InstructionsPanel({ project }: { project: Project }) {
       {info &&
         FILES[engine].map(({ key, scope, open: title }) => {
           const f = info[key]
+          if (!f) return null
           return (
             <div className="set-row cfg-row" key={key}>
               <div className="info">
@@ -101,7 +110,9 @@ export function InstructionsPanel({ project }: { project: Project }) {
   return (
     <>
       {group('claude')}
-      {showEngines && group('codex')}
+      {engines.map((e) => (
+        <Fragment key={e}>{group(e)}</Fragment>
+      ))}
     </>
   )
 }

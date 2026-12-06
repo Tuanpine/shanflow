@@ -13,13 +13,13 @@ export function CompactBanner({ sessionId }: { sessionId: string }) {
   const compacting = useStore((s) => s.runPhase[sessionId]?.compacting)
   const running = useStore((s) => turnRunning(s, sessionId))
   const compact = useStore((s) => s.compact)
-  const codex = useStore((s) => sessionEngineOf(s, sessionId) === 'codex')
+  const external = useStore((s) => sessionEngineOf(s, sessionId) !== 'claude')
 
   const windowSize = usage && usage.contextWindow > 0 ? usage.contextWindow : DEFAULT_CONTEXT_WINDOW
   const tokens = usage?.contextTokens ?? 0
   const canEscalate = windowSize < LARGE_CONTEXT_WINDOW
 
-  if (codex || compacting || running || !canEscalate) return null
+  if (external || compacting || running || !canEscalate) return null
   if (tokens < windowSize * NEAR) return null
 
   const over = tokens >= windowSize

@@ -1,0 +1,211 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { mkdirSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { agyConversationId, agyCrossEngineOn, agyThoughtLevel, agyWireModel } from '@shared/antigravity'
+import type { AgyTerminalRun, AsideQuestion, EngineAuth, EngineRecheck, SupportedModel } from '@shared/protocol'
+import { logger } from '../platform/logger'
+import { psProcessTable } from '../platform/process-table'
+import type { AgentRun, AsideAnswer, AsideStream, CarriedConversation, CrossAgentOutcome, CrossAgentRunner, CrossAgentSink, CrossAgentSpec, EngineAsideSource, ExternalEnginePort, PtyCommand, StartTurnParams } from '../ports'
+import type { CarryText } from '../transcript'
+import { AgyAppTools } from './app-tools'
+import { workspacesOf } from './conversation'
+import type { AntigravityEngineDeps } from './engine-deps'
+import { HistoryCache } from './history-cache'
+import { PromptLedgers } from './ledger'
+import { AntigravityPolicy } from './policy'
+import { TurnRecords } from './turn-records'
+import { AGY_PROFILE_DEFAULTS } from './acp/agy-profile'
+import { AcpAsides, type AsideFacts } from './acp/aside'
+import { AcpAuth } from './acp/auth'
+import { AcpCrossAgents } from './acp/cross-agent'
+import { AcpHandoffs } from './acp/handoff'
+import { locateAgy, type AgyLocation } from './acp/locate'
+import { agySetupCommand, type SetupInput } from './acp/setup-command'
+import { toSupportedModels } from './acp/models'
+import { AcpPalette } from './acp/palette'
+import { acpEnv, spawnAgy, type SpawnAgy } from './acp/process'
+import { AcpRecordStore } from './acp/record'
+import { AcpRun, type AcpRunDeps } from './acp/run'
+import { AcpSessions } from './acp/sessions'
+import { AcpTranscripts } from './acp/transcripts'
+import { AgyUsage } from './acp/usage'
+
+const log = logger('antigravity/engine')
+
+export class AntigravityEngine implements ExternalEnginePort, CrossAgentRunner {
+  public readonly engine = 'antigravity' as const
+  public readonly transcripts: AcpTranscripts
+  public readonly records: TurnRecords
+  public readonly policy: AntigravityPolicy
+  public readonly palette = new AcpPalette()
+  public readonly limitFeed: AgyUsage
+  private readonly signIn: AcpAuth
+  private readonly appTools: AgyAppTools
+  private readonly ledgers: PromptLedgers
+  private readonly sessions: AcpSessions
+  private readonly runDeps: AcpRunDeps
+  private readonly handoffs: AcpHandoffs
+  private readonly asides: AcpAsides
+  private readonly crossAgents: AcpCrossAgents
+  private readonly runs = new Set<AcpRun>()
+  private readonly lastTurn = new Map<string, StartTurnParams>()
+  private readonly spentBySession = new Map<string, number>()
+  private readonly probeDir: string
+
+  public constructor(private readonly deps: AntigravityEngineDeps) {
+    const over = deps.overrides ?? {}
+    const profile = over.profile ?? AGY_PROFILE_DEFAULTS
+    const dir = join(deps.userData, 'antigravity')
+    this.probeDir = join(dir, 'acp-probe')
+    const saveDir = (): string => join(dir, 'conversations')
+    const table = deps.processTable ?? psProcessTable
+    const platformName = deps.platformName ?? process.platform
+    const clientInfo = { name: 'shanflow', version: deps.appVersion }
+    const record = new AcpRecordStore(saveDir)
+    const cache = new HistoryCache()
+    this.ledgers = new PromptLedgers(saveDir())
+    this.records = new TurnRecords(saveDir)
+    this.appTools = new AgyAppTools(deps.appTools)
+    const crossEngine = (): boolean => agyCrossEngineOn(deps.appSettings?.() ?? {})
+    this.policy = new AntigravityPolicy(crossEngine)
+    this.signIn = new AcpAuth({
+      locate: () => this.locate(),
+      spawn: (path) => over.spawn ?? spawnAgy(path),
+      env: deps.env,
+      table,
+      clientInfo,
+      probeDir: this.probeDir,
+      catalogFile: join(dir, 'acp-models.json'),
+      ...over.auth
+    })
+    this.sessions = new AcpSessions({ spawn: (argv, env, cwd) => this.spawn(argv, env, cwd), env: deps.env, table, clientInfo, profile, record, cache, observe: (id, u) => this.palette.observe(id, u), ...over.sessions })
+    this.runDeps = {
+      sessions: this.sessions,
+      ledgers: this.ledgers,
+      records: this.records,
+      record,
+      cache,
+      appTools: this.appTools,
+      profile,
+      crossEngine,
+      where: { env: deps.env, platform: platformName, home: deps.env.HOME ?? homedir() },
+      saveDir,
+      spent: (sessionId, cid, turnTokens) => this.spend(sessionId, cid, turnTokens),
+      settings: (p) => ({ model: agyWireModel(p.model), thoughtLevel: agyThoughtLevel(p.thinking) }),
+      signedOut: () => this.signIn.signedOut(),
+      live: (run, on) => void (on ? this.runs.add(run) : this.runs.delete(run)),
+      side: (update, host) => this.palette.push(update, host),
+      ...over.run
+    }
+    const shared = { cache, record, ledgers: this.ledgers, records: this.records, saveDir }
+    this.transcripts = new AcpTranscripts({ ...shared, answeredQuestions: deps.answeredQuestions, running: (cid) => this.running(cid), handoffs: () => this.handoffs })
+    this.handoffs = new AcpHandoffs({ ...shared, history: async (id) => (await this.transcripts.getHistory(id)).items })
+    this.asides = new AcpAsides({
+      spawn: (argv, env, cwd) => this.spawn(argv, env, cwd),
+      env: deps.env,
+      table,
+      clientInfo,
+      profile,
+      where: this.runDeps.where,
+      ladder: over.sessions?.ladder,
+      facts: (sessionId, source) => this.asideFacts(sessionId, source),
+      frame: (thread) => this.handoffs.frameOf(agyConversationId(thread), undefined)
+    })
+    this.limitFeed = new AgyUsage({
+      spawn: (argv) => {
+        mkdirSync(this.probeDir, { recursive: true })
+        return this.spawn(argv, acpEnv(deps.env), this.probeDir)
+      }
+    })
+    this.signIn.onChange((a) => a.state === 'ready' || this.limitFeed.forget())
+    this.crossAgents = new AcpCrossAgents({ spawn: (argv, env, cwd) => this.spawn(argv, env, cwd), env: deps.env, table, clientInfo, profile, where: this.runDeps.where, ladder: over.sessions?.ladder })
+  }
+
+  public startTurn(params: StartTurnParams): AgentRun {
+    this.lastTurn.set(params.sessionId, params)
+    if (params.resume !== undefined) this.handoffs.turnStarting(agyConversationId(params.resume))
+    return new AcpRun(this.runDeps, params)
+  }
+
+  public auth(recheck?: EngineRecheck): Promise<EngineAuth> {
+    return this.signIn.check(recheck)
+  }
+
+  public onAuthChanged(listener: (auth: EngineAuth) => void): () => void {
+    return this.signIn.onChange(listener)
+  }
+
+  public modelEntries(): Promise<SupportedModel[]> {
+    return Promise.resolve(this.locate().kind === 'found' ? toSupportedModels(this.signIn.models()) : [])
+  }
+
+  public signInCommand(run: AgyTerminalRun = 'login'): PtyCommand | undefined {
+    const located = this.locate()
+    if (located.kind !== 'found') return run === 'login' ? agySetupCommand(this.setupInput()) : undefined
+    if (run === 'login') return { file: located.path, args: ['acp', '--login'] }
+    mkdirSync(this.probeDir, { recursive: true })
+    return { file: located.path, args: ['-p', 'Reply with OK'], cwd: this.probeDir }
+  }
+
+  public askAside(sessionId: string, source: EngineAsideSource, ask: AsideQuestion, stream: AsideStream): Promise<AsideAnswer | null> {
+    return this.asides.ask(sessionId, source, ask, stream)
+  }
+
+  public runCrossAgent(spec: CrossAgentSpec, sink: CrossAgentSink): Promise<CrossAgentOutcome> {
+    return this.crossAgents.runCrossAgent(spec, sink)
+  }
+
+  public seedCarry(frame: CarryText, cwd: string): Promise<CarriedConversation> {
+    return Promise.resolve(this.handoffs.seedCarry(frame, cwd))
+  }
+
+  public dropSession(sessionId: string): void {
+    this.palette.forget(sessionId)
+    this.lastTurn.delete(sessionId)
+    this.spentBySession.delete(sessionId)
+    this.appTools.dropSession(sessionId)
+    void this.sessions.drop(sessionId)
+  }
+
+  public dispose(): Promise<void> | undefined {
+    const probe = this.signIn.dispose()
+    const busy = this.sessions.active || this.runs.size > 0 || this.asides.active || this.crossAgents.active
+    for (const run of [...this.runs]) run.kill()
+    const gone = Promise.all([this.sessions.dispose(), this.asides.dispose(), this.crossAgents.dispose(), probe]).then(() => undefined, (err: unknown) => log.warn(`dispose: ${err instanceof Error ? err.message : String(err)}`))
+    return busy || probe ? gone : undefined
+  }
+
+  private running(cid: string): boolean {
+    return [...this.runs].some((r) => r.cid === cid)
+  }
+
+  private spend(sessionId: string, cid: string, turnTokens: number): number {
+    const total = (this.spentBySession.get(sessionId) ?? this.records.spent(cid)) + turnTokens
+    this.spentBySession.set(sessionId, total)
+    return total
+  }
+
+  private asideFacts(sessionId: string, source: EngineAsideSource): AsideFacts {
+    const p = this.lastTurn.get(sessionId)
+    if (p) return { cwd: p.cwd, dirs: workspacesOf(p).slice(1), settings: this.runDeps.settings(p) }
+    return { cwd: 'thread' in source ? this.ledgers.of(agyConversationId(source.thread)).cwd() : source.cwd, dirs: [], settings: {} }
+  }
+
+  private setupInput(): SetupInput {
+    const { env } = this.deps
+    return { platform: this.deps.platformName ?? process.platform, home: env.HOME ?? homedir(), localAppData: env.LOCALAPPDATA }
+  }
+
+  private locate(): AgyLocation {
+    const { deps } = this
+    const devOverrides = !deps.packaged || deps.env.E2E_HEADLESS === '1'
+    return locateAgy({ setting: undefined, env: deps.env, devOverrides, platform: deps.platformName ?? process.platform, home: deps.env.HOME ?? homedir() }, deps.overrides?.exists)
+  }
+
+  private spawn(argv: string[], env: NodeJS.ProcessEnv, cwd: string): ReturnType<SpawnAgy> {
+    const located = this.locate()
+    if (located.kind === 'missing') throw new Error(`agy isn’t installed (${located.reason}).`)
+    return (this.deps.overrides?.spawn ?? spawnAgy(located.path))(argv, env, cwd)
+  }
+}

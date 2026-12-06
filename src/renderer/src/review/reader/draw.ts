@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { ChangeKind } from './model'
+import type { FindingTick } from './findings'
 import { bandPath, spanY, type Span, type Tops } from './geometry'
 
 export interface DrawChange {
@@ -38,7 +39,7 @@ export function drawStrip(
   ov: HTMLElement,
   pane: HTMLElement,
   changes: DrawChange[],
-  side: { tops: Tops; spans: Span[]; cur: number }
+  side: { tops: Tops; spans: Span[]; cur: number; ticks?: FindingTick[] | undefined }
 ): void {
   const cur = side.cur
   const H = ov.clientHeight
@@ -56,5 +57,9 @@ export function drawStrip(
     const cls = `${c.kind}${i === cur ? ' cur' : ''}${c.out ? ' left-out' : ''}${y1 === y0 ? ' z' : ''}`
     s += `<i class="${cls}" data-go="${i}" data-tip="Change ${i + 1}" style="top:${(y0 / total) * H}px;height:${((y1 - y0) / total) * H}px"></i>`
   })
+  for (const t of side.ticks ?? []) {
+    const y = ((side.tops[t.row] ?? 0) / total) * H
+    s += `<b class="crc-tick${t.cur ? ' cur' : ''}" data-find="${t.id}" data-tip="Finding ${t.n}" style="top:${y}px"></b>`
+  }
   ov.innerHTML = s
 }

@@ -11,10 +11,10 @@ export interface ChangesTreeView {
   offer: { branch: string; base: string } | null
 }
 
-function branchEmpty(branchChanges: BranchChanges | null, base: string): string {
+function branchEmpty(branchChanges: BranchChanges | null, base: string, branch: string | undefined): string {
   if (branchChanges?.mergeBase != null) return `No differences from ${base}.`
   return (
-    reviewEmptyLine({ branchScoped: true, workingSummary: null, fileCount: 0, branchChanges, base }) ??
+    reviewEmptyLine({ branchScoped: true, workingSummary: null, fileCount: 0, branchChanges, base, branch }) ??
     `No differences from ${base}.`
   )
 }
@@ -37,7 +37,7 @@ export function changesTreeView(input: {
   const emptyMessage = turnScoped
     ? 'None of this turn’s edited files are in the working tree now — they may be committed or reverted.'
     : revScope.kind === 'branch'
-      ? branchEmpty(branchChanges, revScope.base)
+      ? branchEmpty(branchChanges, revScope.base, revScope.branch)
       : changes && !changes.isGit
         ? 'Not a git repository — changes view needs version control.'
         : isolatedClean

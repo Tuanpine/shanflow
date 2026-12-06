@@ -4,6 +4,7 @@ import { ChangesBrowser } from './ChangesBrowser'
 import { CommitBlock } from '../../review/history/CommitBlock'
 import { shownDiff, type HistoryVM } from '../../review/history/historyModel'
 import type { TreeMenuTarget } from '../../fileviewer/TreeRowMenu'
+import type { FileMark } from './findings'
 
 export function commitFileOnScreen(history: HistoryVM): string | undefined {
   const h = history.state
@@ -13,11 +14,13 @@ export function commitFileOnScreen(history: HistoryVM): string | undefined {
 export function CommitScope({
   history,
   selectedPath,
-  onRowContext
+  onRowContext,
+  marks
 }: {
   history: HistoryVM
   selectedPath?: string | undefined
   onRowContext?: ((t: TreeMenuTarget) => void) | undefined
+  marks?: ReadonlyMap<string, FileMark> | undefined
 }): React.JSX.Element {
   const diff = shownDiff(history.state)
   const files = diff?.files ?? []
@@ -30,6 +33,7 @@ export function CommitScope({
           selectedPath={selectedPath}
           onSelect={(f: FileChange) => history.openFile(f.path)}
           onRowContext={onRowContext}
+          marks={marks}
         />
       ) : (
         <div className="flist">{diff && <div className="empty">This commit has no file changes to show.</div>}</div>

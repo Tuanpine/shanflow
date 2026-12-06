@@ -21,6 +21,7 @@ import { useNarrow } from './reader/useNarrow'
 import type { ViewNav } from './reader/views'
 import { trace } from '../components/lib/trace'
 import { useFullText } from './useFullText'
+import { findingReveal, readerFindings, type ReaderFindings } from './readerFindings'
 import type { ReaderOpts } from './ReaderSettingsMenu'
 
 const log = trace('review')
@@ -64,7 +65,8 @@ export function DiffPane({
   frame,
   head,
   openRef,
-  fullText
+  fullText,
+  findings
 }: ReaderPrefs & {
   sessionId: string | null
   selected: FileChange | undefined
@@ -83,6 +85,7 @@ export function DiffPane({
   head?: ReactNode
   openRef?: MutableRefObject<(() => void) | null> | undefined
   fullText?: string | null | undefined
+  findings?: ReaderFindings | undefined
 }): React.JSX.Element {
   const full = useFullText(sessionId, selected, summary, fullText)
   const [opened, setOpened] = useState<Opened>(new Map())
@@ -96,10 +99,15 @@ export function DiffPane({
     selected?.changeType === 'A' || selected?.changeType === 'N' ? 'add' : selected?.changeType === 'D' ? 'del' : null
   const split = layout === 'split' && !one && !narrow
   const preview = !!selected && /\.md$/i.test(selected.fileName) && mdView === 'preview'
+  const [ra, rb] = findingReveal(findings)
   const model = useMemo(
-    () => (selected ? buildModel(selected.hunks, full, { collapse: opts.collapse, opened, query }) : null),
-    [selected, full, opts.collapse, opened, query]
+    () =>
+      selected
+        ? buildModel(selected.hunks, full, { collapse: opts.collapse, opened, query, reveal: ra ? [ra, rb] : undefined })
+        : null,
+    [selected, full, opts.collapse, opened, query, ra, rb]
   )
+  const fv = readerFindings(findings, selected?.path, model)
   const count = model?.changes.length ?? 0
   const findable = !!model && !selected?.binary && !preview && count + model.segs.length > 0
   const lines = useMemo(() => {
@@ -130,6 +138,7 @@ export function DiffPane({
     fileNav,
     navRef,
     startAt,
+    holdAt: fv.holdAt,
     onOpen: canOpen ? () => openAtCurrent(navCur.current) : undefined
   })
   navCur.current = nav.cur
@@ -172,11 +181,13 @@ export function DiffPane({
     openAt,
     onFold,
     marks: find.open ? find.byRow : undefined,
-    navRef
+    navRef,
+    findings: fv.view
   }
   return (
     <div
-      className={`review-diff reader${split ? ' split' : ' uni'}${opts.wrap ? ' wrap' : ''}${keep ? ' keeping' : ''}`}
+      className={`review-diff reader${split ? ' split' : ' uni'}${opts.wrap ? ' wrap' : ''}${keep ? ' keeping' : ''}${one ? ` one-${one}` : ''}`}
+      style={{ ['--gd' as string]: model!.digits } as React.CSSProperties}
       data-src-path={selected.path}
       data-src-commit={srcCommit}
       ref={rootRef}
@@ -240,6 +251,7 @@ export function DiffPane({
       ) : (
         <Unified {...viewProps} />
       )}
+      {findings?.foot}
     </div>
   )
 }

@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { isAgyVerifyReply } from '@shared/antigravity'
 import type { AgentEngine, FailureKind } from '@shared/protocol'
 import { codexSignInKind, type CodexSignInKind } from '@shared/sign-in-title'
 import type { State, ThreadItem } from './types'
@@ -13,7 +14,7 @@ export function signInNeed(
   s: Pick<State, 'claudeSignedIn' | 'authError' | 'claudeCodeInstalled' | 'engineAuth'>,
   engine: AgentEngine
 ): 'set-up' | 'sign-in' {
-  const state = s.engineAuth.codex?.state
+  const state = engine === 'claude' ? undefined : s.engineAuth[engine]?.state
   const missing = engine === 'claude' ? claudeNeedsSetUp(s) : state === 'missing' || state === 'unsupported'
   return missing ? 'set-up' : 'sign-in'
 }
@@ -21,10 +22,18 @@ export function signInNeed(
 export const codexKeyTurnedDown = (s: Pick<State, 'codexKeyRejected' | 'engineAuth'>): boolean =>
   s.engineAuth.codex?.account === 'apiKey' && (s.codexKeyRejected || s.engineAuth.codex.state === 'rejected')
 
-export type SignInCardKind = 'claude' | CodexSignInKind
+export type SignInCardKind = 'claude' | CodexSignInKind | 'agy-google' | 'agy-verify'
+
+type CardKindOf = (message: string, s: Pick<State, 'engineAuth'>) => SignInCardKind | null
+
+const CARD_KIND: Record<AgentEngine, CardKindOf> = {
+  claude: () => 'claude',
+  codex: (message, s) => codexSignInKind(message, s.engineAuth.codex?.account === 'apiKey'),
+  antigravity: (message) => (isAgyVerifyReply(message) ? 'agy-verify' : 'agy-google')
+}
 
 export function signInCardKind(engine: AgentEngine, message: string, s: Pick<State, 'engineAuth'>): SignInCardKind | null {
-  return engine === 'claude' ? 'claude' : codexSignInKind(message, s.engineAuth.codex?.account === 'apiKey')
+  return CARD_KIND[engine](message, s)
 }
 
 export function liveSignInCard(

@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { z, type ZodRawShape } from 'zod'
 import type { ScheduleAction, ScheduleDraft, ScheduledTask, ScheduleNote, ScheduleView, ScheduleWhen, Session } from '@shared/protocol'
-import type { AppToolServer, ProjectStore, SessionStore } from '../../ports'
+import type { AppToolServer, EnginePolicy, ProjectStore, SessionStore } from '../../ports'
 import { MESSAGE_BUS_SERVER } from '../../app-mcp-names'
 import { ScheduleError, type SavePlan } from '../../schedule/schedule-types'
 import type { TurnConfigResolver } from '../turn/turn-config'
+import { reachRefusal, sessionRef } from '../session-lookup'
 import type { ScheduleCoreRef, ScheduleSessionCore } from './schedule-core'
 import type { ScheduleGate, ScheduleVerdict } from './schedule-gate'
 import { deleteProposal, displayName, saveProposal, type ProposalContext } from './schedule-proposal'
@@ -17,6 +18,7 @@ export interface ScheduleToolDeps {
   sessions: Pick<SessionStore, 'getSession'>
   projects: Pick<ProjectStore, 'getProject'>
   config: Pick<TurnConfigResolver, 'effectiveOptions'>
+  policy?: Pick<EnginePolicy, 'refusal'> | undefined
 }
 
 const UNAVAILABLE = "Schedules aren't available right now."
@@ -127,9 +129,16 @@ class ScheduleTools {
     } catch (err) {
       return this.refused(err, session.id, draft)
     }
+    const refusal = this.engineRefusal(session, plan.task)
+    if (refusal) return `refused: ${refusal}`
     const action = saveAction(draft)
     const verdict = await this.deps.gate.open(session.id, saveProposal(action, plan, draft.id, ctx), signal)
     return this.settleSave(caller, { action, draft, name: displayName(plan.task) }, verdict)
+  }
+
+  private engineRefusal(session: Session, task: ScheduledTask): string | undefined {
+    if (task.target.kind !== 'new-session') return undefined
+    return this.deps.policy?.refusal(sessionRef(session), { engine: task.engine ?? 'claude' }, 'schedule')
   }
 
   private refused(err: unknown, sessionId: string, draft: ScheduleDraft): string {
@@ -177,6 +186,8 @@ class ScheduleTools {
       core.endRepeat(id, 'agent')
       return STOPPED
     }
+    const refusal = reachRefusal(this.deps.policy, session, 'schedule')
+    if (refusal) return `refused: ${refusal}`
     const verdict = await this.deps.gate.open(session.id, deleteProposal(task, ctx), signal)
     const card = { kind: 'card', action: 'delete', name: displayName(task) } as const
     if (verdict.answer === 'cancelled') return DELETE_CANCELLED

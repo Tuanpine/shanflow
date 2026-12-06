@@ -153,16 +153,13 @@
 .fref {
   white-space: nowrap;
   cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 0.92em;
+  font-weight: var(--fw-medium);
 }
-.fref svg {
-  width: 11px;
-  height: 11px;
-  stroke: var(--text-3);
-  fill: none;
-  vertical-align: -1px;
-  margin-right: 4px;
+.fref .file-ico {
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  vertical-align: calc(0.36em - 7.5px);
 }
 .fref .n {
   white-space: normal;
@@ -175,8 +172,9 @@
   text-decoration-style: solid;
   text-decoration-color: var(--text-2);
 }
-.fref:hover svg {
-  stroke: var(--text-2);
+.fref .ln {
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
 }
 .fref .dir {
   color: var(--text-3);
@@ -818,4 +816,11 @@ html[data-theme='light'] {
 .scope-more:hover {
   background: var(--card-2);
   color: var(--text-2);
+}
+.fref .dir-ico {
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  vertical-align: calc(0.36em - 7.5px);
+  stroke: var(--text-3);
 }

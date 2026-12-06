@@ -2,10 +2,10 @@
 import { randomUUID } from 'crypto'
 import type { AgentEngine, OptionOverrides, Session } from '@shared/protocol'
 import { asSessionId, SCHEMA_VERSION } from '@shared/protocol'
-import { ENGINE_NAME, sessionEngine } from '@shared/codex'
+import { ENGINE_IDS, ENGINE_NAME, sessionEngine } from '@shared/engines'
 
 const FORK_MARK = ' (fork)'
-const ANY_FORK_MARK = / \((?:Claude |Codex )?fork\)$/
+const ANY_FORK_MARK = new RegExp(` \\((?:(?:${ENGINE_IDS.map((e) => ENGINE_NAME[e]).join('|')}) )?fork\\)$`)
 const ENGINE_OWN_OPTIONS = ['model', 'fallbackModel', 'thinking', 'fastMode', 'outputStyle', 'skills'] as const
 
 export function forkOnto(source: Session, target: AgentEngine, now: number): Session {
@@ -22,7 +22,7 @@ export function forkOnto(source: Session, target: AgentEngine, now: number): Ses
     lastActiveAt: now,
     archived: false,
     schemaVersion: SCHEMA_VERSION,
-    ...(target === 'codex' ? { engine: target } : {}),
+    ...(target !== 'claude' ? { engine: target } : {}),
     ...(options ? { options } : {}),
     ...(source.groupId ? { groupId: source.groupId } : {}),
     ...(worktree ? { worktree: { ...worktree, borrowedFrom: worktree.borrowedFrom ?? source.id } } : {}),

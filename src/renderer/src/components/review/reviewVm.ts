@@ -19,6 +19,7 @@ import type { LastTurnChanges, ReviewScope } from '../changes/ScopeChip'
 import type { CommitReceipt } from './reviewLogic'
 import type { PushFlow } from '../changes/push/usePushFlow'
 import type { ReaderOpts } from '../../review/ReaderSettingsMenu'
+import type { ReaderFindings } from '../../review/readerFindings'
 
 export interface DockHeadVM {
   activeId: string | null
@@ -29,6 +30,7 @@ export interface DockHeadVM {
   files: FileChange[]
   revScope: ReviewScope
   setRevScope: (s: ReviewScope) => void
+  readOnly?: boolean | undefined
   lastTurn?: LastTurnChanges | null
   turnScoped?: boolean
   scopeToLastTurn?: () => void
@@ -70,6 +72,8 @@ export interface ReviewVM extends DockHeadVM {
   workingFiles: FileChange[]
   selected: FileChange | undefined
   startAt?: { path: string; change: number } | null
+  findings?: ReaderFindings | undefined
+  unlisted?: string | null
   selectedPaths: string[]
   buildNote: { kept: string; leftOut: string } | null
   emptyLine: string | null

@@ -19,6 +19,8 @@ let branchKey: string | null = null
 let branchLoad: { key: string; sig: string; again: boolean } | null = null
 let landedBranch: string | null = null
 
+export const scopeKey = (base: string, branch?: string): string => (branch ? `${base}...${branch}` : base)
+
 export interface ReviewPrefs {
   layout: DiffLayout
   scope: DiffScope
@@ -68,7 +70,7 @@ export interface ReviewVcsSlice {
 
   resetReviewVcs(): void
   probeReviewVcs(sessionId: string): Promise<void>
-  loadBranchChanges(sessionId: string, base: string, workingSig?: string): Promise<void>
+  loadBranchChanges(sessionId: string, base: string, workingSig?: string, branch?: string): Promise<void>
   clearBranchChanges(): void
 
   reconcileReviewIncluded(paths: string[]): void
@@ -203,12 +205,13 @@ export const createReviewVcsSlice: Slice<ReviewVcsSlice> = (set, get) => {
       }
     },
 
-    loadBranchChanges: async (sid, base, sig = ''): Promise<void> => {
-      const key = `${sid}\0${base}`
-      if (branchKey !== key || get().reviewVcs.branchBase !== base) {
+    loadBranchChanges: async (sid, base, sig = '', branch): Promise<void> => {
+      const scope = scopeKey(base, branch)
+      const key = `${sid}\0${base}\0${branch ?? ''}`
+      if (branchKey !== key || get().reviewVcs.branchBase !== scope) {
         branchKey = key
         landedBranch = null
-        patch({ branchBase: base, branchChanges: null })
+        patch({ branchBase: scope, branchChanges: null })
       }
       if (branchLoad?.key === key) {
         if (branchLoad.sig !== sig) Object.assign(branchLoad, { sig, again: true })
@@ -217,10 +220,10 @@ export const createReviewVcsSlice: Slice<ReviewVcsSlice> = (set, get) => {
       if (landedBranch === `${key}\0${sig}`) return
       const load = { key, sig, again: true }
       branchLoad = load
-      const live = (): boolean => get().activeId === sid && branchKey === key && get().reviewVcs.branchBase === base
+      const live = (): boolean => get().activeId === sid && branchKey === key && get().reviewVcs.branchBase === scope
       const compare = async (asked: string): Promise<void> => {
         try {
-          const bc = await api.getBranchChanges(sid, base)
+          const bc = await (branch ? api.getBranchTipChanges(sid, branch, base) : api.getBranchChanges(sid, base))
           if (!live()) return
           patch({ branchChanges: bc })
           landedBranch = `${key}\0${asked}`

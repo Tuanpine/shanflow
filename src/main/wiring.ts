@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { app, net } from 'electron'
+import { app } from 'electron'
 import { join } from 'node:path'
 import type { AppToolHost, BrowserPort, Ports, SavedSites, ToolWindowPorts, TranscriptStore } from './ports'
 import { AppMcpHost } from './app-mcp/host'
@@ -17,15 +17,11 @@ import { ScheduleJsonStore } from './store/schedule-store'
 import { importLegacyChats } from './store/chat-legacy-import'
 import { createStagingService } from './attachments/staging'
 import {
-  startTurn,
-  reviveRun,
-  openAsideFork,
   suggestNextPrompt,
   testMcpServer,
   probeMcpServers,
   forkAgentSession,
   renameAgentSession,
-  seedCarriedSession,
   draftCommitMessage,
   draftPr,
   generateGloss,
@@ -35,12 +31,10 @@ import {
   readSandboxSources,
   openMcpRosterHandle,
   runClaudeMcpCli,
-  ClaudePlugins,
   claudeAuthWithoutConnectors,
   claudeAiSignedIn,
   claudeLogin,
-  PlanUsageMemory,
-  claudeCrossAgents
+  PlanUsageMemory
 } from './agent-adapter'
 import { readMcpApproval } from './mcp/approval-record'
 import { writeMcpjsonDecision } from './mcp/approval-writer'
@@ -49,12 +43,7 @@ import { electronUrlOpener } from './platform/external-url-opener'
 import { ElectronToolWindowHost } from './windows/electron-tool-window-host'
 import { wireTerminalWindowKeys } from './windows/terminal-window-keys'
 import { JsonToolWindowFrames } from './store/tool-window-frames'
-import { CODEX_CLIENT_NAME, CodexDownloads, CodexEngine, CodexEngineMcpRoster, CodexMcpSignIn, CodexPalette, CodexPlugins, CodexSessionImport } from './codex-adapter'
-import { codexTurnWorkStore } from './codex-turn-work'
-import { routeStartTurn, claudeOnlyRevive, claudeOnlyAsideFork } from './engine/turn-hinge'
-import { EngineTranscripts } from './engine/engine-transcripts'
-import { EngineSubAgents } from './engine/engine-subagents'
-import { carryToCodex } from './engine/carry-to-codex'
+import { wireEngines } from './wiring-engines'
 import {
   discoverSessions,
   moveTranscript,
@@ -77,7 +66,6 @@ import {
   warmTranscriptChain
 } from './history/history'
 import { getWorkflowAgentHistory, subAgentDroppedTokens, subAgentEffort } from './history/workflow-agent-transcript'
-import { recordSubAgentMessage, getSubAgentRuns, getSubAgentMeta, deleteSubAgentRuns } from './subagents'
 import { recordInterruptedPartial, getInterruptedPartials, deleteInterruptedPartials, copyInterruptedPartials } from './interrupted'
 import {
   recordAnsweredQuestion,
@@ -87,8 +75,8 @@ import {
 } from './answered-questions'
 import { getChanges, getBranchChanges } from './changes/changes-service'
 import { gitBranch, initRepo, listBranches } from './changes/git-exec'
-import { commitChanges, fileLog, gitLog } from './changes/git-history'
-import { diffFileWithBranch, listBranchesAt } from './changes/branch-compare'
+import { branchTipChanges, commitChanges, fileLog, gitLog } from './changes/git-history'
+import { diffFileWithBranch, fileAtRef, listBranchesAt } from './changes/branch-compare'
 import { addWorktree, carryChanges, changedFileCount, listWorktrees, removeWorktree, seedWorktree, worktreeFacts } from './vcs/worktree'
 import * as vcs from './vcs/vcs'
 import * as pr from './vcs/pr'
@@ -100,7 +88,7 @@ import { listPalette, skillNames, userSkills } from './composer/composer-sources
 import { searchFiles, listDir, filterFiles, invalidateFileCaches } from './composer/composer-files'
 import { createNodePtyAdapter } from './terminal/node-pty-adapter'
 import { SettingsBashRules } from './terminal/tools/bash-rules-adapter'
-import { createProviderManager } from './provider/create-manager'
+import { createProviderKeys, createProviderManager } from './provider/create-manager'
 import type { ProviderManager } from './provider/manager'
 import { createDiagramValidator } from './diagram/create-validator'
 import type { WorkerDiagramValidator } from './diagram/worker-validator'
@@ -123,7 +111,7 @@ export type AppPorts = Ports & {
   analytics: AnalyticsPorts
 }
 
-export function defaultPorts(): AppPorts {
+export function defaultPorts(resolveEnv: () => Promise<NodeJS.ProcessEnv>): AppPorts {
   const stores = createStores()
   const chatRoot = join(app.getPath('userData'), 'chat')
   void importLegacyChats(chatRoot, stores.projects.listProjects().map((p) => p.path))
@@ -160,18 +148,8 @@ export function defaultPorts(): AppPorts {
   }
   const appTools = new AppMcpHost()
   const planUsage = new PlanUsageMemory()
-  const claudeRuns = { planUsage }
-  const codex = new CodexEngine({
-    clientInfo: { name: CODEX_CLIENT_NAME, title: app.getName(), version: app.getVersion() },
-    interruptedPartials: getInterruptedPartials,
-    answeredQuestions: getAnsweredQuestions,
-    binarySetting: () => stores.settings.getSettings().codexBinaryPath,
-    downloads: new CodexDownloads({ root: join(app.getPath('userData'), 'codex-engine'), fetch: (url, init) => net.fetch(url, init) }),
-    turnWork: codexTurnWorkStore,
-    limitHistory: stores.engineLimitHistory,
-    appTools,
-    guidedThreads: stores.guidedCodexThreads
-  })
+  const providerKeys = createProviderKeys()
+  const engines = wireEngines({ stores, appTools, claudeTranscripts, planUsage, resolveEnv })
   const machine = new PlatformMachineIdentity(app.getPath('userData'))
   return {
     sessionStore: stores.sessions,
@@ -186,14 +164,12 @@ export function defaultPorts(): AppPorts {
     settings: stores.settings,
     remoteBridge: makeBridgeAdapter(),
     agent: {
-      startTurn: routeStartTurn((p) => startTurn(p, claudeRuns), codex.startTurn.bind(codex)),
+      ...engines.turns,
       suggestPrompt: suggestNextPrompt,
       draftCommitMessage,
       draftPr,
       generateGloss,
       recapChanges,
-      reviveRun: claudeOnlyRevive((p) => reviveRun(p, claudeRuns)),
-      openAsideFork: claudeOnlyAsideFork(openAsideFork),
       testMcpServer,
       probeMcpServers,
       openMcpRosterHandle,
@@ -202,12 +178,8 @@ export function defaultPorts(): AppPorts {
       claudeLogin
     },
     timeline: new TimelineStore(join(app.getPath('userData'), 'timeline')),
-    transcripts: new EngineTranscripts(claudeTranscripts, codex.transcripts),
-    carry: { toCodex: (source) => carryToCodex({ claude: claudeTranscripts, codex: new CodexSessionImport(() => codex.rpc()) }, source), toClaude: seedCarriedSession },
-    codexEngine: codex,
-    crossAgents: { claude: claudeCrossAgents, codex },
+    ...engines.ports,
     ruleTexts: { read: readRuleTexts },
-    usageTurns: { codex: codexTurnWorkStore },
     diagramValidator: createDiagramValidator(),
     appTools,
     ...browserPorts(stores),
@@ -216,26 +188,14 @@ export function defaultPorts(): AppPorts {
         readMcpApproval(projectPath, { sources: readMcpjsonSettingsSources, isTracked: isLocalSettingsTracked }),
       decide: writeMcpjsonDecision
     },
-    mcpRosters: {
-      codex: new CodexEngineMcpRoster(
-        codex.mcp,
-        new CodexMcpSignIn({ rpc: () => codex.rpc(), opener: electronUrlOpener, refreshApps: () => codex.mcp.refreshApps() })
-      )
-    },
-    enginePalette: { codex: new CodexPalette(() => codex.rpc()) },
-    enginePlugins: { claude: new ClaudePlugins(), codex: new CodexPlugins(() => codex.rpc(), () => codex.mcp.heldApps()) },
     urlOpener: electronUrlOpener,
     chatStore: new ChatStore(chatRoot),
     nestRecords: new NestRecordsStore(join(app.getPath('userData'), 'nest-records')),
     asideRecords: new AsideRecordsStore(join(app.getPath('userData'), 'asides')),
     schedules: new ScheduleJsonStore(join(app.getPath('userData'), 'scheduled-tasks.json')),
-    subagents: new EngineSubAgents(
-      { record: recordSubAgentMessage, getRuns: getSubAgentRuns, getMeta: getSubAgentMeta, delete: deleteSubAgentRuns },
-      codex.transcripts
-    ),
     interrupted: { record: recordInterruptedPartial, delete: deleteInterruptedPartials, copy: copyInterruptedPartials },
     answeredQuestions: { record: recordAnsweredQuestion, delete: deleteAnsweredQuestions, copy: copyAnsweredQuestions },
-    changes: { getChanges, gitBranch, listBranches, getBranchChanges, gitLog, commitChanges, fileLog, listBranchesAt, diffFileWithBranch },
+    changes: { getChanges, gitBranch, listBranches, getBranchChanges, gitLog, commitChanges, branchTipChanges, fileLog, listBranchesAt, diffFileWithBranch, fileAtRef },
     worktreeGit: { list: listWorktrees, add: addWorktree, remove: removeWorktree, facts: worktreeFacts, seed: seedWorktree, init: initRepo, changedFiles: changedFileCount, carry: carryChanges },
     vcs: {
       probe: vcs.probe,
@@ -260,7 +220,7 @@ export function defaultPorts(): AppPorts {
     pty: createNodePtyAdapter({ integrationDir: join(app.getPath('userData'), 'shell-integration') }),
     bashRules: new SettingsBashRules(process.env.CLAUDE_CONFIG_DIR ?? join(app.getPath('home'), '.claude')),
     planUsage,
-    providers: createProviderManager(stores.settings),
+    providers: createProviderManager(stores.settings, providerKeys),
     machine,
     analytics: analyticsAdapters(app.getPath('userData'), __API_URL__, machine)
   }

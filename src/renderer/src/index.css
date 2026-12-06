@@ -64,3 +64,5 @@
 @import './styles/browser-window.css';
 @import './styles/placement.css';
 @import './styles/turn-notices.css';
+@import './styles/code-review.css';
+@import './styles/code-review-changes.css';

@@ -1,14 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type {
-  AsideQuestion,
-  AutoDenialApproval,
-  EngineAuth,
-  EngineLimits,
-  EngineLimitWindow,
-  EngineRecheck,
-  PlanUsageSample,
-  SupportedModel
-} from '@shared/protocol'
+import type { AsideQuestion, AutoDenialApproval, EngineAuth, EngineLimits, EngineLimitWindow } from '@shared/protocol'
+import type { EngineRecheck, PlanUsageSample, SupportedModel } from '@shared/protocol'
 import { logger } from '../platform/logger'
 import type {
   AgentRun,
@@ -61,8 +53,9 @@ import { startCodexTurn, type CodexRunDeps } from './turn'
 const log = logger('codex/engine')
 
 export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
+  public readonly engine = 'codex' as const
   public readonly transcripts: CodexTranscripts
-  public readonly cancelDownload = (): void => this.deps.downloads?.cancel()
+  public readonly cancelInstall = (): void => this.deps.downloads?.cancel()
   private readonly supervisor: CodexSupervisor
   private readonly router = new ThreadRouter({
     idleFrame: (threadId, n) => this.registry.lateFrame(threadId, n),
@@ -162,7 +155,7 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
     return this.feeds.auth.check(recheck)
   }
 
-  public downloadCodex(): Promise<EngineAuth> {
+  public install(): Promise<EngineAuth> {
     return this.deps.downloads ? installAndRebind(this.deps.downloads, this.feeds.auth) : this.auth()
   }
 

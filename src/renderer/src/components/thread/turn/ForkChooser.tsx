@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useRef, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import type { AgentEngine } from '@shared/protocol'
-import { ENGINE_NAME, otherEngine } from '@shared/codex'
+import { ENGINE_NAME, carryTargets } from '@shared/engines'
 import { useStore } from '../../../store'
 import { ENGINE_MARK, Fork } from '../../icons'
 import { RailMenu, type MenuPos } from '../../sidebar/RailMenu'
@@ -34,8 +35,8 @@ export function ForkButton({
 }) {
   const engine = useThreadEngine()
   const sessionId = useThreadSession()
-  const other = otherEngine(engine)
-  const choose = useStore((s) => engineAvailable(s, other))
+  const targets = useStore(useShallow((s) => carryTargets(engine).filter((e) => engineAvailable(s, e))))
+  const choose = targets.length > 0
   const forkBefore = useStore((s) => s.forkBefore)
   const forking = useStore((s) => s.forking)
   const [menu, setMenu] = useState<MenuPos | null>(null)
@@ -67,7 +68,7 @@ export function ForkButton({
       </button>
       {menu && (
         <RailMenu pos={menu} onClose={() => setMenu(null)} className="ctx-menu fork-pick" alsoInside={[btn]}>
-          {[engine, other].map((e) => (
+          {[engine, ...targets].map((e) => (
             <ForkRow key={e} engine={e} onPick={() => fork(e)} />
           ))}
         </RailMenu>

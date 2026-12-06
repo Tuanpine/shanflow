@@ -59,7 +59,7 @@ export interface AuthCheckDeps {
 }
 
 export type AccountRead =
-  | { kind: 'signed-in'; account: EngineAccountKind; plan?: string | undefined; email?: string | undefined }
+  | { kind: 'signed-in'; account: Exclude<EngineAccountKind, 'google'>; plan?: string | undefined; email?: string | undefined }
   | { kind: 'signed-out' }
   | { kind: 'unknown'; error: string }
 

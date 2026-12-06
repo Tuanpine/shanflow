@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { AppSettings } from '@shared/protocol'
+import { agyCrossEngineOn } from '@shared/antigravity'
 import { CODEX_DEFAULT_MODEL, CODEX_DEFAULT_THINKING } from '@shared/codex'
 import type { State } from './types'
 
@@ -15,6 +16,9 @@ export function settingsState(settings: AppSettings): Partial<State> {
     thinking: settings.thinking,
     codexModel: settings.codexModel ?? CODEX_DEFAULT_MODEL,
     codexThinking: settings.codexThinking ?? CODEX_DEFAULT_THINKING,
+    antigravityModel: settings.antigravityModel,
+    antigravityThinking: settings.antigravityThinking,
+    agyCrossEngine: agyCrossEngineOn(settings),
     outputStyle: settings.outputStyle ?? '',
     newSessionEngine: settings.newSessionEngine ?? 'claude',
     autoCompactIdle: settings.autoCompactIdle,

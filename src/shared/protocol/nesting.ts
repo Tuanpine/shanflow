@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { CodeReviewOpenFinding } from './code-review'
 import type { FireReason, ScheduleId, ScheduleNote } from './schedule'
 import type { SessionId } from './brand'
 import type { AgentEngine, BaseEvent } from './domain'
@@ -23,7 +24,7 @@ export interface StartSetup {
   mode: PermissionMode
 }
 
-export type EngineUnavailableReason = 'missing' | 'signed-out' | 'limit'
+export type EngineUnavailableReason = 'missing' | 'signed-out' | 'limit' | 'not-for-agents'
 
 export interface StartProposal {
   index: number
@@ -66,6 +67,7 @@ export interface ChildReportRow {
   engine: AgentEngine
   outcome: ChildOutcome
   gist: string
+  findings?: CodeReviewOpenFinding[] | undefined
 }
 
 export type UserNest =
@@ -82,6 +84,7 @@ export type UserNest =
 
 export type NestRecord =
   | { kind: 'reported'; at: number; peerId: SessionId; peerTitle: string }
+  | { kind: 'report-in'; at: number; row: ChildReportRow }
   | { kind: 'report-waits'; at: number; count: number }
   | { kind: 'detached-child'; at: number; peerId: SessionId; peerTitle: string }
   | { kind: 'detached-from'; at: number; peerId: SessionId; peerTitle: string }

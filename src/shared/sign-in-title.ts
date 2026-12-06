@@ -17,3 +17,6 @@ export function codexSignInKind(message: string, apiKeyLogin: boolean): CodexSig
   if (message === CODEX_LOGIN_EXPIRED_MESSAGE) return 'expired'
   return message === CODEX_CREDENTIALS_REJECTED_MESSAGE && apiKeyLogin ? 'key' : null
 }
+
+export const AGY_SIGN_IN_TITLE = 'Antigravity is signed out'
+export const AGY_VERIFY_TITLE = 'Google needs to verify this account'

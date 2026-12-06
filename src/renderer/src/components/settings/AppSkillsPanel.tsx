@@ -7,8 +7,11 @@ import { fromPalette, pluginSkills } from '../../store/skills'
 import { rosterOf } from '../../store/slices/plugins'
 import { usePluginRead } from '../plugins/usePluginRoster'
 import { ResetLink, SideLbl } from './controls'
-import { EngLbl, useShowEngines } from './engine-controls'
-import { CodexAppSkills } from './CodexAppSkills'
+import { useShallow } from 'zustand/react/shallow'
+import { capsOf } from '@shared/engines'
+import { offeredExternal } from '../composer/engine-models'
+import { EngLbl } from './engine-controls'
+import { EngineAppSkills } from './EngineAppSkills'
 
 function SkillGroup({ label, list }: { label: string; list: SkillInfo[] }) {
   if (list.length === 0) return null
@@ -28,7 +31,8 @@ function SkillGroup({ label, list }: { label: string; list: SkillInfo[] }) {
 }
 
 export function AppSkillsPanel({ project, active }: { project: Project | undefined; active: boolean }) {
-  const showEngines = useShowEngines()
+  const engines = useStore(useShallow((s) => offeredExternal(s).filter((e) => capsOf(e).lists === 'engine')))
+  const showEngines = engines.length > 0
   const openSettings = useStore((s) => s.openSettings)
   const [user, setUser] = useState<SkillInfo[] | null>(null)
   const plugins = pluginSkills(rosterOf(usePluginRead('claude', project?.id, active)))
@@ -64,7 +68,9 @@ export function AppSkillsPanel({ project, active }: { project: Project | undefin
       {pluginNames.map((name) => (
         <SkillGroup key={name} label={`Plugin — ${name}`} list={plugins.filter((s) => s.plugin === name)} />
       ))}
-      {showEngines && <CodexAppSkills active={active} />}
+      {engines.map((e) => (
+        <EngineAppSkills key={e} engine={e} active={active} />
+      ))}
     </>
   )
 }

@@ -76,6 +76,7 @@ function FileChangeBody({ request }: { request: PermissionRequest }) {
       {(request.files ?? []).map((f) => (
         <div key={f.path} className="perm-file">
           <PathRow path={f.path} />
+          {f.changeType === 'R' && <div className="dc-note perm-meta">{request.detail}</div>}
           {f.hunks.length > 0 && (
             <div className="act-box">
               <Diff hunks={f.hunks} lang={langFromExt(f.path)} signs />

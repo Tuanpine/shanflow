@@ -6,7 +6,7 @@ import { ENGINE_MARK } from '../icons/engine'
 import { TAB_TITLE } from './options'
 import { useEngineStatus } from './EngineStatus'
 
-const ENGINE_TAB: Partial<Record<SettingsTab, AgentEngine>> = { claude: 'claude', codex: 'codex' }
+const ENGINE_TAB: Partial<Record<SettingsTab, AgentEngine>> = { claude: 'claude', codex: 'codex', antigravity: 'antigravity' }
 
 function NavWarn({ engine }: { engine: AgentEngine }) {
   const { warn } = useEngineStatus(engine)

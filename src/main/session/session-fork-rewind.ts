@@ -7,7 +7,7 @@ import type {
   Session
 } from '@shared/protocol'
 import { asAgentSessionId, sessionRoot } from '@shared/protocol'
-import { isCodexSession, sessionEngine } from '@shared/codex'
+import { ENGINE_NAME, capsOf, isClaudeSession, sessionEngine } from '@shared/engines'
 import type { ForkFate, Ports, RewindFate } from '../ports'
 import { logger } from '../platform/logger'
 import { requireSession } from './session-lookup'
@@ -18,7 +18,7 @@ const slog = logger('session-fork-rewind')
 
 type SessionForkRewindPorts = Pick<
   Ports,
-  'sessionStore' | 'transcripts' | 'interrupted' | 'answeredQuestions' | 'carry' | 'codexEngine' | 'planUsageCache' | 'usage'
+  'sessionStore' | 'transcripts' | 'interrupted' | 'answeredQuestions' | 'carry' | 'codexEngine' | 'antigravityEngine' | 'planUsageCache' | 'usage'
 >
 
 export interface SessionForkRewindHost {
@@ -51,7 +51,9 @@ export class SessionForkRewind {
       this.ports.usage?.count('fork.made', { fork: 'other-engine' })
       return crossed
     }
-    const fork = forkOnto(source, sessionEngine(source), Date.now())
+    const own = sessionEngine(source)
+    if (!capsOf(own).fork) throw new Error(`Fork isn’t available for ${ENGINE_NAME[own]} sessions yet.`)
+    const fork = forkOnto(source, own, Date.now())
     const forkedId = source.agentSessionId ? await this.copyConversation(source.agentSessionId, promptCheckpointUuid, fork) : undefined
     if (forkedId) fork.agentSessionId = asAgentSessionId(forkedId)
     if (forkedId && source.carried) fork.carried = { ...source.carried }
@@ -84,7 +86,9 @@ export class SessionForkRewind {
   private async rewind(sessionId: string, promptCheckpointUuid: string, restoreFiles?: boolean): Promise<RewindResult> {
     const session = requireSession(this.ports, sessionId)
     if (this.host.engine.isRunning(sessionId)) throw new Error(`Cannot rewind a running session: ${sessionId}`)
-    if (isCodexSession(session)) return this.rewindThread(session, promptCheckpointUuid)
+    const engine = sessionEngine(session)
+    if (!capsOf(engine).rewind) throw new Error(`Rewind isn’t available for ${ENGINE_NAME[engine]} sessions yet.`)
+    if (!isClaudeSession(session)) return this.rewindThread(session, promptCheckpointUuid)
     const fileRestore = restoreFiles
       ? await this.host.rewindFilesCoordinator.restore(session, promptCheckpointUuid)
       : undefined
@@ -113,7 +117,7 @@ export class SessionForkRewind {
     const { sessionStore, transcripts, interrupted, answeredQuestions } = this.ports
     const old = session.agentSessionId
     const rewinding = old ? transcripts.rewindBefore?.(old, anchor, session.projectPath) : Promise.resolve<RewindFate>({ kind: 'fresh' })
-    const fate = await (rewinding ?? Promise.reject(new Error('Rewind isn’t available for Codex sessions yet.')))
+    const fate = await (rewinding ?? Promise.reject(new Error(`Rewind isn’t available for ${ENGINE_NAME[sessionEngine(session)]} sessions yet.`)))
     if (fate.kind !== 'reverted' && this.host.engine.isRunning(session.id)) throw new Error(`A turn started while the session rewound: ${session.id}`)
     if (fate.kind === 'forked') {
       if (old) {
@@ -128,7 +132,7 @@ export class SessionForkRewind {
     }
     session.lastActiveAt = Date.now()
     sessionStore.upsertSession(session)
-    slog.info(`[${session.id.slice(0, 8)}] rewound the Codex thread before ${anchor.slice(0, 8)}: ${fate.kind}`)
+    slog.info(`[${session.id.slice(0, 8)}] rewound the ${ENGINE_NAME[sessionEngine(session)]} thread before ${anchor.slice(0, 8)}: ${fate.kind}`)
     return { session }
   }
 

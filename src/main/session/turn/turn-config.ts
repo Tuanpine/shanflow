@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { OptionOverrides, Session, SessionOptions } from '@shared/protocol'
+import type { ExternalEngine, OptionOverrides, Session, SessionOptions } from '@shared/protocol'
 import { ownRoot, sessionRoot } from '@shared/protocol'
 import { resolveSessionOptions } from '@shared/options'
-import { isCodexSession, sessionEngine } from '@shared/codex'
+import { sessionEngine } from '@shared/engines'
 import { parseProviderModel } from '@shared/providers'
 import { deniedMcpTools, quarantinedMcpTools, resolveActiveMcp } from '@shared/mcp'
 import type { McpApproval, Ports, TurnConfig } from '../../ports'
@@ -39,6 +39,8 @@ export class TurnConfigResolver {
         autoCompactCeiling: app.autoCompactCeiling,
         codexModel: app.codexModel,
         codexThinking: app.codexThinking,
+        antigravityModel: app.antigravityModel,
+        antigravityThinking: app.antigravityThinking,
         outputStyle: app.outputStyle || undefined
       },
       project,
@@ -53,7 +55,8 @@ export class TurnConfigResolver {
 
   resolveTurnConfig(session: Session, perCall: OptionOverrides): TurnConfig {
     const options = this.effectiveOptions(session, perCall)
-    if (isCodexSession(session)) return this.codexTurnConfig(session, options)
+    const engine = sessionEngine(session)
+    if (engine !== 'claude') return this.externalTurnConfig(session, engine, options)
     const root = ownRoot(session)
     const servers = this.ports.projectConfig.listMcpServers(root)
     const configuredMcp = [...new Set(servers.map((s) => s.name))]
@@ -110,9 +113,9 @@ export class TurnConfigResolver {
     )
   }
 
-  private codexTurnConfig(session: Session, options: SessionOptions): TurnConfig {
+  private externalTurnConfig(session: Session, engine: ExternalEngine, options: SessionOptions): TurnConfig {
     return {
-      engine: 'codex',
+      engine,
       model: options.model,
       permissionMode: options.permissionMode,
       thinking: options.thinking,

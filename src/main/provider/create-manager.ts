@@ -6,10 +6,14 @@ import { ProviderKeyStore } from './keys'
 import { safeStorageCipher } from './cipher'
 import { ProviderManager } from './manager'
 
-export function createProviderManager(settings: SettingsStore): ProviderManager {
+export function createProviderKeys(): ProviderKeyStore {
+  return new ProviderKeyStore(join(app.getPath('userData'), 'provider-keys.json'), safeStorageCipher())
+}
+
+export function createProviderManager(settings: SettingsStore, keys: ProviderKeyStore): ProviderManager {
   return new ProviderManager({
     getSettings: () => settings.getSettings(),
     saveSettings: (patch) => settings.saveSettings(patch),
-    keys: new ProviderKeyStore(join(app.getPath('userData'), 'provider-keys.json'), safeStorageCipher())
+    keys
   })
 }

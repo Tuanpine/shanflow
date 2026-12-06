@@ -1,46 +1,55 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useStore } from '../../store'
 import type { State } from '../../store/types'
-import { codexStartBlocked } from '../composer/engine-models'
-import { BUTTON, USE_ANOTHER_KEY, checkKindFor, reasonFor } from '../engines/engine-copy'
+import type { ExternalEngine } from '@shared/protocol'
+import { CODEX_SIGN_IN_TITLE } from '@shared/sign-in-title'
+import { newEngineView, startBlocked } from '../composer/engine-models'
+import { BUTTON, USE_ANOTHER_KEY, checkKindFor } from '../engines/engine-copy'
+import { engineReason } from '../engines/engine-words'
 import { keyTip } from '../lib/chords'
 import { trace } from '../lib/trace'
 
 const log = trace('app')
 
-export type StartFixKind = 'codex-key' | 'codex-settings' | 'codex-check'
+type ExternalFix = 'key' | 'settings' | 'check'
+export type StartFixKind = `${ExternalEngine}-${ExternalFix}`
 
 export function startFixKind(s: State): StartFixKind | null {
-  if (!codexStartBlocked(s)) return null
-  const state = s.engineAuth.codex!.state
-  return state === 'unsupported' ? 'codex-settings' : state === 'cant-start' ? 'codex-check' : 'codex-key'
+  const engine = newEngineView(s)
+  if (!engine || !startBlocked(s)) return null
+  const state = s.engineAuth[engine]!.state
+  const fix: ExternalFix = state === 'unsupported' ? 'settings' : state === 'cant-start' ? 'check' : engine === 'codex' ? 'key' : 'check'
+  return `${engine}-${fix}`
 }
 
-const LABEL: Record<StartFixKind, string> = {
-  'codex-key': USE_ANOTHER_KEY,
-  'codex-settings': BUTTON.settings,
-  'codex-check': BUTTON.check
+function parse(kind: StartFixKind): [ExternalEngine, ExternalFix] {
+  const at = kind.indexOf('-')
+  return [kind.slice(0, at) as ExternalEngine, kind.slice(at + 1) as ExternalFix]
 }
 
-const tipFor = (kind: StartFixKind, s: State): string =>
-  kind === 'codex-key' ? 'Codex turned down the API key.' : (reasonFor(s.engineAuth.codex!) ?? '').replace(/`/g, '')
+const LABEL: Record<ExternalFix, string> = { key: USE_ANOTHER_KEY, settings: BUTTON.settings, check: BUTTON.check }
 
-const ACT: Record<StartFixKind, (s: State) => void> = {
-  'codex-key': (s) => s.openSignIn('new-session', { engine: 'codex', tab: 'apiKey' }),
-  'codex-settings': (s) => s.openSettings('codex'),
-  'codex-check': (s) => {
-    if (!s.engineChecking) void s.checkEngineAgain(checkKindFor(s.engineAuth.codex?.state))
-  }
+function tipFor(kind: StartFixKind, s: State): string {
+  const [engine, fix] = parse(kind)
+  if (fix === 'key') return `${CODEX_SIGN_IN_TITLE.key}.`
+  return (engineReason(s.engineAuth[engine]!) ?? '').replace(/`/g, '')
+}
+
+function act(kind: StartFixKind, s: State): void {
+  const [engine, fix] = parse(kind)
+  if (fix === 'key') return s.openSignIn('new-session', { engine: 'codex', tab: 'apiKey' })
+  if (fix === 'settings') return s.openSettings(engine)
+  if (!s.engineChecking) void s.checkEngineAgain(checkKindFor(s.engineAuth[engine]?.state, engine), engine)
 }
 
 export function runStartFix(kind: StartFixKind): void {
   log('start-fix', { kind })
-  ACT[kind](useStore.getState())
+  act(kind, useStore.getState())
 }
 
 export function StartFixSeat({ kind }: { kind: StartFixKind }) {
   const tip = useStore((s) => tipFor(kind, s))
-  const checking = useStore((s) => kind === 'codex-check' && s.engineChecking)
+  const checking = useStore((s) => kind.endsWith('-check') && s.engineChecking)
   return (
     <button
       type="button"
@@ -50,7 +59,7 @@ export function StartFixSeat({ kind }: { kind: StartFixKind }) {
       disabled={checking}
       onClick={() => runStartFix(kind)}
     >
-      {checking ? BUTTON.checking : LABEL[kind]}
+      {checking ? BUTTON.checking : LABEL[parse(kind)[1]]}
     </button>
   )
 }

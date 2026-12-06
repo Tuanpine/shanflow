@@ -2,7 +2,7 @@
 import { randomUUID } from 'crypto'
 import { basename } from 'path'
 import { asAgentSessionId, asSessionId, type AgentSessionId, type ModelId, type OptionOverrides, type Project, type Session } from '@shared/protocol'
-import { isCodexSession } from '@shared/codex'
+import { isClaudeSession } from '@shared/engines'
 import { NEW_SESSION_TITLE } from '@shared/session-title'
 import { turnConfigFingerprint } from '../../stats/turn-fingerprint'
 import type { AgentRun, AsideForkParams, CarrySeedParams, Ports, ReviveRunParams, TurnConfig } from '../../ports'
@@ -170,7 +170,7 @@ export class WarmPoolSpawner {
     const session = this.ports.sessionStore.getSession(sessionId)
     if (!session) throw new Error(`Unknown session: ${sessionId}`)
     const agentSessionId = session.agentSessionId
-    if (!agentSessionId || isCodexSession(session)) return Promise.resolve(null)
+    if (!agentSessionId || !isClaudeSession(session)) return Promise.resolve(null)
     const config = this.config.resolveTurnConfig(session, {})
     const fingerprint = turnConfigFingerprint(config)
     slog.info(`[${sessionId.slice(0, 8)}] REVIVE (promptless resume → park warm), model=${config.model}`)
@@ -192,7 +192,7 @@ export class WarmPoolSpawner {
 
   public asideForkParams(sessionId: string): AsideForkParams | null {
     const session = this.ports.sessionStore.getSession(sessionId)
-    if (!session || isCodexSession(session)) return null
+    if (!session || !isClaudeSession(session)) return null
     const config = this.config.resolveTurnConfig(session, {})
     const { appTools, checkDiagram } = this.callbacks.forSession(sessionId, session.projectPath)
     const agentSessionId = session.agentSessionId

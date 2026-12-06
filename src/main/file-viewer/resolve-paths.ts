@@ -10,6 +10,16 @@ const MAX_TOKENS = 64
 const expandHome = (token: string): string =>
   token === '~' || token.startsWith('~/') ? resolve(homedir(), token.slice(2)) : token
 
+export function pathKind(path: string): 'file' | 'dir' | null {
+  if (!isAbsolute(path)) return null
+  try {
+    const st = statSync(path)
+    return st.isFile() ? 'file' : st.isDirectory() ? 'dir' : null
+  } catch {
+    return null
+  }
+}
+
 export function resolveProjectPaths(tokens: string[], projectRoot: string | undefined): Record<string, string> {
   const out: Record<string, string> = {}
   for (const token of tokens.slice(0, MAX_TOKENS)) {

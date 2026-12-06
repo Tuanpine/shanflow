@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { ActionKind, NextStep } from '@shared/protocol'
-import { parseNextStep } from '@shared/next-step'
-import { READ_REPLY_TOOL, WRAP_UP_TOOL, classify, isWrapUp } from '@shared/tool-kind'
+import type { ActionKind, CodeReviewCall, NextStep } from '@shared/protocol'
+import { READ_REPLY_TOOL, REPORT_CODE_REVIEW_TOOL, WRAP_UP_TOOL, classify } from '@shared/tool-kind'
 import { bashTitle } from './bash-title'
 import { messageParts, sendOutcome } from './message-card'
 import { browserSubtitle, isBrowserTool, isChromeTool } from './browser/tool-rows'
 import { isTerminalTool, terminalDetail, terminalSubtitle } from './terminal/tool-rows'
 import { parseWorkflowMeta } from './transcript/workflow-meta'
+import { cardForm } from './card-form'
 
 export { classify }
 
@@ -46,7 +46,8 @@ const LABEL_BY_TOOL: Record<string, string> = {
   ExitPlanMode: 'Plan',
   EnterPlanMode: 'Plan mode',
   [WRAP_UP_TOOL]: 'Next step',
-  [READ_REPLY_TOOL]: 'Session reply'
+  [READ_REPLY_TOOL]: 'Session reply',
+  [REPORT_CODE_REVIEW_TOOL]: 'Code review'
 }
 
 export function label(toolName: string): string {
@@ -232,13 +233,12 @@ export function cardDetail(
   toolName: string,
   input: Record<string, unknown> | undefined,
   resolveAgent: AgentResolver = passThrough
-): { detail?: string; recipient?: string; headline?: string; nextStep?: NextStep } {
+): { detail?: string; recipient?: string; headline?: string; nextStep?: NextStep; codeReview?: CodeReviewCall } {
   const detail = detailFor(toolName, input, resolveAgent)
-  const nextStep = isWrapUp(toolName) ? parseNextStep(input) : undefined
   return {
     ...(detail !== undefined ? { detail } : {}),
     ...messageParts(toolName, input, resolveAgent),
-    ...(nextStep ? { nextStep } : {})
+    ...cardForm(toolName, input)
   }
 }
 

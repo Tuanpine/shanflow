@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { isCodexSession } from '@shared/codex'
+import { ENGINE_NAME, capsOf, isClaudeSession, sessionEngine } from '@shared/engines'
 import {
   asideImages,
   sessionRoot,
@@ -13,7 +13,7 @@ import {
   type AsidesKept,
   type Session
 } from '@shared/protocol'
-import type { AgentRun, AsideAnswer, AsideRecordStore, AsideStream, CodexAsideSource } from '../ports'
+import type { AgentRun, AsideAnswer, AsideRecordStore, AsideStream, EngineAsideSource } from '../ports'
 import { ASIDE_NEEDS_LOOKUP } from '../prompts/aside'
 import { LiveAsk, isAnswer, type AsideOutcome } from './aside-ask'
 import type { AsideForks } from './aside-forks'
@@ -23,7 +23,7 @@ export interface AsideHost {
   runningRun(sessionId: string): AgentRun | undefined
   parkedRun(sessionId: string): AgentRun | undefined
   requireSession(sessionId: string): Session
-  forkAside(sessionId: string, source: CodexAsideSource, ask: AsideQuestion, stream: AsideStream): Promise<AsideAnswer | null>
+  forkAside(sessionId: string, source: EngineAsideSource, ask: AsideQuestion, stream: AsideStream): Promise<AsideAnswer | null>
   emit(event: AsideEvent): void
 }
 
@@ -44,6 +44,8 @@ export class AsideCoordinator {
   ) {}
 
   public async askAside(sessionId: string, ask: AsideAsk): Promise<AsideReply | AsideError> {
+    const engine = sessionEngine(this.host.requireSession(sessionId))
+    if (!capsOf(engine).asides) return { error: `Side chats aren’t available on ${ENGINE_NAME[engine]} yet.` }
     const key = asideKey(sessionId, ask.asideId)
     this.live.get(key)?.replace()
     const live = new LiveAsk(sessionId, ask, (e) => this.host.emit(e), this.parts.web)
@@ -64,7 +66,7 @@ export class AsideCoordinator {
   }
 
   public prepareAside(sessionId: string): void {
-    if (!isCodexSession(this.host.requireSession(sessionId))) this.parts.forks.prepare(sessionId)
+    if (isClaudeSession(this.host.requireSession(sessionId))) this.parts.forks.prepare(sessionId)
   }
 
   public releaseAside(sessionId: string): void {
@@ -110,7 +112,7 @@ export class AsideCoordinator {
 
   private async answer(sessionId: string, ask: AsideAsk, stream: AsideStream): Promise<AsideOutcome> {
     const session = this.host.requireSession(sessionId)
-    if (isCodexSession(session)) {
+    if (!isClaudeSession(session)) {
       const source = session.agentSessionId ? { thread: session.agentSessionId } : { cwd: sessionRoot(session) }
       return this.host.forkAside(sessionId, source, ask, stream)
     }

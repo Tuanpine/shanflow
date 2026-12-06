@@ -8,7 +8,7 @@ import type {
   WarmDescriptor
 } from '@shared/protocol'
 import { coldWriteFloor } from '@shared/protocol'
-import { isCodexSession } from '@shared/codex'
+import { isClaudeSession } from '@shared/engines'
 import { turnConfigFingerprint } from '../../stats/turn-fingerprint'
 import type { Ports } from '../../ports'
 import type { TurnConfigResolver } from '../turn/turn-config'
@@ -26,7 +26,7 @@ export class ColdWritePredictor {
 
   public coldWriteRisk(sessionId: string, perCall: OptionOverrides = {}): ColdWriteRisk {
     const session = requireSession(this.ports, sessionId)
-    if (isCodexSession(session)) return { atRisk: false }
+    if (!isClaudeSession(session)) return { atRisk: false }
     const config = this.config.resolveTurnConfig(session, perCall)
     const nextFp = turnConfigFingerprint(config)
     const estTokens = session.lastContextTokens
@@ -54,7 +54,7 @@ export class ColdWritePredictor {
   }
 
   public overFloor(session: Session): boolean {
-    return !isCodexSession(session) && (session.lastContextTokens ?? 0) >= this.floorOf(session)
+    return isClaudeSession(session) && (session.lastContextTokens ?? 0) >= this.floorOf(session)
   }
 
   private floorOf(session: Session, perCall: OptionOverrides = {}): number {
@@ -73,7 +73,7 @@ export class ColdWritePredictor {
   }
 
   private classifyAtRisk(session: Session, now: number): AtRiskEntry | null {
-    if (isCodexSession(session)) return null
+    if (!isClaudeSession(session)) return null
     const tokens = session.lastContextTokens
     if (tokens == null || tokens < this.floorOf(session)) return null
     const warmAt = this.warmOf(session.id)?.at ?? session.lastWarm?.at

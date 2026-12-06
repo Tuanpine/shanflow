@@ -1,13 +1,15 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useRef, useState } from 'react'
-import type { AgentEngine } from '@shared/protocol'
-import { ENGINE_NAME } from '@shared/codex'
+import { useShallow } from 'zustand/react/shallow'
+import type { AgentEngine, EngineAuth, ExternalEngine } from '@shared/protocol'
+import { ENGINE_NAME, isExternalEngine } from '@shared/engines'
 import { useStore } from '../../store'
 import { claudeNeedsSetUp, claudeSignedOut } from '../../store/sign-in-state'
 import { ENGINE_MARK } from '../icons'
-import { codexOffered } from '../composer/engine-models'
+import { offeredExternal } from '../composer/engine-models'
+import { engineStateWord } from '../engines/engine-words'
 import { planShort } from '../engines/pay-line'
-import { claudePlanShort, codexStateWord, codexWarns, useClaudeAccount } from '../settings/EngineStatus'
+import { claudePlanShort, codexWarns, useClaudeAccount } from '../settings/EngineStatus'
 import { openPlanBox } from './EngineUsageBox'
 import { limitRows, planRows } from './limit-rows'
 import { RailMenu, type MenuPos } from './RailMenu'
@@ -21,14 +23,24 @@ interface Profile {
   warn: boolean
 }
 
+function externalProfile(engine: ExternalEngine, auth: EngineAuth | undefined): Profile {
+  const state = auth?.state ?? 'unknown'
+  return {
+    engine,
+    email: auth?.email,
+    plan: planShort(auth),
+    out: state === 'ready' || state === 'unknown' ? undefined : engineStateWord(engine, state),
+    warn: codexWarns(state),
+  }
+}
+
 function useProfiles(): Profile[] {
   useClaudeAccount(true)
   const claude = useStore((s) => s.account.claude)
   const signedOut = useStore(claudeSignedOut)
   const setUp = useStore(claudeNeedsSetUp)
-  const codex = useStore((s) => s.engineAuth.codex)
-  const offered = useStore(codexOffered)
-  const state = codex?.state ?? 'unknown'
+  const auths = useStore((s) => s.engineAuth)
+  const offered = useStore(useShallow(offeredExternal))
   const list: Profile[] = [
     {
       engine: 'claude',
@@ -38,15 +50,7 @@ function useProfiles(): Profile[] {
       warn: signedOut && !setUp,
     },
   ]
-  if (offered)
-    list.push({
-      engine: 'codex',
-      email: codex?.email,
-      plan: planShort(codex),
-      out: state === 'ready' || state === 'unknown' ? undefined : codexStateWord(state),
-      warn: codexWarns(state),
-    })
-  return list
+  return list.concat(offered.map((e) => externalProfile(e, auths[e])))
 }
 
 const pfClass = (p: Profile): string => `pf-c${p.out ? ' pf-out' : ''}${p.warn ? ' warn' : ''}`
@@ -67,7 +71,7 @@ function Face({ p }: { p: Profile }) {
 
 function useLineMeta(engine: AgentEngine): string | undefined {
   const plan = useStore((s) => s.planUsage)
-  const limits = useStore((s) => s.engineLimits.codex)
+  const limits = useStore((s) => (isExternalEngine(engine) ? s.engineLimits[engine] : undefined))
   const now = Date.now()
   const row = (engine === 'claude' ? (plan ? planRows(plan, now) : []) : limitRows(limits, now))[0]
   return row && `${row.pct}%${row.reset === undefined ? '' : ` · ${row.reset}`}`
@@ -101,11 +105,11 @@ function ProfilePop({ p, at, inside, onClose }: PopProps) {
           )}
         </span>
       </div>
-      {p.warn && p.engine === 'codex' && (
+      {p.warn && isExternalEngine(p.engine) && (
         <button
           onClick={() => {
             onClose()
-            openSignIn('sidebar', { engine: 'codex' })
+            openSignIn('sidebar', { engine: p.engine as ExternalEngine })
           }}
         >
           Sign in…

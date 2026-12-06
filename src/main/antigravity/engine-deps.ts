@@ -1,0 +1,32 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { AppSettings } from '@shared/protocol'
+import type { AnsweredQuestionEntry, AppToolHost } from '../ports'
+import type { ProcessTable } from '../platform/process-table'
+import type { AgyProfile } from './acp/agy-profile'
+import type { AcpAuthDeps } from './acp/auth'
+import type { FileExists } from './acp/locate'
+import type { SpawnAgy } from './acp/process'
+import type { AcpRunDeps } from './acp/run'
+import type { AcpSessionsDeps } from './acp/sessions'
+
+export interface AcpOverrides {
+  spawn?: SpawnAgy | undefined
+  exists?: FileExists | undefined
+  profile?: AgyProfile | undefined
+  sessions?: Partial<AcpSessionsDeps> | undefined
+  run?: Partial<AcpRunDeps> | undefined
+  auth?: Partial<AcpAuthDeps> | undefined
+}
+
+export interface AntigravityEngineDeps {
+  userData: string
+  packaged: boolean
+  appVersion: string
+  env: NodeJS.ProcessEnv
+  appTools?: AppToolHost | undefined
+  answeredQuestions?: ((agentSessionId: string) => AnsweredQuestionEntry[]) | undefined
+  appSettings?: (() => Pick<AppSettings, 'agyCrossEngine'>) | undefined
+  processTable?: ProcessTable | undefined
+  platformName?: NodeJS.Platform | undefined
+  overrides?: AcpOverrides | undefined
+}

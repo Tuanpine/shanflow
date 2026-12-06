@@ -12,7 +12,8 @@ import { HistoryBody } from '../../review/history/HistoryBody'
 import type { SideTitle } from '../../review/reader/ReaderBar'
 import { fileSteps } from '../../review/reader/fileSteps'
 import { type ReviewVM } from './reviewVm'
-import { leftOutCount, supportsChangePick, type CommitReceipt } from './reviewLogic'
+import { useTextAtRef } from '../../review/useTextAtRef'
+import { leftOutCount, offBranch, supportsChangePick, type CommitReceipt } from './reviewLogic'
 
 export function ReviewBody({
   rx,
@@ -29,7 +30,6 @@ export function ReviewBody({
     activeId,
     layout,
     setLayoutPersist,
-    emptyLine,
     files,
     selected,
     selectFile,
@@ -66,7 +66,6 @@ export function ReviewBody({
     prDraftBusy,
     commitFlash,
     commitError,
-    committed,
     lastCommit,
     newSinceCommitOpen,
     refreshCommitDock,
@@ -79,6 +78,7 @@ export function ReviewBody({
     notice
   } = rx
 
+  const source = useReaderSource(rx)
   const steps = fileSteps(files, selected, selectFile)
   const commitActive = !branchScoped && !!vcs?.git && dockOpen
   const isOut = useCallback(
@@ -93,33 +93,16 @@ export function ReviewBody({
 
   const past = pastBody(rx, dock)
   if (past) return past
-  if (committed == null && emptyLine != null)
-    return (
-      <div className="rev-body">
-        {!dock && (
-          <aside className="rev-files">
-            <DockHead rx={rx} />
-          </aside>
-        )}
-        <div className="changes-blank">
-          <div className="box">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.4}>
-              <path d="M4 2.5h5.5L13 6v7.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" />
-              <path d="M9 2.5V6h4" />
-            </svg>
-            <p className="review-empty">{emptyLine}</p>
-          </div>
-        </div>
-      </div>
-    )
+  const { alone, receipt, blank } = bodyState(rx)
+  if (blank != null) return <BlankBody rx={rx} dock={dock} line={blank} />
   return (
     <>
       <span className="vh" role="status" aria-live="polite">
         {notice}
       </span>
-      <div className={bodyClass({ dock, maximized, done: !!committed })}>
-        {committed ? (
-          <CommitDone receipt={committed} />
+      <div className={bodyClass({ dock, maximized, done: !!receipt })}>
+        {receipt ? (
+          <CommitDone receipt={receipt} />
         ) : (
         <>
         {!dock && (
@@ -136,9 +119,10 @@ export function ReviewBody({
           )}
         </aside>
         )}
-        {activeId != null && (
+        {activeId != null && (alone ?? (
           <DiffPane
-            sessionId={activeId}
+            sessionId={source.sessionId}
+            fullText={source.fullText}
             selected={selected}
             summary={activeSummary}
             layout={layout}
@@ -158,8 +142,9 @@ export function ReviewBody({
             srcCommit={vcs?.head}
             ownHead={!dock}
             openRef={openRef}
+            findings={rx.findings}
           />
-        )}
+        ))}
         </>
         )}
       </div>
@@ -205,6 +190,33 @@ export function ReviewBody({
   )
 }
 
+function bodyState(rx: ReviewVM): { alone: React.ReactNode; receipt: CommitReceipt | null; blank: string | null } {
+  const alone = rx.findings?.alone
+  if (alone) return { alone, receipt: null, blank: null }
+  return { alone, receipt: rx.committed, blank: rx.committed == null ? rx.emptyLine : null }
+}
+
+function BlankBody({ rx, dock, line }: { rx: ReviewVM; dock: boolean; line: string }): React.JSX.Element {
+  return (
+    <div className="rev-body">
+      {!dock && (
+        <aside className="rev-files">
+          <DockHead rx={rx} />
+        </aside>
+      )}
+      <div className="changes-blank">
+        <div className="box">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.4}>
+            <path d="M4 2.5h5.5L13 6v7.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" />
+            <path d="M9 2.5V6h4" />
+          </svg>
+          <p className="review-empty">{line}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function pastBody(rx: ReviewVM, dock: boolean): React.JSX.Element | null {
   if (rx.history?.state?.shown && !dock) return <HistoryBody rx={rx} history={rx.history} />
   if (!rx.tmOn || rx.activeId == null) return null
@@ -236,9 +248,19 @@ function commitPick(rx: ReviewVM): CommitPick | null {
   }
 }
 
+const foldsWithText = (f: FileChange | undefined): boolean => !!f && !f.binary && (f.changeType === 'M' || f.changeType === 'R')
+
+function useReaderSource(rx: ReviewVM): { sessionId: string | null; fullText: string | null | undefined } {
+  const away = offBranch(rx.revScope)
+  const text = useTextAtRef(rx.activeId, away, foldsWithText(rx.selected) ? rx.selected?.path : undefined)
+  return away ? { sessionId: null, fullText: text ?? null } : { sessionId: rx.activeId, fullText: undefined }
+}
+
 function sideTitles(rx: ReviewVM): SideTitle {
+  const away = offBranch(rx.revScope)
   const ref = rx.branchScoped ? rx.branchChanges?.mergeBase?.slice(0, 7) : rx.vcs?.head
-  const base = rx.branchScoped ? `${rx.branchChanges?.base ?? 'base'} · merge base` : 'HEAD'
+  const named = rx.branchChanges?.base ?? 'base'
+  const base = away ? named : rx.branchScoped ? `${named} · merge base` : 'HEAD'
   return {
     base: (
       <>
@@ -246,7 +268,7 @@ function sideTitles(rx: ReviewVM): SideTitle {
         {ref && <span className="ref">{ref}</span>}
       </>
     ),
-    current: <span className="now">Current</span>
+    current: <span className="now">{away ?? 'Current'}</span>
   }
 }
 

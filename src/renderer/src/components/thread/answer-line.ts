@@ -16,18 +16,26 @@ export interface FoldPoint {
 const isAnswerCard = (it: ThreadItem): boolean =>
   it.role === 'question' && it.status === 'answered' && Array.isArray(it.answers)
 
+const settledGate = (it: ThreadItem): boolean => it.role === 'permission' && it.status !== 'pending'
+
 function messageStart(top: ThreadItem[], end: number, isNotice: (it: ThreadItem) => boolean): number {
   let start = end
-  while (start > 0 && top[start - 1]!.role === 'assistant' && !isNotice(top[start - 1]!)) start--
+  const message = (it: ThreadItem): boolean => it.role === 'assistant' && !isNotice(it)
+  while (start > 0 && (message(top[start - 1]!) || (settledGate(top[start - 1]!) && start < end))) start--
+  while (start < end && settledGate(top[start]!)) start++
   return start
 }
 
 const hasStep = (items: ThreadItem[]): boolean => items.some((it) => !NOT_A_STEP.has(it.role))
 
+const waitsOnUser = (it: ThreadItem): boolean =>
+  (it.role === 'permission' || it.role === 'elicitation' || (it.role === 'question' && !it.async)) && it.status === 'pending'
+
 export function foldPoints(
   items: ThreadItem[],
   trailing: ThreadItem[],
-  isNotice: (it: ThreadItem) => boolean
+  isNotice: (it: ThreadItem) => boolean,
+  running = false
 ): FoldPoint[] {
   const top = items.filter((it) => !subAgentParentId(it))
   const cuts = top.flatMap((it, i) => (isAnswerCard(it) ? [i] : [])).slice(0, MAX_CUTS)
@@ -42,7 +50,8 @@ export function foldPoints(
   })
   if (trailing.length > 0) return points
   const start = messageStart(top, top.length, isNotice)
-  if (start < top.length && hasStep(top.slice(from, start)))
+  const work = top.slice(from, start)
+  if (start < top.length && hasStep(work) && !(running && work.some(waitsOnUser)))
     points.push({ id: top[start]!.id, seg: cuts.length, after, last: true })
   return points
 }

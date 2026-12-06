@@ -56,7 +56,7 @@ export function ContextMeter() {
     }
   }, [panelPing])
 
-  const burn = engine === 'codex' ? null : lastBurnOf({ lastBurn }, usage, modelValue ?? undefined)
+  const burn = engine !== 'claude' ? null : lastBurnOf({ lastBurn }, usage, modelValue ?? undefined)
 
   const lastBurnTokens = useRef<number | null>(null)
   useEffect(() => {
@@ -100,8 +100,8 @@ export function ContextMeter() {
         inert={!open}
         onPointerDown={() => setPinned(true)}
       >
-        {engine === 'codex' ? (
-          <CodexContextPanel sessionId={activeId} usage={usage} readout={readout} />
+        {engine !== 'claude' ? (
+          <CodexContextPanel sessionId={activeId} usage={usage} readout={readout} engine={engine} />
         ) : (
           <ContextPanel
             sessionId={activeId}

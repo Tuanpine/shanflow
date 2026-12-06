@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { AgentEvent, AsideLookup } from '@shared/protocol'
-import type { Ports } from '../ports'
+import { isExternalEngine, sessionEngine } from '@shared/engines'
+import { externalEngine, type Ports } from '../ports'
 import { AsideCoordinator } from './aside-coordinator'
 import { AsideForks } from './aside-forks'
 import { AsideWebGate } from './aside-web-gate'
@@ -42,7 +43,9 @@ export function buildAsides(deps: AsideWiringDeps): AsideCoordinator {
       requireSession: (id) => requireSession(ports, id),
       forkAside: (sessionId, source, ask, stream) => {
         const off = ports.settings.getSettings().suggestNextSteps === false ? { nextStepsOff: true } : {}
-        return ports.codexEngine?.askAside(sessionId, { ...source, ...off }, ask, stream) ?? Promise.resolve(null)
+        const engine = sessionEngine(requireSession(ports, sessionId))
+        const port = isExternalEngine(engine) ? externalEngine(ports, engine) : undefined
+        return port?.askAside?.(sessionId, { ...source, ...off }, ask, stream) ?? Promise.resolve(null)
       },
       emit
     },

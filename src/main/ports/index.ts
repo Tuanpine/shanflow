@@ -35,6 +35,9 @@ export * from './timeline-service'
 export * from './provider-port'
 export * from './remote-bridge'
 export * from './codex-engine'
+export * from './external-engine'
+export * from './external-engines'
+export * from './external-transcripts'
 export * from './engine-limit-feed'
 export * from './usage-turn-source'
 export * from './app-tool-host'
@@ -60,6 +63,7 @@ export * from './usage-transport'
 export * from './usage-counter'
 export * from './activity-probe'
 export * from './cross-agent'
+export * from './engine-policy'
 
 import type { SessionStore } from './session-store'
 import type { ProjectStore } from './project-store'
@@ -89,6 +93,7 @@ import type { TimelineService } from './timeline-service'
 import type { ProviderPort } from './provider-port'
 import type { RemoteBridgePort } from './remote-bridge'
 import type { CodexEnginePort } from './codex-engine'
+import type { ExternalEnginePort } from './external-engine'
 import type { DiagramValidator } from './diagram-validator'
 import type { AppToolHost } from './app-tool-host'
 import type { UsageTurnSource } from './usage-turn-source'
@@ -109,6 +114,7 @@ import type { TurnNotices } from './turn-notices'
 import type { EngineCarry } from './engine-carry'
 import type { UsageCounter } from './usage-counter'
 import type { CrossAgentRunner, RuleTexts } from './cross-agent'
+import type { EnginePolicy } from './engine-policy'
 
 export interface Ports {
   sessionStore: SessionStore
@@ -139,6 +145,7 @@ export interface Ports {
   nearLimitLedger?: NearLimitLedger
   remoteBridge?: RemoteBridgePort
   codexEngine?: CodexEnginePort
+  antigravityEngine?: ExternalEnginePort
   diagramValidator?: DiagramValidator
   appTools?: AppToolHost
   usageTurns?: Partial<Record<AgentEngine, UsageTurnSource>>
@@ -159,5 +166,6 @@ export interface Ports {
   usage?: UsageCounter
   crossAgents?: Partial<Record<AgentEngine, CrossAgentRunner>>
   ruleTexts?: RuleTexts
+  enginePolicy?: EnginePolicy
 }
 export * from './tool-window-host'

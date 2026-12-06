@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 
-import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 
@@ -83,6 +84,16 @@ if (mainBody !== null) {
 
 if (!readFileSync('electron-builder.config.cjs', 'utf8').includes("'!out/**/*.map'"))
   problems.push("electron-builder.config.cjs: files must exclude '!out/**/*.map'")
+
+const require = createRequire(join(process.cwd(), 'electron-builder.config.cjs'))
+for (const entry of require('./electron-builder.config.cjs').extraResources ?? []) {
+  const { from, filter } = typeof entry === 'string' ? { from: entry } : entry
+  const globs = [from, ...[filter ?? []].flat()].filter((glob) => !glob.startsWith('!'))
+  const pyInDir = !filter && existsSync(from) && statSync(from).isDirectory()
+    && readdirSync(from, { recursive: true }).some((f) => String(f).endsWith('.py'))
+  if (/^(\.\/)?sidecar(\/|$)/.test(from) || globs.some((glob) => glob.endsWith('.py')) || pyInDir)
+    problems.push(`electron-builder.config.cjs: extraResources ships ${from}, which is the sidecar tree or Python source`)
+}
 
 if (problems.length) {
   console.error('\nBuild leak check FAILED:')

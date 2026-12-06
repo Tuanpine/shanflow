@@ -1,14 +1,17 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { AgentEngine, EngineState, ModelId, PermissionMode, ScheduleDraft, ThinkingMode } from '@shared/protocol'
-import { ENGINE_NAME, sessionEngine } from '@shared/codex'
+import { ENGINE_NAME, capsOf, isExternalEngine, sessionEngine } from '@shared/engines'
 import { engineDefaults } from '@shared/options'
+import { useShallow } from 'zustand/react/shallow'
 import { useStore } from '../../store'
 import { ENGINE_MARK } from '../icons'
 import { modelShortLabel } from '../lib/model-label'
-import { codexOffered, engineModels, newViewEngine } from '../composer/engine-models'
+import { appTierOf, engineModels, newViewEngine, offeredEngines } from '../composer/engine-models'
 import { isWorkflowTier, rungsFor, effortPillLabel } from '../composer/effort-rungs'
 import { modesFor, shownMode } from '../composer/mode-options'
 import { BLOCKING_STATES, STATUS_WORD } from '../engines/engine-copy'
+import { engineStateWord } from '../engines/engine-words'
+import type { State } from '../../store/types'
 import { Pick, Seg, type Option } from './form-controls'
 import { FactDot } from '../lib/FactDot'
 
@@ -21,14 +24,11 @@ export interface RunsOn {
 
 export function useRunsOn(draft: ScheduleDraft): RunsOn {
   const settings = useStore((s) => s.projects.find((p) => p.id === draft.projectId)?.settings)
-  const model = useStore((s) => s.model)
-  const thinking = useStore((s) => s.thinking)
-  const codexModel = useStore((s) => s.codexModel)
-  const codexThinking = useStore((s) => s.codexThinking)
+  const app = useStore(useShallow(appTierOf))
   const appMode = useStore((s) => s.permissionMode)
   const defaultEngine = useStore(newViewEngine)
   const engine = draft.engine ?? defaultEngine
-  const defaults = engineDefaults(engine, settings, { model, thinking, codexModel, codexThinking })
+  const defaults = engineDefaults(engine, settings, app)
   return {
     engine,
     model: draft.model ?? defaults.model,
@@ -48,35 +48,44 @@ const withEngine = (draft: ScheduleDraft, engine: AgentEngine, mode: PermissionM
 const withCurrent = (options: { value: string; label: string }[], value: string, label: string) =>
   options.some((o) => o.value === value) ? options : [{ value, label }, ...options]
 
-function useCodexBlock(value: RunsOn): { offered: boolean; blocked: EngineState | undefined } {
-  const offered = useStore(codexOffered)
-  const codex = useStore((s) => s.engineAuth.codex?.state)
-  const blocked = offered && value.engine !== 'codex' && codex && BLOCKING_STATES.has(codex) ? codex : undefined
-  return { offered, blocked }
+const runsOnEngines = (s: State): AgentEngine[] => offeredEngines(s).filter((e) => capsOf(e).schedules)
+
+const blockedState = (s: State, e: AgentEngine): EngineState | undefined => {
+  const state = isExternalEngine(e) ? s.engineAuth[e]?.state : undefined
+  return state && BLOCKING_STATES.has(state) ? state : undefined
 }
 
 function EngineSeg({ draft, value, onDraft }: RowsProps) {
-  const { offered, blocked } = useCodexBlock(value)
-  if (!offered) return null
-  const options: Option<AgentEngine>[] = (['claude', 'codex'] as const).map((e) => {
+  const engines = useStore(useShallow(runsOnEngines))
+  const blocked = useStore(useShallow((s) => engines.map((e) => e !== value.engine && !!blockedState(s, e))))
+  if (engines.length < 2) return null
+  const options: Option<AgentEngine>[] = engines.map((e, i) => {
     const Mark = ENGINE_MARK[e]
-    return { value: e, disabled: e === 'codex' && !!blocked, label: <><Mark className="em" aria-hidden="true" />{ENGINE_NAME[e]}</> }
+    return { value: e, disabled: blocked[i], label: <><Mark className="em" aria-hidden="true" />{ENGINE_NAME[e]}</> }
   })
   return <Seg label="Engine" value={value.engine} options={options} onPick={(e) => onDraft(withEngine(draft, e, value.mode))} />
 }
 
 function EngineFix({ value }: { value: RunsOn }) {
-  const { blocked } = useCodexBlock(value)
+  const engines = useStore(useShallow(runsOnEngines))
+  const states = useStore(useShallow((s) => engines.map((e) => (e === value.engine ? undefined : blockedState(s, e)))))
   const openSettings = useStore((s) => s.openSettings)
-  if (!blocked) return null
   return (
-    <span className="hint">
-      Codex: {STATUS_WORD[blocked].toLowerCase()}
-      <FactDot />
-      <button type="button" className="fix" onClick={() => openSettings('codex')}>
-        Sign in
-      </button>
-    </span>
+    <>
+      {engines.map((e, i) => {
+        const state = states[i]
+        if (!state || !isExternalEngine(e)) return null
+        return (
+          <span key={e} className="hint">
+            {ENGINE_NAME[e]}: {(e === 'codex' ? STATUS_WORD[state] : engineStateWord(e, state)).toLowerCase()}
+            <FactDot />
+            <button type="button" className="fix" onClick={() => openSettings(e)}>
+              {e === 'codex' ? 'Sign in' : 'Fix'}
+            </button>
+          </span>
+        )
+      })}
+    </>
   )
 }
 
@@ -95,12 +104,14 @@ function ModelPicks({ draft, value, onDraft }: RowsProps) {
   return (
     <>
       <Pick label="Model" value={value.model} options={withCurrent(modelOptions, value.model, modelShortLabel(value.model, models))} onPick={(v) => onDraft({ ...draft, model: v })} />
-      <Pick
-        label="Effort"
-        value={value.effort}
-        options={withCurrent(effortOptions, value.effort, effortPillLabel(value.effort, value.engine))}
-        onPick={(v) => onDraft({ ...draft, effort: v as ThinkingMode })}
-      />
+      {effortOptions.length > 0 && (
+        <Pick
+          label="Effort"
+          value={value.effort}
+          options={withCurrent(effortOptions, value.effort, effortPillLabel(value.effort, value.engine))}
+          onPick={(v) => onDraft({ ...draft, effort: v as ThinkingMode })}
+        />
+      )}
     </>
   )
 }

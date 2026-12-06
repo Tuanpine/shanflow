@@ -1,10 +1,14 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { enginesMixed, ENGINE_NAME } from '@shared/codex'
+import { useShallow } from 'zustand/react/shallow'
+import { enginesMixed } from '@shared/codex'
+import { ENGINE_IDS, ENGINE_NAME, isExternalEngine } from '@shared/engines'
 import type { AgentEngine, UsageEngine } from '@shared/protocol'
 import { useStore } from '../../store'
+import type { State } from '../../store/types'
 import { ENGINE_MARK } from '../icons'
 
-const ENGINES: readonly AgentEngine[] = ['claude', 'codex']
+const segEngines = (s: State): AgentEngine[] =>
+  ENGINE_IDS.filter((e) => !isExternalEngine(e) || s.engineAuth[e]?.state === 'ready' || !!s.usageStats?.engines.includes(e) || s.usageFilters.engine === e)
 
 export function useEngineFilter(): { current: UsageEngine; shown: boolean } {
   const picked = useStore((s) => s.usageFilters.engine)
@@ -30,10 +34,11 @@ export function EngineSeg({ current, onPick }: { current: UsageEngine; onPick: (
       {label}
     </button>
   )
+  const engines = useStore(useShallow(segEngines))
   return (
     <div className="seg eng-seg" role="radiogroup" aria-label="Engine">
       {option('all', 'All')}
-      {ENGINES.map((e) => {
+      {engines.map((e) => {
         const Mark = ENGINE_MARK[e]
         return option(
           e,

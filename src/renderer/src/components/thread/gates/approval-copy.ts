@@ -3,6 +3,7 @@ import { ownKeyTip } from '../../lib/keyHint'
 import { siteParts } from './site-copy'
 import type {
   AutoDenialApproval,
+  ChangeType,
   DangerKind,
   GateCancelReason,
   PermissionDecision,
@@ -70,6 +71,14 @@ export function fileCount(request: PermissionRequest): number {
   return stated ? Number(stated[0]) : (request.files?.length ?? 0)
 }
 
+const ONE_FILE_ACTION: Partial<Record<ChangeType, string>> = { D: 'delete this file', R: 'move this file' }
+
+function fileAction(request: PermissionRequest): string {
+  const n = fileCount(request)
+  if (n === 1) return ONE_FILE_ACTION[request.files?.[0]?.changeType ?? 'M'] ?? 'edit this file'
+  return n ? `edit ${n} files` : 'edit these files'
+}
+
 export function approvalTitle(request: PermissionRequest, engine: string): string {
   return `Allow ${engine} to ${approvalAction(request)}?`
 }
@@ -78,10 +87,8 @@ function approvalAction(request: PermissionRequest): string {
   switch (request.approvalKind) {
     case 'network':
       return 'reach this host'
-    case 'fileChange': {
-      const n = fileCount(request)
-      return n === 1 ? 'edit this file' : n ? `edit ${n} files` : 'edit these files'
-    }
+    case 'fileChange':
+      return fileAction(request)
     case 'permissions':
       return grantsNetwork(request) ? 'use the network' : 'access more files'
     case 'mcpTool':

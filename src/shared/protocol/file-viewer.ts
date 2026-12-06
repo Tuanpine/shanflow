@@ -11,6 +11,12 @@ export interface ViewerProject {
   id: string
   name: string
   path: string
+  worktree?: FilesWorktree | undefined
+}
+
+export interface FilesWorktree {
+  name: string
+  branch?: string | undefined
 }
 
 export interface FileOpenRequest {
@@ -69,8 +75,9 @@ export interface FileViewerApi {
   unwatchViewerFile(path: string): Promise<void>
   onFileChanged(handler: (change: FileChanged) => void): () => void
   mountDemo(path: string): Promise<DemoMount>
-  listProjectDir(projectId: string, relDir: string): Promise<DirEntry[]>
-  filterProjectFiles(projectId: string, query: string): Promise<string[]>
-  resolveProjectPaths(projectId: string, paths: string[]): Promise<Record<string, string>>
-  ignoreProjectFiles(projectId: string, paths: string[]): Promise<void>
+  listRootDir(root: string, relDir: string): Promise<DirEntry[]>
+  filterRootFiles(root: string, query: string): Promise<string[]>
+  resolveRootPaths(root: string, paths: string[]): Promise<Record<string, string>>
+  pathKind(path: string): Promise<'file' | 'dir' | null>
+  ignoreRootFiles(root: string, paths: string[]): Promise<void>
 }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { z, type ZodRawShape } from 'zod'
 import type { AgentEngine, NestKind, ReviewTarget } from '@shared/protocol'
+import { enginesWith } from '@shared/engines'
 import { MAX_START_TASKS, isCommitSha, isSafeBranchName } from '@shared/nesting'
 import type { AppToolDef, AppToolServer, PeerSendOptions } from '../../ports'
 import { MESSAGE_BUS_SERVER } from '../../app-mcp-names'
@@ -74,7 +75,7 @@ const START_TASK = z.object({
     .describe(
       "The brief, all the new session gets: the task, the files or area, what done looks like, and the goals, decisions and constraints so far that it needs, in your own words for someone who hasn't seen this conversation. Give file paths from the repo root, never absolute: the user may give the session a worktree of its own. Put paths and code identifiers in backticks."
     ),
-  engine: z.enum(['claude', 'codex']).optional().describe('Which agent runs it. Leave it out to use the same as this session.'),
+  engine: z.enum(enginesWith((c) => c.nests) as [AgentEngine, ...AgentEngine[]]).optional().describe('Which agent runs it. Leave it out to use the same as this session.'),
   model: z
     .string()
     .optional()

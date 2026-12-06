@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { ActionCard, ActionKind } from '@shared/protocol'
-import { isSessionStart } from '@shared/tool-kind'
+import { isCodeReview, isSessionStart } from '@shared/tool-kind'
 import type { ThreadItem } from '../../store'
 
 export type ActionItem = Extract<ThreadItem, { role: 'action' }>
@@ -132,7 +132,7 @@ export function toUnits(items: ThreadItem[]): Unit[] {
   const joins = (it: ThreadItem): boolean => {
     if (it.role !== 'action') return false
     if (GROUPABLE_KINDS.has(it.card.kind)) return true
-    if (isSessionStart(it.card.tool)) return false
+    if (isSessionStart(it.card.tool) || isCodeReview(it.card.tool)) return false
     if (mcpServer(it.card)) return true
     if (!MUTATION_KINDS.has(it.card.kind)) return false
     return !!it.card.subtitle || it.card.status === 'running' || isMutationItem(lastAction())

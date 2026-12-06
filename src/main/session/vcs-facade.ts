@@ -19,9 +19,11 @@ import type {
   VcsActionResult,
   VcsState
 } from '@shared/protocol'
-import { isAbsolute } from 'path'
+import { isAbsolute, relative, resolve, sep } from 'path'
 import { sessionRoot } from '@shared/protocol'
+import { isCommitSha, isSafeBranchName } from '@shared/nesting'
 import type { Ports } from '../ports'
+import { isFilesRoot } from './files-root'
 
 const MAX_RECAP_FILES = 80
 
@@ -68,6 +70,14 @@ export class VcsFacade {
     return this.ports.changes.getBranchChanges(sessionRoot(session), base, this.reviewIgnore())
   }
 
+  public async getBranchTipChanges(sessionId: string, branch: string, base: string): Promise<BranchChanges> {
+    const session = this.host.requireSession(sessionId)
+    if (!isSafeBranchName(branch) || !isSafeBranchName(base)) {
+      return { summary: { files: [], additions: 0, deletions: 0, isGit: true }, base, mergeBase: null, reason: 'unknown-ref' }
+    }
+    return this.ports.changes.branchTipChanges(sessionRoot(session), branch, base)
+  }
+
   public async gitLog(sessionId: string, skip: number): Promise<GitLogPage> {
     const session = this.host.requireSession(sessionId)
     return this.ports.changes.gitLog(sessionRoot(session), { skip: Math.max(0, skip | 0) })
@@ -90,6 +100,13 @@ export class VcsFacade {
   public async diffFileWithBranch(path: string, branch: string): Promise<FileVsBranch> {
     if (!isAbsolute(path) || !branch || branch.startsWith('-')) return { kind: 'failed', message: 'Not a branch' }
     return this.ports.changes.diffFileWithBranch(path, branch)
+  }
+
+  public async readFileAtRef(sessionId: string, ref: string, path: string): Promise<string | null> {
+    const root = sessionRoot(this.host.requireSession(sessionId))
+    const rel = relative(root, resolve(root, path))
+    if (!(isSafeBranchName(ref) || isCommitSha(ref)) || !rel || rel.startsWith('..') || isAbsolute(rel)) return null
+    return this.ports.changes.fileAtRef(root, ref, rel.split(sep).join('/'))
   }
 
   async recapChanges(sessionId: string, mode: RecapMode): Promise<RecapResult | null> {
@@ -173,10 +190,8 @@ export class VcsFacade {
     return this.mutate(sessionId, (cwd) => this.ports.vcs.ignore(cwd, paths))
   }
 
-  public async ignoreProjectFiles(projectId: string, paths: string[]): Promise<void> {
-    const project = this.ports.projectStore.getProject(projectId)
-    if (!project) return
-    await this.ports.vcs.ignore(project.path, paths)
+  public async ignoreRootFiles(root: string, paths: string[]): Promise<void> {
+    if (isFilesRoot(this.ports, root)) await this.ports.vcs.ignore(root, paths)
   }
 
   public async commitPicks(sessionId: string, picks: ChangePick[], message: string): Promise<VcsActionResult> {

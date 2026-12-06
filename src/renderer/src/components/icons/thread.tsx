@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { ReactNode } from 'react'
 import type { ActionKind } from '@shared/protocol'
-import { TERMINAL_TOOL_PREFIX } from '@shared/tool-kind'
+import { REPORT_CODE_REVIEW_TOOL, TERMINAL_TOOL_PREFIX } from '@shared/tool-kind'
 import { isBrowserTool, isChromeTool } from '../browser/browserRow'
 export function Fork() {
   return (
@@ -65,7 +65,24 @@ const MCP_PLUG = (
   </>
 )
 
+const CODE_REVIEW = (
+  <>
+    <path d="M2.5 3.5h7M2.5 7h4.5M2.5 10.5h3" />
+    <circle cx="10.5" cy="10" r="2.7" />
+    <path d="M12.4 11.9 14 13.5" />
+  </>
+)
+
+export function CodeReviewGlyph({ className = 'ic' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.4} aria-hidden="true">
+      {CODE_REVIEW}
+    </svg>
+  )
+}
+
 const TOOL_GLYPH_BY_NAME: Record<string, ReactNode> = {
+  [REPORT_CODE_REVIEW_TOOL]: CODE_REVIEW,
   RefreshMcpTools: MCP_PLUG,
   ListMcpResourcesTool: MCP_PLUG,
   ReadMcpResourceTool: MCP_PLUG,

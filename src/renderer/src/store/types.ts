@@ -37,6 +37,7 @@ import type { FilesSlice } from './slices/files'
 import type { MediaSlice } from './slices/media'
 import type { TimeMachineSlice } from './slices/time-machine'
 import type { GitHistorySlice } from './slices/git-history'
+import type { CodeReviewWalkSlice } from './slices/code-review-walk'
 import type { EngineAuthSlice } from './slices/engine-auth'
 import type { EngineLimitsSlice } from './slices/engine-limits'
 import type { UpdateSlice } from './slices/updates'
@@ -120,6 +121,7 @@ export interface State
     MediaSlice,
     TimeMachineSlice,
     GitHistorySlice,
+    CodeReviewWalkSlice,
     EngineAuthSlice,
     EngineLimitsSlice,
     UpdateSlice,

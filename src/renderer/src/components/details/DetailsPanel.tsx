@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useState } from 'react'
 import { isolatedIn, sessionRoot, type Session } from '@shared/protocol'
-import { isCodexSession } from '@shared/codex'
+import { isClaudeSession } from '@shared/engines'
 import { parseProviderModel } from '@shared/providers'
 import { useStore } from '../../store'
 import { asideTokens } from '../../store/aside-selectors'
@@ -197,7 +197,7 @@ export function DetailsPanel({ sessionId }: { sessionId: string }) {
     if (!anchored) setOpen(null)
   }, [anchored])
   if (!session) return null
-  const claude = !isCodexSession(session)
+  const claude = isClaudeSession(session)
   const close = (): void => setOpen(null)
   const ctl: OpenCtl = {
     isOpen: (key) => open?.key === key,

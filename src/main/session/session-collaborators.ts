@@ -158,6 +158,7 @@ function buildTurnCore(deps: SessionCollaboratorDeps): TurnCore {
   const parts = buildTurnEngineCollaborators(state, ports, config, seams)
   const engine = new TurnEngine(ports, state, parts)
   messages.attachTurnStarter(engine)
+  events.on('turnEnded', (id, _facts, { compact }) => messages.pulled.onTurnEnded(id, compact))
   events.on('turnEnded', (id) => messages.onTurnEnded(id))
   events.on('parkedReplyEnded', (id) => messages.onTurnEnded(id))
   events.on('userPrompted', (id) => messages.onUserPrompt(id))

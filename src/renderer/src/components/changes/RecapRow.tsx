@@ -22,10 +22,12 @@ type Phase =
 const persistMode = (m: RecapMode): void => void window.api.saveReviewViewPrefs({ recapMode: m })
 export function RecapRow({
   sessionId,
-  onModeChange = persistMode
+  onModeChange = persistMode,
+  door
 }: {
   sessionId: string
   onModeChange?: (mode: RecapMode) => void
+  door?: React.ReactNode
 }): React.JSX.Element {
   const [mode, setMode] = useState<RecapMode>('brief')
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
@@ -107,6 +109,7 @@ export function RecapRow({
             ↻
           </button>
         </div>
+        {door && <div className="crc-row">{door}</div>}
       </div>
     )
   }
@@ -116,15 +119,18 @@ export function RecapRow({
       {phase.kind === 'failed' && (
         <p className="recap-miss">Recap unavailable — try again.</p>
       )}
-      <button
-        className="recap-btn"
-        disabled={phase.kind === 'busy'}
-        aria-disabled={phase.kind === 'busy'}
-        onClick={() => generate(mode)}
-      >
-        <RecapMark />
-        <span>{phase.kind === 'busy' ? 'recapping…' : 'Recap'}</span>
-      </button>
+      <div className="crc-row">
+        <button
+          className="recap-btn"
+          disabled={phase.kind === 'busy'}
+          aria-disabled={phase.kind === 'busy'}
+          onClick={() => generate(mode)}
+        >
+          <RecapMark />
+          <span>{phase.kind === 'busy' ? 'recapping…' : 'Recap'}</span>
+        </button>
+        {door}
+      </div>
     </div>
   )
 }

@@ -1,11 +1,14 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import type { Project, ProjectVcs } from '@shared/protocol'
 import { RemoveProjectSheet } from '../sidebar/RemoveProjectSheet'
 import { useCopyFeedback } from '../lib/clipboard'
 import { trace } from '../lib/trace'
-import { EngLbl, useShowEngines } from './engine-controls'
-import { ClaudeStartRows, CodexStartRows } from './ProjectStartRows'
+import { useStore } from '../../store'
+import { offeredExternal } from '../composer/engine-models'
+import { EngLbl } from './engine-controls'
+import { ClaudeStartRows, EngineStartRows } from './ProjectStartRows'
 import { FactDot } from '../lib/FactDot'
 
 const api = window.api
@@ -89,18 +92,18 @@ function RemoveRow({ project }: { project: Project }) {
 }
 
 export function ProjectGeneralPanel({ project }: { project: Project }) {
-  const showEngines = useShowEngines()
+  const engines = useStore(useShallow(offeredExternal))
   return (
     <>
       <FolderRow project={project} />
-      {showEngines && <EngLbl engine="claude" />}
+      {engines.length > 0 && <EngLbl engine="claude" />}
       <ClaudeStartRows project={project} />
-      {showEngines && (
-        <>
-          <EngLbl engine="codex" />
-          <CodexStartRows project={project} />
-        </>
-      )}
+      {engines.map((e) => (
+        <Fragment key={e}>
+          <EngLbl engine={e} />
+          <EngineStartRows project={project} engine={e} />
+        </Fragment>
+      ))}
       <RemoveRow project={project} />
     </>
   )

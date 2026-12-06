@@ -25,6 +25,7 @@ import { SendResolver } from './send-resolver'
 import { PeerLoopGuard } from './peer-loop-guard'
 import { MessageDelivery } from './message-delivery'
 import { ReportDelivery } from './report-delivery'
+import { PulledResults } from './pulled-results'
 import { isBareCommand } from '@shared/slash-commands'
 import { logger } from '../../platform/logger'
 
@@ -49,7 +50,7 @@ export interface TurnStarter {
   mirrorPrompt(sessionId: string, text: string, ids: string[]): void
 }
 
-type MessageHubPorts = Pick<Ports, 'sessionStore' | 'chatStore' | 'projectStore' | 'remoteBridge'>
+type MessageHubPorts = Pick<Ports, 'sessionStore' | 'chatStore' | 'projectStore' | 'remoteBridge' | 'enginePolicy' | 'transcripts' | 'nestRecords'>
 
 export class MessageHub {
   private readonly queue: UnifiedQueue
@@ -60,6 +61,7 @@ export class MessageHub {
   private readonly loop = new PeerLoopGuard()
   private readonly prompted = new Set<string>()
   private readonly reports: ReportDelivery
+  public readonly pulled: PulledResults
   private starter?: TurnStarter
   private spawner?: SessionStarts
 
@@ -95,13 +97,15 @@ export class MessageHub {
         mirrorPrompt: (id, text, ids) => this.requireStarter().mirrorPrompt(id, text, ids)
       }
     })
+    this.pulled = new PulledResults(ports, emit)
     this.reports = new ReportDelivery({
       queue: this.queue,
       delivery: this.delivery,
       loop: this.loop,
       parentOf: (childId) => ports.sessionStore.getSession(childId)?.parentId,
       busy: (id) => host.isMidTurn(id) || host.isStopped(id) || this.queue.isPaused(id) || host.hasOpenGate(id),
-      running: (id) => host.isMidTurn(id)
+      running: (id) => host.isMidTurn(id),
+      pulled: this.pulled
     })
     this.inbox = new InboxTracker(emit)
     this.conversations = new ConversationReader(ports)
@@ -113,6 +117,7 @@ export class MessageHub {
       queue: this.queue,
       loop: this.loop,
       bumpInbox: (targetId, fromId) => this.inbox.bump(targetId, fromId),
+      nextReply: (targetId, signal) => this.pulled.nextReply(targetId, signal),
       inject: (targetId, msg) => this.delivery.inject(targetId, msg),
       steerIn: (targetId, msg) => this.delivery.steerIn(targetId, msg)
     })

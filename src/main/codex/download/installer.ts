@@ -1,33 +1,18 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { createHash } from 'node:crypto'
-import { createWriteStream, existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { mkdir, rename, rm } from 'node:fs/promises'
-import { setTimeout as sleep } from 'node:timers/promises'
 import { join } from 'node:path'
-import { Readable, Transform } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
-import type { ReadableStream } from 'node:stream/web'
 import { extract } from 'tar'
 import { logger } from '../../platform/logger'
+import { fetchVerified, renameRetrying, type FetchLike } from '../../platform/verified-download'
 import { codexPackageFor, type CodexPackage } from './pin'
 
-export type FetchLike = (url: string, init: { signal: AbortSignal }) => Promise<Response>
+export type { DownloadFailure, FetchLike } from '../../platform/verified-download'
+export { DownloadError as CodexDownloadError } from '../../platform/verified-download'
 
 export interface DownloadProgress {
   received(bytes: number): void
   installing(): void
-}
-
-export type DownloadFailure = 'http' | 'stalled' | 'mismatch' | 'cancelled'
-
-export class CodexDownloadError extends Error {
-  public constructor(
-    public readonly kind: DownloadFailure,
-    message: string
-  ) {
-    super(message)
-    this.name = 'CodexDownloadError'
-  }
 }
 
 export interface CodexDownloadDeps {
@@ -43,13 +28,11 @@ const log = logger('codex/download')
 const STALL_MS = 30_000
 const VENDOR = /^package\/vendor\/[^/]+\//
 const STAGING = '.staging-'
-const RENAME_TRIES = 5
-const RENAME_RETRY_MS = 200
+const SHA512 = 'sha512-'
 
 export class CodexDownloads {
   public readonly pkg: CodexPackage | undefined
   private running: Promise<void> | undefined
-  private cancelled = false
   private abort: AbortController | undefined
 
   public constructor(private readonly deps: CodexDownloadDeps) {
@@ -59,7 +42,6 @@ export class CodexDownloads {
 
   public cancel(): void {
     if (!this.running) return
-    this.cancelled = true
     this.abort?.abort()
   }
 
@@ -76,7 +58,6 @@ export class CodexDownloads {
   }
 
   public install(progress: DownloadProgress): Promise<void> {
-    if (!this.running) this.cancelled = false
     this.running ??= this.download(progress).finally(() => (this.running = undefined))
     return this.running
   }
@@ -108,36 +89,12 @@ export class CodexDownloads {
     }
   }
 
-  private async fetchVerified(pkg: CodexPackage, archive: string, onProgress: (received: number) => void): Promise<void> {
+  private fetchVerified(pkg: CodexPackage, archive: string, onBytes: (received: number) => void): Promise<void> {
     const abort = new AbortController()
     this.abort = abort
+    const digest = { algo: 'sha512', encoding: 'base64', value: pkg.integrity.slice(SHA512.length) } as const
     const stallMs = this.deps.stallMs ?? STALL_MS
-    let stall = setTimeout(() => abort.abort(), stallMs)
-    try {
-      const res = await this.deps.fetch(pkg.url, { signal: abort.signal })
-      if (!res.ok || !res.body) throw new CodexDownloadError('http', `HTTP ${res.status}`)
-      const tooBig = new CodexDownloadError('mismatch', `bigger than the pinned ${pkg.bytes} bytes`)
-      const hash = createHash('sha512')
-      let received = 0
-      const meter = new Transform({
-        transform: (chunk: Buffer, _encoding, done) => {
-          clearTimeout(stall)
-          stall = setTimeout(() => abort.abort(), stallMs)
-          hash.update(chunk)
-          received += chunk.length
-          if (received > pkg.bytes) return done(tooBig)
-          onProgress(received)
-          done(null, chunk)
-        }
-      })
-      await pipeline(Readable.fromWeb(res.body as ReadableStream<Uint8Array>), meter, createWriteStream(archive))
-      if (`sha512-${hash.digest('base64')}` !== pkg.integrity) throw new CodexDownloadError('mismatch', 'checksum differs from the pin')
-    } catch (err) {
-      if (this.cancelled) throw new CodexDownloadError('cancelled', 'stopped by the user')
-      throw abort.signal.aborted ? new CodexDownloadError('stalled', `nothing received for ${stallMs} ms`) : err
-    } finally {
-      clearTimeout(stall)
-    }
+    return fetchVerified({ url: pkg.url, bytes: pkg.bytes, digest }, archive, { fetch: this.deps.fetch, signal: abort.signal, stallMs, onBytes })
   }
 
   private async prune(drop: (name: string) => boolean): Promise<void> {
@@ -153,18 +110,6 @@ export class CodexDownloads {
         .map((d) => d.name)
     } catch {
       return []
-    }
-  }
-}
-
-async function renameRetrying(from: string, to: string): Promise<void> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await rename(from, to)
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException).code
-      if (attempt >= RENAME_TRIES || (code !== 'EPERM' && code !== 'EBUSY' && code !== 'EACCES')) throw err
-      await sleep(RENAME_RETRY_MS)
     }
   }
 }

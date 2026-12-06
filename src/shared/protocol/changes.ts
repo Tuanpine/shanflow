@@ -202,10 +202,12 @@ export interface ChangesApi {
   gitBranch(sessionId: string): Promise<string | null>
   listBranches(sessionId: string): Promise<BranchInfo[]>
   getBranchChanges(sessionId: string, base: string): Promise<BranchChanges>
+  getBranchTipChanges(sessionId: string, branch: string, base: string): Promise<BranchChanges>
   recapChanges(sessionId: string, mode: RecapMode): Promise<RecapResult | null>
   watchChanges(sessionId: string): Promise<void>
   unwatchChanges(sessionId: string): Promise<void>
   gitLog(sessionId: string, skip: number): Promise<GitLogPage>
+  readFileAtRef(sessionId: string, ref: string, path: string): Promise<string | null>
   gitCommitChanges(sessionId: string, hash: string): Promise<ChangesSummary>
   gitFileLog(path: string, skip: number): Promise<GitLogPage>
   listBranchesAt(path: string): Promise<BranchInfo[]>

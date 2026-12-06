@@ -31,21 +31,25 @@ const migrateModelId = (m: string | undefined): string | undefined =>
 const isWorkflowTier = (t: string | undefined): boolean => t === 'max' || t === 'ultra'
 
 export function withoutEphemeralWorkflowTier(data: StoreShape): StoreShape {
-  const settings = data.settings as { thinking?: string; codexThinking?: string }
-  const appTier = isWorkflowTier(settings.thinking) || isWorkflowTier(settings.codexThinking)
+  const settings = data.settings as ThinkingTier
+  const appTier = hasWorkflowTier(settings)
   const sessionTier = data.sessions.some((s) => isWorkflowTier(s.options?.thinking))
-  const projectTier = data.projects.some((p) => isWorkflowTier(p.settings?.thinking) || isWorkflowTier(p.settings?.codexThinking))
+  const projectTier = data.projects.some((p) => p.settings !== undefined && hasWorkflowTier(p.settings))
   if (!appTier && !sessionTier && !projectTier) return data
   const copy = structuredClone(data)
-  clearWorkflowTiers(copy.settings as { thinking?: string; codexThinking?: string })
+  clearWorkflowTiers(copy.settings as ThinkingTier)
   for (const s of copy.sessions) if (s.options && isWorkflowTier(s.options.thinking)) s.options.thinking = 'high'
   for (const p of copy.projects) if (p.settings) clearWorkflowTiers(p.settings)
   return copy
 }
 
-function clearWorkflowTiers(tier: { thinking?: string | undefined; codexThinking?: string | undefined }): void {
-  if (isWorkflowTier(tier.thinking)) tier.thinking = 'high'
-  if (isWorkflowTier(tier.codexThinking)) tier.codexThinking = 'high'
+type ThinkingTier = { thinking?: string | undefined; codexThinking?: string | undefined; antigravityThinking?: string | undefined }
+const THINKING_KEYS = ['thinking', 'codexThinking', 'antigravityThinking'] as const
+
+const hasWorkflowTier = (tier: ThinkingTier): boolean => THINKING_KEYS.some((k) => isWorkflowTier(tier[k]))
+
+function clearWorkflowTiers(tier: ThinkingTier): void {
+  for (const k of THINKING_KEYS) if (isWorkflowTier(tier[k])) tier[k] = 'high'
 }
 
 function migrateLegacyContextWindow(session: Session): boolean {

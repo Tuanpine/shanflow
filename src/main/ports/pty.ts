@@ -14,6 +14,7 @@ export interface PtyProcess {
 export interface PtyCommand {
   readonly file: string
   readonly args: readonly string[]
+  readonly cwd?: string | undefined
 }
 
 export interface Pty {

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { PtyData, TerminalInfo } from '@shared/protocol'
+import { isSignInTerminal, SIGN_IN_GRID, type PtyData, type TerminalInfo } from '@shared/protocol'
 import type { TerminalFactory, TerminalHandle } from './xtermHandle'
 import { trace } from '../../lib/trace'
 
@@ -186,10 +186,12 @@ export function detachHost(terminalId: string, container: HTMLElement): void {
 export function refitHost(terminalId: string): void {
   const entry = hosts.get(terminalId)
   if (!entry) return
-  const { cols, rows } = entry.handle.fit()
+  const signIn = isSignInTerminal(terminalId)
+  const { cols, rows } = entry.handle.fit(signIn ? (entry.cols ? { cols: entry.cols, rows: entry.rows } : SIGN_IN_GRID) : undefined)
   if (cols <= 0 || rows <= 0 || (cols === entry.cols && rows === entry.rows)) return
   entry.cols = cols
   entry.rows = rows
+  if (signIn) return
   log('pty.resize', { terminalId, cols, rows })
   window.api.sendPtyInput({ terminalId, kind: 'resize', cols, rows })
 }

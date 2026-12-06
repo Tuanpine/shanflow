@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { ExternalEngine } from '@shared/protocol'
 import { relTime, useStore, type CompactMeta } from '../../store'
 import type { SessionUsage } from '../../store/usage-types'
-import { payLong } from '../engines/pay-line'
+import { planShort } from '../engines/pay-line'
 import { fmtCount, type ContextReadout } from './context-readout'
 import { FactDot } from '../lib/FactDot'
 
@@ -18,14 +19,16 @@ const compactionTitle = (c: CompactMeta): string =>
 export function CodexContextPanel({
   sessionId,
   usage,
-  readout
+  readout,
+  engine
 }: {
   sessionId: string
   usage: SessionUsage
   readout: ContextReadout
+  engine: ExternalEngine
 }): React.JSX.Element {
   const lastCompaction = useStore((s) => s.lastCompaction[sessionId])
-  const pay = useStore((s) => payLong(s.engineAuth.codex))
+  const pay = useStore((s) => planShort(s.engineAuth[engine]))
   const { window, pct, known } = readout
   const tokens = fmtCount(usage.contextTokens)
 
@@ -50,7 +53,7 @@ export function CodexContextPanel({
       )}
       <div className="ctxp-body">
         <div className="ctxp-row">
-          <span className="k">Codex compacts automatically near the limit</span>
+          <span className="k">Compacts automatically near the limit</span>
         </div>
         {lastCompaction && (
           <div className="ctxp-row" data-tip={compactionTitle(lastCompaction)}>

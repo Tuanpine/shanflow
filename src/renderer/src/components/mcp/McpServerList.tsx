@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useState } from 'react'
-import { isCodexSession } from '@shared/codex'
 import type { AgentEngine, McpRoster, McpServerView } from '@shared/protocol'
 import { useStore } from '../../store'
+import { sessionEngineOf } from '../../store/context-window'
 import { Plus } from '../icons'
 import { Dot, FactGap } from '../lib/FactDot'
 import {
@@ -127,8 +127,8 @@ const groupsOf = (kind: ConnectorKind | null): McpGroup[] =>
 const hidesEmpty = (source: McpGroup['source'], why: McpRoster['connectors'], kind: ConnectorKind | null): boolean =>
   source !== 'project' && !why && !(source === 'connector' && connectorsActHere(kind))
 
-function chromeOf(read: McpRoster | null, codexSession: boolean) {
-  const engine: AgentEngine = read?.engine ?? (codexSession ? 'codex' : 'claude')
+function chromeOf(read: McpRoster | null, sessionEngine: AgentEngine) {
+  const engine: AgentEngine = read?.engine ?? sessionEngine
   const claudeUnread = !read && engine === 'claude'
   return {
     engine,
@@ -175,10 +175,7 @@ export function McpServerList({
 }) {
   const roster = useMcpRoster(projectId, sessionId)
   const sessionTitle = useStore((s) => s.sessions.find((x) => x.id === sessionId)?.title)
-  const codexSession = useStore((s) => {
-    const session = s.sessions.find((x) => x.id === sessionId)
-    return !!session && isCodexSession(session)
-  })
+  const sessionEngine = useStore((s) => sessionEngineOf(s, sessionId ?? null))
   const [focused, setFocused] = useState<string | undefined>(focus)
   const read = roster.roster
 
@@ -192,7 +189,7 @@ export function McpServerList({
   const freshness: Freshness = read?.freshness ?? 'config-only'
   const servers = (read?.servers ?? []).filter((s) => s.source !== 'agent')
   const kind = read?.capabilities.connectorKind ?? null
-  const chrome = chromeOf(read, codexSession)
+  const chrome = chromeOf(read, sessionEngine)
 
   const group = ({ source, title, gloss }: McpGroup, shown: McpRoster) => {
     const rows = servers.filter((s) => s.source === source)

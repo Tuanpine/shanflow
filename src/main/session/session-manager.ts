@@ -15,7 +15,7 @@ import { WorktreeCoordinator } from './worktree-coordinator'
 import { WorktreeMove } from './worktree-move'
 import type { RemoteSyncCoordinator } from './remote-sync/remote-sync-coordinator'
 import type { WarmParkManager } from './warm/warm-park'
-import type { Ports } from '../ports'
+import { externalEngines, type Ports } from '../ports'
 import type { SessionWatcher } from './session-watcher'
 import type { TurnEngine } from './turn/turn-engine'
 import type { ProjectAdmin } from './project-admin'
@@ -210,7 +210,9 @@ export class SessionManager {
     this.sweeps.register('content', 'asides.dropSession', (id) => this.asides.dropSession(id))
     this.sweeps.register('content', 'remoteSync.dropSession', (id) => this.remoteSync.dropSession(id))
     this.sweeps.register('content', 'engine.dropSession', (id) => this.engine.dropSession(id))
-    this.sweeps.register('content', 'codexEngine.dropSession', (id) => this.ports.codexEngine?.dropSession(id))
+    this.sweeps.register('content', 'externalEngines.dropSession', (id) => {
+      for (const engine of externalEngines(this.ports)) engine.dropSession(id)
+    })
     this.sweeps.register('content', 'staging.sweep', (id) => this.ports.staging.sweep(id))
     this.sweeps.register('content', 'providers.releaseSession', (id) => this.ports.providers?.releaseSession(id))
     this.sweeps.register('content', 'browser.closeSession', (id) => this.ports.browser?.closeSession(id))

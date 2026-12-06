@@ -29,7 +29,8 @@ export function busServerConfig(endpoint: AppToolEndpoint, nextStepsOff = false)
         list_schedules: { approval_mode: 'approve' },
         save_schedule: { approval_mode: 'approve' },
         delete_schedule: { approval_mode: 'approve' },
-        wrap_up: { approval_mode: 'approve' }
+        wrap_up: { approval_mode: 'approve' },
+        report_code_review: { approval_mode: 'approve' }
       },
       disabled_tools: ['update_plan', ...(nextStepsOff ? ['wrap_up'] : [])]
     }

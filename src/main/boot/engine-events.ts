@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { AgentEngine, AgentEvent, EngineAuth } from '@shared/protocol'
-import type { CodexEnginePort, EngineLimitFeed, EngineMcpRoster, UsageCounter } from '../ports'
+import type { AgentEngine, AgentEvent, EngineAuth, ExternalEngine } from '@shared/protocol'
+import type { EngineLimitFeed, EngineMcpRoster, ExternalEnginePort, UsageCounter } from '../ports'
 import type { NearLimitMonitor } from '../session/plan/near-limit-monitor'
 import { engineBatch, engineWall } from '../session/plan/engine-limit-readings'
 import type { ProjectAdmin } from '../session/project-admin'
@@ -8,10 +8,11 @@ import type { SignedIn } from '../analytics/signed-in'
 
 export type EngineLimitSink = Pick<NearLimitMonitor, 'onReadings' | 'onWall'>
 
-export function wireEngineEvents(
-  engine: Pick<CodexEnginePort, 'onAuthChanged'> & EngineLimitFeed,
+type AuthFeed = Pick<ExternalEnginePort, 'onAuthChanged'>
+
+export function wireEngineAuthEvents(
+  engine: AuthFeed,
   emit: (e: AgentEvent) => void,
-  nearLimit?: EngineLimitSink,
   imports?: Pick<ProjectAdmin, 'onEngineAvailable'>
 ): void {
   let available = false
@@ -21,6 +22,15 @@ export function wireEngineEvents(
     available = true
     imports?.onEngineAvailable()
   })
+}
+
+export function wireEngineEvents(
+  engine: AuthFeed & EngineLimitFeed,
+  emit: (e: AgentEvent) => void,
+  nearLimit?: EngineLimitSink,
+  imports?: Pick<ProjectAdmin, 'onEngineAvailable'>
+): void {
+  wireEngineAuthEvents(engine, emit, imports)
   engine.onLimits((limits) => {
     emit({ type: 'engine.limits', limits })
     nearLimit?.onReadings(engineBatch(limits))
@@ -28,22 +38,23 @@ export function wireEngineEvents(
   if (nearLimit) engine.onPlanWall((ws) => nearLimit.onWall(engineWall('codex', ws)))
 }
 
-export function countEngineAuth(engine: Pick<CodexEnginePort, 'onAuthChanged'>, usage: UsageCounter, signedIn: SignedIn): void {
+export function countEngineAuth(engine: AuthFeed, usage: UsageCounter, signedIn: SignedIn, id: ExternalEngine = 'codex'): void {
   let last: EngineAuth['state'] | undefined
   engine.onAuthChanged((auth) => {
-    if (auth.state === 'cant-start' && last !== 'cant-start') usage.count('engine.startFailed', { engine: 'codex' })
-    if (auth.state === 'ready') signedIn('codex')
+    if (auth.state === 'cant-start' && last !== 'cant-start') usage.count('engine.startFailed', { engine: id })
+    if (auth.state === 'ready') signedIn(id)
     last = auth.state
   })
 }
 
 export function wireMcpRosterEvents(
   rosters: Partial<Record<AgentEngine, EngineMcpRoster>> | undefined,
-  codex: Pick<CodexEnginePort, 'onAuthChanged'>,
+  engines: readonly AuthFeed[],
   emit: (e: AgentEvent) => void
 ): void {
   for (const roster of Object.values(rosters ?? {})) roster.onChange(() => emit({ type: 'mcp.rosterChanged' }))
-  codex.onAuthChanged((auth) => {
-    if (auth.state === 'ready') rosters?.codex?.preload()
-  })
+  for (const engine of engines)
+    engine.onAuthChanged((auth) => {
+      if (auth.state === 'ready') rosters?.[auth.engine]?.preload()
+    })
 }

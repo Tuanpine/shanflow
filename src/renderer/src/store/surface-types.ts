@@ -29,6 +29,7 @@ export type SettingsTab =
   | 'engines'
   | 'claude'
   | 'codex'
+  | 'antigravity'
   | 'permissions'
   | 'skillsapp'
   | 'shortcuts'

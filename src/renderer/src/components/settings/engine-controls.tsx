@@ -2,13 +2,15 @@
 import type { ReactNode } from 'react'
 import type { AgentEngine } from '@shared/protocol'
 import { modelLabelFromRaw } from '@shared/protocol'
-import { CODEX_DEFAULT_MODEL, ENGINE_NAME } from '@shared/codex'
+import { ENGINES, ENGINE_NAME, EXTERNAL_ENGINES } from '@shared/engines'
 import { useStore } from '../../store'
 import { codexOffered } from '../composer/engine-models'
 import { ENGINE_MARK } from '../icons/engine'
 import { useCopyFeedback } from '../lib/clipboard'
 
 type Option = { value: string; label: string }
+
+const EXTERNAL_DEFAULTS: ReadonlySet<string> = new Set(EXTERNAL_ENGINES.map((e) => ENGINES[e].defaultModel))
 
 export function EngLbl({ engine, text, sub }: { engine: AgentEngine; text?: string; sub?: string }) {
   const Mark = ENGINE_MARK[engine]
@@ -59,6 +61,6 @@ export function useShowEngines(): boolean {
 
 export function withCurrent(options: Option[], value: string | undefined, label?: string): Option[] {
   if (value === undefined || value === '' || options.some((o) => o.value === value)) return options
-  const name = value === CODEX_DEFAULT_MODEL ? 'Default' : (label ?? modelLabelFromRaw(value))
+  const name = EXTERNAL_DEFAULTS.has(value) ? 'Default' : (label ?? modelLabelFromRaw(value))
   return [{ value, label: name }, ...options]
 }

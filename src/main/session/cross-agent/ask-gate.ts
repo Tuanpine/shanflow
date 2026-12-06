@@ -4,10 +4,11 @@ import { ENGINE_NAME } from '@shared/codex'
 
 const ENGINE_WORDS: Record<AgentEngine, RegExp> = {
   codex: /\b(codex|gpt)/i,
-  claude: /\b(claude|opus|sonnet|haiku)\b/i
+  claude: /\b(claude|opus|sonnet|haiku)\b/i,
+  antigravity: /\b(antigravity|gemini)\b/i
 }
 
-const PATHS = /\S*[/\\]\S*|\S+\.md\b|\.(claude|codex)\b/gi
+const PATHS = /\S*[/\\]\S*|\S+\.md\b|\.(claude|codex|gemini)\b/gi
 
 const REQUEST = /\b(ask|asks|use|using|run|have|get|let|review|check|double-check|verify|consult|delegate|spawn|second opinion|sub-?agents?|look (into|at|over))\b/i
 

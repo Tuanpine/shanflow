@@ -5,6 +5,7 @@ import {
   DELETE_SCHEDULE_TOOL,
   LIST_SCHEDULES_TOOL,
   READ_REPLY_TOOL,
+  REPORT_CODE_REVIEW_TOOL,
   SAVE_SCHEDULE_TOOL,
   SEND_SESSION_TOOL,
   UPDATE_PLAN_TOOL,
@@ -14,6 +15,7 @@ import { toolDanger } from '../../tool-danger'
 import { isBrowserTool } from '../../browser/tool-rows'
 import { isTerminalTool } from '../../terminal/tool-rows'
 import { CHECK_MERMAID_TOOL } from '../diagram-tool'
+import { PERMISSION_HELD, UNATTENDED_DENY } from '../../prompts/permission-waits'
 import type { PermissionOutcome, StartTurnParams } from '../types'
 
 const APP_GATED = new Set([
@@ -23,7 +25,8 @@ const APP_GATED = new Set([
   DELETE_SCHEDULE_TOOL,
   WRAP_UP_TOOL,
   UPDATE_PLAN_TOOL,
-  READ_REPLY_TOOL
+  READ_REPLY_TOOL,
+  REPORT_CODE_REVIEW_TOOL
 ])
 
 const PLAN_SAFE_TOOLS = new Set<string>([
@@ -36,24 +39,19 @@ const PLAN_SAFE_TOOLS = new Set<string>([
   'ExitPlanMode', 'EnterPlanMode', 'AskUserQuestion',
   WRAP_UP_TOOL,
   UPDATE_PLAN_TOOL,
-  READ_REPLY_TOOL
+  READ_REPLY_TOOL,
+  REPORT_CODE_REVIEW_TOOL
 ])
 
 export function isBlockedInPlanMode(toolName: string): boolean {
   return !PLAN_SAFE_TOOLS.has(toolName)
 }
 
-const UNATTENDED_DENY =
-  'Nobody answered this request during an unattended run, so it was declined and the run went on without it. The user reads the closing summary first.'
-
 const PLAN_MODE_DENY =
   'Plan mode is on — file edits and commands are blocked until you present a plan and the user approves it. Use ExitPlanMode to share your plan instead of running this tool.'
 
 const KEEP_PLANNING_DENY =
   'The user chose to keep planning — the plan is not approved yet. Keep refining your plan and present it again with ExitPlanMode when ready. Do not start editing or running commands.'
-
-const PERMISSION_HELD =
-  "The user hasn't answered this permission request yet — they may be away. The request stays open on their screen and their decision will arrive as their next message, so don't retry the call or work around it until then. A one-line acknowledgment is enough."
 
 const PLAN_HELD =
   "The user hasn't reviewed your plan yet — they may be away. The plan stays open on their screen and their decision will arrive as their next message, so don't call ExitPlanMode again or start the work until then. A one-line acknowledgment is enough."

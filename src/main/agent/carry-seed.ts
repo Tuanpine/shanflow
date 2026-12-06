@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { query, type SDKMessage, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
-import { nominalContextWindow, type HistoryPage } from '@shared/protocol'
+import { nominalContextWindow, type AgentEngine, type HistoryPage } from '@shared/protocol'
 import type { CarriedConversation, CarrySeedParams } from '../ports'
 import { carryBudget, cutBeforePrompt, renderCarry } from '../transcript'
 import { logger } from '../platform/logger'
@@ -13,13 +13,19 @@ const log = logger('agent/carry-seed')
 
 const SEED_TIMEOUT_MS = 60_000
 
+export interface SeedFrom {
+  engine: AgentEngine
+  budget?: number | undefined
+}
+
 export async function seedCarriedSession(
   history: HistoryPage,
   anchor: string | undefined,
-  seed: CarrySeedParams
+  seed: CarrySeedParams,
+  from: SeedFrom
 ): Promise<CarriedConversation | undefined> {
-  const window = nominalContextWindow({ value: resolveModelAlias(seed.model) ?? seed.model, description: '' })
-  const carry = renderCarry(cutBeforePrompt(history.items, anchor), 'codex', carryBudget(window))
+  const budget = from.budget ?? carryBudget(nominalContextWindow({ value: resolveModelAlias(seed.model) ?? seed.model, description: '' }))
+  const carry = renderCarry(cutBeforePrompt(history.items, anchor), from.engine, budget)
   if (!carry) return undefined
   await loginShellEnvReady()
   await writeSeed(carry.text, seed)

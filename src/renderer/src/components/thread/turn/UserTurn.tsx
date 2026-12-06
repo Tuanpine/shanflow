@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
 import { formatClock } from '@shared/schedule-time'
 import { useStore, type ThreadItem, absoluteTime, unsendPhase } from '../../../store'
 import { turnRunning } from '../../../store/session-status'
@@ -22,6 +22,8 @@ import { RewindConfirm, type PopAt } from './RewindConfirm'
 import { PromptTime } from './PromptTime'
 import { useThreadSession } from '../thread-engine'
 import type { NextReply } from './next-step'
+import { parseFixMessage } from '@shared/code-review'
+import { FixBody } from '../review/FixBubble'
 
 const log = trace('thread')
 
@@ -172,6 +174,12 @@ function NextReplyBody({ reply }: { reply: NextReply }) {
   )
 }
 
+function specialBody(item: UserItem, reply: NextReply | undefined): { cls: string; body: ReactNode } | undefined {
+  if (reply) return { cls: ' is-next', body: <NextReplyBody reply={reply} /> }
+  const fix = parseFixMessage(item.text)
+  return fix && { cls: ' is-fix', body: <FixBody head={fix.head} /> }
+}
+
 export const UserTurn = memo(function UserTurn({ item, reply }: { item: UserItem; reply?: NextReply | undefined }) {
   const magnify = useMagnify('user', () => item.text, () => item.id)
   const unsend = useStore((s) => unsendPhase(s, item.id))
@@ -185,6 +193,7 @@ export const UserTurn = memo(function UserTurn({ item, reply }: { item: UserItem
   ]
 
   const bubble = !!text || !imgs.length
+  const special = specialBody(item, reply)
   return (
     <div
       className={userTurnClass(item, unsend)}
@@ -210,10 +219,10 @@ export const UserTurn = memo(function UserTurn({ item, reply }: { item: UserItem
             )}
             {bubble && (
               <div className="ub-anchor">
-                <div className={`user-bubble${reply ? ' is-next' : markdown ? ' md' : ''}`} {...magnify}>
+                <div className={`user-bubble${special ? special.cls : markdown ? ' md' : ''}`} {...magnify}>
                   {item.title && <div className="ub-title">{item.title}</div>}
-                  {reply ? (
-                    <NextReplyBody reply={reply} />
+                  {special ? (
+                    special.body
                   ) : markdown ? (
                     <MarkdownText text={quotesAsMarkdown(rest)} />
                   ) : (
@@ -227,7 +236,7 @@ export const UserTurn = memo(function UserTurn({ item, reply }: { item: UserItem
         <TurnActions
           item={item}
           view={
-            text && !reply
+            text && !special
               ? {
                   markdown,
                   onToggle: () => {

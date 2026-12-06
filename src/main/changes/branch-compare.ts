@@ -71,6 +71,15 @@ async function currentText(path: string): Promise<string | null> {
   }
 }
 
+export async function fileAtRef(cwd: string, ref: string, rel: string): Promise<string | null> {
+  try {
+    const text = await git(cwd, ['show', `${ref}:./${rel}`])
+    return text.length > MAX_TEXT_BYTES || text.includes('\0') ? null : text
+  } catch {
+    return null
+  }
+}
+
 export async function diffFileWithBranch(path: string, branch: string): Promise<FileVsBranch> {
   const at = await repoPathOf(path)
   if (!at) return { kind: 'failed', message: 'Not in a git repository' }

@@ -4,6 +4,7 @@ import type { GlancePic, GlanceTarget, State } from '../types'
 import { imageDoc } from '../../components/thread/prose/inlineDoc'
 import { resolveViewerPath } from '../../components/lib/viewerPath'
 import type { Slice } from './kit'
+import { filesRoot, filesWorktree } from '../files-root'
 
 const api = window.api
 
@@ -12,7 +13,7 @@ export interface GlanceSlice {
 
   openFile(path: string, line?: number): void
   glanceFile(path: string, line?: number): void
-  glanceInline(label: string, doc: InlineDoc): void
+  glanceInline(label: string, doc: InlineDoc, line?: number): void
   glanceDiff(path: string, diff: DiffLine[], line?: number): void
   glancePics(pics: GlancePic[], at: number): void
   glanceStep(dir: 1 | -1): void
@@ -37,7 +38,7 @@ export function resolveAndNote(
 export function viewerProject(s: Pick<State, 'sessions' | 'projects' | 'activeId'>): ViewerProject | undefined {
   const pid = s.sessions.find((x) => x.id === s.activeId)?.projectId
   const p = s.projects.find((x) => x.id === pid)
-  return p && { id: p.id, name: p.name, path: p.path }
+  return p && { id: p.id, name: p.name, path: filesRoot(s, pid)!, worktree: filesWorktree(s, pid) }
 }
 
 export const createGlanceSlice: Slice<GlanceSlice> = (set, get) => ({
@@ -47,7 +48,7 @@ export const createGlanceSlice: Slice<GlanceSlice> = (set, get) => ({
     api.openFileViewer({ path: resolveAndNote(get(), path), line, project: viewerProject(get()) }),
 
   glanceFile: (path, line) => set({ glance: { path: resolveAndNote(get(), path), line } }),
-  glanceInline: (label, doc) => set({ glance: { path: label, inline: doc } }),
+  glanceInline: (label, doc, line) => set({ glance: { path: label, inline: doc, line } }),
   glanceDiff: (path, diff, line) => set({ glance: { path: resolveAndNote(get(), path), line, diff } }),
   glancePics: (pics, at) => {
     const pic = pics[at]!
@@ -64,7 +65,7 @@ export const createGlanceSlice: Slice<GlanceSlice> = (set, get) => ({
   promoteGlance: () => {
     const g = get().glance
     if (!g) return
-    if (g.inline) api.openFileViewer({ path: g.path, inline: g.inline, project: viewerProject(get()) })
+    if (g.inline) api.openFileViewer({ path: g.path, inline: g.inline, line: g.line, project: viewerProject(get()) })
     else get().openFile(g.path, g.line)
     set({ glance: null })
   }

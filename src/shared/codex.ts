@@ -1,27 +1,20 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import {
-  asAgentSessionId,
-  type AgentEngine,
-  type AgentSessionId,
-  type EngineAuth,
-  type ExternalEngine,
-  type ModelId,
-  type Session,
-  type ThinkingMode
-} from './protocol'
+import { asAgentSessionId, type AgentSessionId, type EngineAuth, type ExternalEngine, type ModelId, type Session } from './protocol'
+import { CODEX_DEFAULT_MODEL, CODEX_PREFIX, sessionEngine } from './engines'
 
-export const CODEX_PREFIX = 'codex:'
-export const CODEX_DEFAULT_MODEL: ModelId = 'codex:default'
-export const CODEX_DEFAULT_THINKING: ThinkingMode = 'high'
+export {
+  CODEX_PREFIX,
+  CODEX_DEFAULT_MODEL,
+  CODEX_DEFAULT_THINKING,
+  ENGINE_NAME,
+  modelEngine,
+  sessionEngine
+} from './engines'
 
 type EngineFacts = Pick<Session, 'engine' | 'agentSessionId'>
 
 export function isCodexModel(model: ModelId | undefined): boolean {
   return model?.startsWith(CODEX_PREFIX) ?? false
-}
-
-export function modelEngine(model: ModelId): AgentEngine {
-  return isCodexModel(model) ? 'codex' : 'claude'
 }
 
 export function codexModelId(wireModel: string): ModelId {
@@ -49,17 +42,9 @@ export function codexThreadId(agentSessionId: string): string {
   return threadId
 }
 
-export function sessionEngine(s: EngineFacts): AgentEngine {
-  return s.engine ?? (isCodexAgentSessionId(s.agentSessionId) ? 'codex' : 'claude')
-}
-
 export function isCodexSession(s: EngineFacts): boolean {
   return sessionEngine(s) === 'codex'
 }
-
-export const ENGINE_NAME: Record<AgentEngine, string> = { claude: 'Claude', codex: 'Codex' }
-
-export const otherEngine = (engine: AgentEngine): AgentEngine => (engine === 'claude' ? 'codex' : 'claude')
 
 export function newerThanTestedNote(version: string, testedMax: string): string {
   return `Codex ${version} is newer than the version ShanFlow was tested with (${testedMax}).`

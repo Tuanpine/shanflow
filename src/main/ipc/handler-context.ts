@@ -28,6 +28,7 @@ import type {
   SettingsStore,
   StagingService,
   CodexEnginePort,
+  ExternalEnginePort,
   BrowserPort
 } from '../ports'
 import type { TerminalManager } from '../terminal/terminal-manager'
@@ -78,6 +79,7 @@ export interface HandlerContext {
   localHistory: LocalHistoryCapture
   nearLimit: NearLimitMonitor
   codexEngine: CodexEnginePort
+  antigravityEngine?: ExternalEnginePort | undefined
   browser: BrowserPort
   toolWindows: ToolWindowRegistry
   providers: ProviderManager

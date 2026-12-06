@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { FileOpenRequest, FindInPageOptions } from '@shared/protocol'
 import { readFileForViewer } from '../../file-viewer/file-viewer'
-import { resolveProjectPaths } from '../../file-viewer/resolve-paths'
 import { mountDemo } from '../../file-viewer/demo-protocol'
+import { pathKind } from '../../file-viewer/resolve-paths'
 import { viewerRoots } from '../../allowed-root'
 import {
   findInViewer,
@@ -25,10 +25,11 @@ export function fileViewerHandlers(
   | 'watchViewerFile'
   | 'unwatchViewerFile'
   | 'mountDemo'
-  | 'listProjectDir'
-  | 'filterProjectFiles'
-  | 'resolveProjectPaths'
-  | 'ignoreProjectFiles'
+  | 'listRootDir'
+  | 'filterRootFiles'
+  | 'resolveRootPaths'
+  | 'pathKind'
+  | 'ignoreRootFiles'
 > {
   return {
     openFileViewer: (req: FileOpenRequest) => openFileViewer(req),
@@ -39,10 +40,10 @@ export function fileViewerHandlers(
     watchViewerFile: (path: string) => watchViewerFile(path),
     unwatchViewerFile: (path: string) => unwatchViewerFile(path),
     mountDemo: (path: string) => mountDemo(path, viewerRoots(ctx.projectStore)),
-    listProjectDir: (projectId: string, relDir: string) => ctx.manager.composerReads.listProjectDir(projectId, relDir),
-    filterProjectFiles: (projectId: string, query: string) => ctx.manager.composerReads.filterProjectFiles(projectId, query),
-    resolveProjectPaths: (projectId: string, paths: string[]) =>
-      resolveProjectPaths(paths, ctx.projectStore.getProject(projectId)?.path),
-    ignoreProjectFiles: (projectId: string, paths: string[]) => ctx.manager.vcs.ignoreProjectFiles(projectId, paths)
+    listRootDir: (root: string, relDir: string) => ctx.manager.composerReads.listRootDir(root, relDir),
+    filterRootFiles: (root: string, query: string) => ctx.manager.composerReads.filterRootFiles(root, query),
+    resolveRootPaths: (root: string, paths: string[]) => ctx.manager.composerReads.resolveRootPaths(root, paths),
+    pathKind: (path: string) => pathKind(path),
+    ignoreRootFiles: (root: string, paths: string[]) => ctx.manager.vcs.ignoreRootFiles(root, paths)
   }
 }

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { CLAUDE_SIGN_IN_TERMINAL, type TerminalInfo } from '@shared/protocol'
+import { isSignInTerminal, type TerminalInfo } from '@shared/protocol'
 import { useStore } from '../../../store'
 import type { State } from '../../../store/types'
 import { bindTermHosts, disposeHostsWhere, ensurePtyDispatch } from './termHosts'
@@ -28,7 +28,7 @@ function undrawn(s: State): (terminalId: string) => boolean {
     if (projectId && held.has(projectId)) continue
     for (const t of list) keep.add(t.terminalId)
   }
-  return (terminalId) => !keep.has(terminalId) && !terminalId.startsWith(CLAUDE_SIGN_IN_TERMINAL)
+  return (terminalId) => !keep.has(terminalId) && !isSignInTerminal(terminalId)
 }
 
 useStore.subscribe((state, prev) => {

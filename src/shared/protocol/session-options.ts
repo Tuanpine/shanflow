@@ -23,6 +23,8 @@ export interface SessionOptions {
   network?: NetworkMode | undefined
   codexModel?: ModelId | undefined
   codexThinking?: ThinkingMode | undefined
+  antigravityModel?: ModelId | undefined
+  antigravityThinking?: ThinkingMode | undefined
   outputStyle?: string | undefined
   fastMode?: boolean | undefined
 }

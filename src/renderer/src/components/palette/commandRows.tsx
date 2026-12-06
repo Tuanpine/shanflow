@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { isCodexSession } from '@shared/codex'
+import { isClaudeSession } from '@shared/engines'
 import { isolatedIn, type Session } from '@shared/protocol'
 import { shortcut } from '@shared/shortcuts/registry'
 import type { useStore } from '../../store'
@@ -177,7 +177,7 @@ function sessionRows(s: AppState): Row[] {
     ...(id && worktree ? [command('branchDiff', 'Read the branch diff', () => s.openReviewScoped(id, worktree.base), { also: worktree.base })] : []),
     ...(id && running ? [command('stop', 'Stop the agent', () => void s.interrupt(id), { words: ['interrupt'] })] : []),
     ...(session ? [row('schedule-here', 'Schedule a prompt in this session…', () => schedulePromptHere(s))] : []),
-    ...(session && !isCodexSession(session) ? [row('remote', 'Remote control', () => s.openRemoteControl(), { words: ['phone'] })] : [])
+    ...(session && isClaudeSession(session) ? [row('remote', 'Remote control', () => s.openRemoteControl(), { words: ['phone'] })] : [])
   ]
 }
 

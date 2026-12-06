@@ -23,7 +23,7 @@ type ReadoutUsage = Pick<SessionUsage, 'contextTokens' | 'contextWindow' | 'perc
 const clampPct = (raw: number): number => Math.min(100, Math.max(0, Math.round(raw)))
 
 export function contextReadout(usage: ReadoutUsage, ceiling: number, engine: AgentEngine = 'claude'): ContextReadout {
-  if (engine === 'codex') return codexReadout(usage)
+  if (engine !== 'claude') return engineReadout(usage)
   const window = usage.contextWindow > 0 ? usage.contextWindow : DEFAULT_CONTEXT_WINDOW
   const raw = usage.percentage ?? (100 * usage.contextTokens) / window
   const compactAt = compactFirePoint(window, ceiling, usage.autoCompactAt)
@@ -36,7 +36,7 @@ export function contextReadout(usage: ReadoutUsage, ceiling: number, engine: Age
   }
 }
 
-function codexReadout(usage: ReadoutUsage): ContextReadout {
+function engineReadout(usage: ReadoutUsage): ContextReadout {
   const window = Math.max(0, usage.contextWindow)
   if (window === 0) return { window, pct: 0, compactAt: 0, remaining: 0, known: false }
   return {

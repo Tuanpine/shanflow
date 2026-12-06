@@ -12,7 +12,7 @@ export function ReviewExpandReader(): React.JSX.Element {
   const rx = useReviewState()
   const setReviewReadingPath = useStore((s) => s.setReviewReadingPath)
 
-  const selPath = rx.selected?.path ?? null
+  const selPath = rx.unlisted ? null : (rx.selected?.path ?? null)
   useEffect(() => {
     setReviewReadingPath(selPath)
     return () => setReviewReadingPath(null)

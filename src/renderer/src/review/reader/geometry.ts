@@ -1,27 +1,30 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { Row } from './rows'
 
-export type Tops = Float64Array
+export type Tops = Float64Array & { ends?: Float64Array }
 
-export function arithmeticTops(rows: Row[], lineH: number, foldH: number): Tops {
+export function arithmeticTops(rows: Row[], lineH: number, foldH: number, extra?: Map<number, number>): Tops {
   const top = new Float64Array(rows.length + 1)
+  const ends = new Float64Array(rows.length)
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i]!
-    top[i + 1] = top[i]! + (r.k === 'line' ? lineH : r.k === 'fold' ? foldH : 0)
+    ends[i] = top[i]! + (r.k === 'line' ? lineH : r.k === 'fold' ? foldH : 0)
+    top[i + 1] = ends[i]! + (extra?.get(i) ?? 0)
   }
-  return top
+  return Object.assign(top, { ends })
 }
 
 export function measuredTops(container: HTMLElement, count: number): Tops {
   const top = new Float64Array(count + 1)
-  const kids = container.children
+  const ends = new Float64Array(count)
+  const kids = container.querySelectorAll(':scope > .r')
   for (let i = 0; i < count; i++) {
     const el = kids[i] as HTMLElement | undefined
     top[i] = el ? el.offsetTop : top[i - 1] ?? 0
+    ends[i] = el ? el.offsetTop + el.offsetHeight : top[i]!
   }
-  const last = kids[count - 1] as HTMLElement | undefined
-  top[count] = last ? last.offsetTop + last.offsetHeight : 0
-  return top
+  top[count] = count ? ends[count - 1]! : 0
+  return Object.assign(top, { ends })
 }
 
 export function rowAt(top: Tops, y: number): number {
@@ -45,7 +48,7 @@ export function visibleRange(top: Tops, scrollTop: number, height: number, overs
 
 export type Span = [number, number]
 
-export const spanY = (top: Tops, s: Span): [number, number] => [top[s[0]]!, top[s[1] + 1]!]
+export const spanY = (top: Tops, s: Span): [number, number] => [top[s[0]]!, top.ends?.[s[1]] ?? top[s[1] + 1]!]
 
 export function anchors(tl: Tops, tr: Tops, sl: Span[], sr: Span[]): [number, number][] {
   const a: [number, number][] = [[0, 0]]

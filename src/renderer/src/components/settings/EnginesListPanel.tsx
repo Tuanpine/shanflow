@@ -1,13 +1,15 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect } from 'react'
 import type { AgentEngine } from '@shared/protocol'
-import { ENGINE_NAME } from '@shared/codex'
+import { useShallow } from 'zustand/react/shallow'
+import { ENGINE_IDS, ENGINE_NAME, isExternalEngine } from '@shared/engines'
+import type { State } from '../../store/types'
 import { useStore } from '../../store'
 import { ENGINE_MARK } from '../icons/engine'
 import { CascadeNote } from './controls'
 import { EngStatus, useClaudeAccount } from './EngineStatus'
 
-const ENGINES: AgentEngine[] = ['claude', 'codex']
+const listed = (s: State): AgentEngine[] => ENGINE_IDS.filter((e) => e === 'claude' || e === 'codex' || (isExternalEngine(e) && !!s.engineAuth[e]))
 
 function EngineRow({ engine, onOpen }: { engine: AgentEngine; onOpen: (e: AgentEngine) => void }) {
   const Mark = ENGINE_MARK[engine]
@@ -43,9 +45,10 @@ export function EnginesListPanel({ onOpen, active }: { onOpen: (e: AgentEngine) 
     if (active) void loadEngineAuth()
   }, [active, loadEngineAuth])
   useClaudeAccount(active)
+  const engines = useStore(useShallow(listed))
   return (
     <>
-      {ENGINES.map((e) => (
+      {engines.map((e) => (
         <EngineRow key={e} engine={e} onOpen={onOpen} />
       ))}
       <CascadeNote>A session picks its engine when you start it, and keeps it.</CascadeNote>

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { asAgentSessionId, type Project, type Session } from '@shared/protocol'
+import { knownEngine } from '@shared/engines'
 import type { Persistence } from './store'
 
 export class SessionsStore {
@@ -18,7 +19,7 @@ export class SessionsStore {
 
   listSessions(): Session[] {
     return [...this.data.sessions]
-      .filter((s) => !s.archived)
+      .filter((s) => !s.archived && knownEngine(s))
       .sort((a, b) => b.lastActiveAt - a.lastActiveAt)
   }
 

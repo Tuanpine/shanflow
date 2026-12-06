@@ -41,6 +41,9 @@ const PluginsModal = lazy(() => import('./components/plugins/PluginsModal').then
 const ScheduleForm = lazy(() => import('./components/schedules/ScheduleForm').then((m) => ({ default: m.ScheduleForm })))
 const NewWorktreeForm = lazy(() => import('./components/worktree/NewWorktreeForm').then((m) => ({ default: m.NewWorktreeForm })))
 const CodexSignInSheet = lazy(() => import('./components/signin/CodexSignInSheet').then((m) => ({ default: m.CodexSignInSheet })))
+const AntigravitySetUpSheet = lazy(() =>
+  import('./components/signin/AntigravityGoogleSetUp').then((m) => ({ default: m.AntigravitySetUpSheet }))
+)
 
 const log = trace('app')
 const nav = trace('nav')
@@ -136,6 +139,7 @@ export default function App() {
       <SignInSheet />
       <Suspense fallback={null}>
         <CodexSignInSheet />
+        <AntigravitySetUpSheet />
       </Suspense>
       <ExitSheet />
       <HintToast />

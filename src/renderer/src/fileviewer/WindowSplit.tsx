@@ -7,6 +7,7 @@ import { listWidth, setToolWidth } from '../components/lib/placement/widths'
 import { FileTreeBrowser } from './FileTreeBrowser'
 import { FILES_TREE } from './filesPlacement'
 import { FilesPick } from './FilesPick'
+import { FilesRootLabel } from './FilesRootLabel'
 
 const treeWidth = listWidth('files', FILES_TREE)
 
@@ -37,12 +38,11 @@ export function WindowSplit({
         <aside ref={treeRef} className="fv-tree-col" style={{ width: treeWidth }} aria-label={`Files — ${project.name}`}>
           <div className="fv-top fv-top-tree drag">
             <span className="fvr-title">Files</span>
-            <span className="fvr-root">{project.name}/</span>
+            <FilesRootLabel name={project.name} worktree={project.worktree} />
           </div>
           <div className="fv-rail glx-tree">
             <FileTreeBrowser
-              projectId={project.id}
-              projectPath={project.path}
+              root={project.path}
               selectedPath={openPath?.startsWith(root) ? openPath.slice(root.length) : undefined}
               onSelect={(rel) => onOpen(root + rel)}
               onCompare={(rel, branch) => onCompare(root + rel, branch)}

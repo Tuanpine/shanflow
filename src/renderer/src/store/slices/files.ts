@@ -3,6 +3,7 @@ import type { ProjectId } from '@shared/protocol'
 import type { Slice } from './kit'
 import { trace } from '../../components/lib/trace'
 import { filesGiveWay } from './files-place'
+import { filesRoot } from '../files-root'
 
 const log = trace('store')
 
@@ -80,8 +81,7 @@ export const createFilesSlice: Slice<FilesSlice> = (set, get) => ({
   },
 
   noteRecentFile(projectId, path, source) {
-    const projectPath = get().projects.find((p) => p.id === projectId)?.path
-    const rel = toProjectRelative(projectPath, path)
+    const rel = toProjectRelative(filesRoot(get(), projectId), path)
     if (!rel) return
     set((s) => {
       const cur = s.recentFiles[projectId] ?? readRecent(projectId)

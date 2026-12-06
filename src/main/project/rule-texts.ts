@@ -4,7 +4,7 @@ import { homedir } from 'os'
 import { dirname, join } from 'path'
 import { projectTranscriptsDir } from '../transcript/location'
 
-const FOLDER_FILES = ['CLAUDE.md', 'CLAUDE.local.md', join('.claude', 'CLAUDE.md'), 'AGENTS.md']
+const FOLDER_FILES = ['CLAUDE.md', 'CLAUDE.local.md', join('.claude', 'CLAUDE.md'), 'AGENTS.md', 'GEMINI.md']
 const MAX_FILE_BYTES = 256 * 1024
 
 async function text(path: string): Promise<string[]> {

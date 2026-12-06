@@ -8,7 +8,9 @@ export interface ChangesService {
   getBranchChanges(cwd: string, base: string, ignore?: DiffIgnore): Promise<BranchChanges>
   gitLog(cwd: string, opts: { path?: string | undefined; skip: number }): Promise<GitLogPage>
   commitChanges(cwd: string, hash: string): Promise<ChangesSummary>
+  branchTipChanges(cwd: string, branch: string, base: string): Promise<BranchChanges>
   fileLog(path: string, skip: number): Promise<GitLogPage>
   listBranchesAt(path: string): Promise<BranchInfo[]>
   diffFileWithBranch(path: string, branch: string): Promise<FileVsBranch>
+  fileAtRef(cwd: string, ref: string, rel: string): Promise<string | null>
 }

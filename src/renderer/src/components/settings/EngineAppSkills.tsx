@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { Fragment } from 'react'
-import type { EngineSkill } from '@shared/protocol'
+import type { EngineSkill, ExternalEngine } from '@shared/protocol'
+import { ENGINE_NAME } from '@shared/engines'
 import { useSkillSwitches } from '../composer/useSkillSwitches'
 import { SideLbl, Switch } from './controls'
 import { EngLbl } from './engine-controls'
@@ -9,18 +10,18 @@ const SCOPE_LABEL: Record<EngineSkill['scope'], string> = { user: 'Personal', sy
 
 const groupOf = (s: EngineSkill): string => (s.plugin ? `Plugin — ${s.plugin}` : SCOPE_LABEL[s.scope])
 
-export function CodexAppSkills({ active }: { active: boolean }) {
+export function EngineAppSkills({ engine, active }: { engine: ExternalEngine; active: boolean }) {
   const sw = useSkillSwitches(
-    active ? 'codex' : undefined,
+    active ? engine : undefined,
     active,
-    () => window.api.appEngineSkills('codex'),
-    (path, on) => window.api.setAppEngineSkillEnabled('codex', path, on)
+    () => window.api.appEngineSkills(engine),
+    (path, on) => window.api.setAppEngineSkillEnabled(engine, path, on)
   )
   const list = sw.skills ?? []
   const groups = [...new Set(list.map(groupOf))]
   return (
     <>
-      <EngLbl engine="codex" text="Codex sessions" sub="applies to every project" />
+      <EngLbl engine={engine} text={`${ENGINE_NAME[engine]} sessions`} sub="applies to every project" />
       {sw.skills && list.length === 0 && (
         <div className="set-row cfg-row">
           <div className="info">

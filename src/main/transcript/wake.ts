@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { AgentEngine, TaskEndStatus, WakeKind, WakeTask } from '@shared/protocol'
-import { ENGINE_NAME } from '@shared/codex'
+import { ENGINE_NAME, ENGINE_NAMES_RE, engineByName } from '@shared/engines'
 
-const ON_ENGINE = /" on (Codex|Claude) (?:completed|failed|was stopped)$/
+const ON_ENGINE = new RegExp(`" on (${ENGINE_NAMES_RE}) (?:completed|failed|was stopped)$`)
 
 const QUOTED_TITLE = /"(.+?)"(?=\s|$)/
 
@@ -39,7 +39,7 @@ export function wakeTask(f: {
 
 function engineOf(summary: string): Pick<WakeTask, 'engine'> {
   const name = ON_ENGINE.exec(summary)?.[1]
-  return name ? { engine: name === 'Codex' ? 'codex' : 'claude' } : {}
+  return name ? { engine: engineByName(name) ?? 'claude' } : {}
 }
 
 const tag = (block: string, name: string): string | undefined =>

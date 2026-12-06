@@ -7,7 +7,7 @@ import { cardDetail, classify, label, resultLabel, summarize } from '../tool-for
 import { isShellEgress, needsConfirm, shellDanger } from '../tool-danger'
 import { newest } from './command-output'
 import { browserCard, isBrowserCall } from './mcp/browser-cards'
-import { busCard, busCompletion, isBusSend, isBusWrapUp, mcpToolName, wrapUpCard } from './mcp/bus-cards'
+import { busCard, busCompletion, codeReviewCard, isBusCodeReview, isBusSend, isBusWrapUp, mcpToolName, wrapUpCard } from './mcp/bus-cards'
 import { imageGenCard, imageGenCompletion } from './image-gen-cards'
 import { imageViewCard, imageViewCompletion } from './image-view-cards'
 import { imageParts, textParts } from './mcp/mcp-content'
@@ -165,6 +165,7 @@ function patchCard(id: string, change: FileUpdateChange, cwd: string): ActionCar
 function mcpItemCard(item: McpItem): ActionCard {
   if (isBusSend(item)) return busCard(item)
   if (isBusWrapUp(item)) return wrapUpCard(item)
+  if (isBusCodeReview(item)) return codeReviewCard(item)
   if (isBrowserCall(item)) return browserCard(item)
   return isTerminalCall(item) ? terminalCard(item) : mcpCard(item)
 }

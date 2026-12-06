@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { createPortal } from 'react-dom'
 import { useEffect, useState } from 'react'
+import { capsOf, isExternalEngine } from '@shared/engines'
 import { useStore } from '../../store'
 import { Plus, Paperclip, Plug, SkillGlyph, ChevronRight, Folders as FoldersMark } from '../icons'
 import { useDropdown } from './useDropdown'
@@ -16,6 +17,7 @@ import { PluginsLauncher } from './PluginsLauncher'
 import { FoldersPanel, addedCount } from './FoldersPanel'
 import { useFolders, type Folders } from './folders'
 import { newViewEngine } from './engine-models'
+import { activeLists } from '../../store/context-window'
 import type { PluginsTarget } from '../../store/slices/plugins'
 import type { PillMenu } from './pill-menu'
 import { trace } from '../lib/trace'
@@ -122,8 +124,8 @@ function SkillsFlyout({ skills, engine, onManage, onPlugin }: { skills: SessionS
 
 function useNewView(newProjectId: string | undefined): NewView | undefined {
   const engine = useStore((s) => (newProjectId ? newViewEngine(s) : undefined))
-  const codexReady = useStore((s) => s.engineAuth.codex?.state === 'ready')
-  return newProjectId && engine && (engine === 'claude' || codexReady) ? { projectId: newProjectId, engine } : undefined
+  const ready = useStore((s) => !!engine && (!isExternalEngine(engine) || s.engineAuth[engine]?.state === 'ready'))
+  return newProjectId && engine && ready ? { projectId: newProjectId, engine } : undefined
 }
 
 export function AddMenu({
@@ -140,11 +142,12 @@ export function AddMenu({
   const open = pillMenu === 'add'
   const [addChild, setAddChild] = useState<AddChild>(null)
   const newView = useNewView(newProjectId)
-  const newCodex = newView?.engine === 'codex' ? newView : undefined
+  const newListing = newView && capsOf(newView.engine).lists === 'engine' ? newView : undefined
+  const listsNone = useStore((s) => (newProjectId ? capsOf(newViewEngine(s)).lists : activeLists(s)) === 'none')
   const mcp = useSessionMcp(open, newView)
-  const roster = useRosterMcp(open && addChild === 'mcp' && mcp.ownsRoster, newCodex)
+  const roster = useRosterMcp(open && addChild === 'mcp' && mcp.ownsRoster, newListing)
   const skills = useSessionSkills(open, newView?.engine === 'claude' ? newView.projectId : undefined)
-  const engineSkills = useEngineSkills(open, newCodex)
+  const engineSkills = useEngineSkills(open, newListing)
   const folders = useFolders(mcp.activeId, newProjectId)
   const openSettings = useStore((s) => s.openSettings)
   const openPlugins = useStore((s) => s.openPlugins)
@@ -197,9 +200,13 @@ export function AddMenu({
                 <span className="ao-k">{chordLabel('attach')}</span>
               </button>
               <FoldersLauncher folders={folders} lit={addChild === 'dirs'} onOpen={() => drill('dirs')} />
-              <SkillsLauncher skills={skills} engine={engineSkills} lit={addChild === 'skill'} onOpen={() => drill('skill')} />
-              <McpLauncher mcp={mcp} roster={roster} lit={addChild === 'mcp'} onOpen={() => drill('mcp')} />
-              <PluginsLauncher open={open} onOpen={plugin} />
+              {!listsNone && (
+                <>
+                  <SkillsLauncher skills={skills} engine={engineSkills} lit={addChild === 'skill'} onOpen={() => drill('skill')} />
+                  <McpLauncher mcp={mcp} roster={roster} lit={addChild === 'mcp'} onOpen={() => drill('mcp')} />
+                  <PluginsLauncher open={open} onOpen={plugin} />
+                </>
+              )}
             </div>
             {addChild === 'dirs' && <FoldersPanel folders={folders} />}
             {addChild === 'mcp' && (

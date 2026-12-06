@@ -84,13 +84,15 @@ type FoldRowData = Extract<Row, { k: 'fold' }>
 export const PaneRow = memo(function PaneRow({
   r,
   ctx,
-  marks
+  marks,
+  hit
 }: {
   r: Row
   ctx: RowCtx
   marks?: LineRange[] | undefined
+  hit?: string | undefined
 }): React.JSX.Element {
-  const cls = rowClass(r, ctx)
+  const cls = hit ? `${rowClass(r, ctx)} ${hit}` : rowClass(r, ctx)
   if (r.k === 'fold') return <FoldRow r={r} cls={cls} ctx={ctx} />
   if (r.k === 'nil')
     return (
@@ -106,14 +108,18 @@ export const PaneRow = memo(function PaneRow({
   return <CodeRow r={r} cls={cls} ctx={ctx} marks={marks} />
 })
 
-export function TailRow({ side }: { side: RowCtx['side'] }): React.JSX.Element {
-  const gut = (
-    <span className="gut">
+export function EmptyGut({ side, className = '' }: { side: RowCtx['side']; className?: string }): React.JSX.Element {
+  return (
+    <span className={`gut${className && ` ${className}`}`}>
       {side !== 'r' && <span className="chk" />}
       {side === 'u' && <span className="g o" />}
       <span className="g" />
     </span>
   )
+}
+
+export function TailRow({ side }: { side: RowCtx['side'] }): React.JSX.Element {
+  const gut = <EmptyGut side={side} />
   return (
     <div className="r tail" aria-hidden>
       {side === 'l' && <span className="tx" />}

@@ -23,6 +23,8 @@ export function planShort(auth: EngineAuth | undefined): string | undefined {
       return 'Bedrock'
     case 'provider':
       return 'Codex config'
+    case 'google':
+      return 'Google'
     case undefined:
       return undefined
   }
@@ -43,6 +45,8 @@ export function payLong(auth: EngineAuth | undefined): string | undefined {
       return 'Billed to your Amazon Bedrock account'
     case 'provider':
       return 'Billed by the model provider in your Codex config'
+    case 'google':
+      return 'Signed in with your Google account'
     case undefined:
       return undefined
   }

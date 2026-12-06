@@ -13,7 +13,8 @@ import { UsageEventTap } from './analytics/usage-event-tap'
 import { signedInOnce } from './analytics/signed-in'
 import { SmartRunStore } from './smart-run/smart-run-store'
 import { resolveLoginShellEnv } from './boot/shell-env'
-import { countEngineAuth, wireEngineEvents, wireMcpRosterEvents } from './boot/engine-events'
+import { countEngineAuth, wireEngineAuthEvents, wireEngineEvents, wireMcpRosterEvents } from './boot/engine-events'
+import { externalEngines, limitFeed } from './ports'
 import { wireNearLimit } from './boot/near-limit-wiring'
 import { fanOutSessionEvents } from './boot/session-event-fanout'
 import { modelCatalog } from './boot/model-catalog'
@@ -55,7 +56,7 @@ import { allHandlers } from './ipc/handlers'
 
 void adoptLoginShellEnv(resolveLoginShellEnv)
 
-const ports = defaultPorts()
+const ports = defaultPorts(resolveLoginShellEnv)
 ports.turnNotices = electronTurnNotices(showSession)
 ports.planUsage.recall(ports.planUsageCache?.get()?.usage.modelScoped ?? [])
 const nearLimit = wireNearLimit(ports, emit, ports.planUsage)
@@ -75,8 +76,13 @@ const timelineConsumers = new TimelineConsumers({
   resyncCheckpoint: (projectId, files) => void localHistory.resyncCheckpoint(projectId, files)
 })
 
+const sessionEvents = fanOutSessionEvents({ emit, watchRegistry, nearLimit, toolWindows, usage: new UsageEventTap(analytics, ports.sessionStore, signedIn) })
+const agyQuota = limitFeed(ports, 'antigravity')
 const manager: SessionManager = new SessionManager(
-  fanOutSessionEvents({ emit, watchRegistry, nearLimit, toolWindows, usage: new UsageEventTap(analytics, ports.sessionStore, signedIn) }),
+  (e) => {
+    sessionEvents(e)
+    if (e.type === 'turn.work' && ports.sessionStore.getSession(e.sessionId)?.engine === 'antigravity') void agyQuota?.limits()
+  },
   ports,
   onReviewSignal,
   (projectId, body) => timelineConsumers.push(projectId, body),
@@ -178,6 +184,7 @@ const ctx: HandlerContext = {
   localHistory,
   nearLimit: nearLimit.monitor,
   codexEngine: ports.codexEngine!,
+  antigravityEngine: ports.antigravityEngine,
   browser: ports.browser,
   toolWindows,
   emit,
@@ -199,8 +206,12 @@ const ctx: HandlerContext = {
 }
 
 wireEngineEvents(ctx.codexEngine, emit, nearLimit.monitor, manager.projectAdmin)
-countEngineAuth(ctx.codexEngine, analytics, signedIn)
-wireMcpRosterEvents(ports.mcpRosters, ctx.codexEngine, emit)
+agyQuota?.onLimits((limits) => emit({ type: 'engine.limits', limits }))
+for (const engine of externalEngines(ports)) {
+  if (engine !== ctx.codexEngine) wireEngineAuthEvents(engine, emit, manager.projectAdmin)
+  countEngineAuth(engine, analytics, signedIn, engine.engine)
+}
+wireMcpRosterEvents(ports.mcpRosters, externalEngines(ports), emit)
 
 const handlers = allHandlers(ctx)
 
@@ -227,9 +238,9 @@ const lifecycle = registerAppLifecycle({
   quitting: (via, busy) => analytics.quit(via, busy),
   shutdown: {
     disposeManager: () => {
-      const codexGone = ports.codexEngine?.dispose()
+      const gone = externalEngines(ports).flatMap((e) => e.dispose() ?? [])
       manager.dispose()
-      return codexGone
+      return gone.length ? Promise.all(gone).then(() => undefined) : undefined
     },
     closeAppTools: () => void ports.appTools.close(),
     disposeDiagramValidator: () => ports.diagramValidator.dispose(),

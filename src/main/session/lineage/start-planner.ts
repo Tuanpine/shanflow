@@ -11,10 +11,11 @@ import type {
   ThinkingMode,
   WorktreeSetupInfo
 } from '@shared/protocol'
-import { codexModelId, isCodexModel, modelEngine, sessionEngine } from '@shared/codex'
+import { engineModelId, enginesWith, modelEngine, planAllowed, sessionEngine } from '@shared/engines'
 import { startTitle } from '@shared/nesting'
 import { freeName, slugFromTask, stripWtPrefix } from '@shared/worktree-names'
 import type { Ports } from '../../ports'
+import { sessionRef } from '../session-lookup'
 import type { WorktreeCoordinator } from '../worktree-coordinator'
 import type { TurnConfigResolver } from '../turn/turn-config'
 import type { StartRequest } from '../messaging/cross-session-tools'
@@ -63,8 +64,7 @@ export class StartPlanner {
     const title = startTitle(request.title, index)
     const asked = request.engine ?? sessionEngine(call.parent)
     const reason = await this.unavailable(call, asked)
-    const other: AgentEngine = asked === 'claude' ? 'codex' : 'claude'
-    const engine = reason && !(await this.unavailable(call, other)) ? other : asked
+    const engine = reason ? ((await this.fallback(call, asked)) ?? asked) : asked
     const worktreeBranch = request.kind === 'task' && call.setup.isGit ? freeWorktreeBranch(call.setup, title, call.given) : undefined
     const folder = worktreeBranch && call.many ? 'worktree' : 'here'
     return {
@@ -79,8 +79,13 @@ export class StartPlanner {
     }
   }
 
+  private async fallback(call: PlanCall, asked: AgentEngine): Promise<AgentEngine | undefined> {
+    for (const other of enginesWith((c) => c.nests)) if (other !== asked && !(await this.unavailable(call, other))) return other
+    return undefined
+  }
+
   private unavailable(call: PlanCall, engine: AgentEngine): Promise<EngineUnavailableReason | undefined> {
-    const known = call.availability.get(engine) ?? this.deps.engines.unavailable(engine)
+    const known = call.availability.get(engine) ?? this.deps.engines.unavailable(engine, sessionRef(call.parent))
     call.availability.set(engine, known)
     return known
   }
@@ -98,14 +103,14 @@ export class StartPlanner {
     const same = engine === sessionEngine(parent)
     const model = this.model(request, asked, engine) ?? (same ? inherited.model : undefined)
     const effort: ThinkingMode | undefined = request.effort ?? (same ? clampEffort(inherited.thinking) : undefined)
-    const mode: PermissionMode = review ? 'default' : engine === 'codex' && inherited.permissionMode === 'plan' ? 'default' : inherited.permissionMode
+    const mode: PermissionMode = review || (inherited.permissionMode === 'plan' && !planAllowed(engine)) ? 'default' : inherited.permissionMode
     return { engine, folder: review ? 'here' : folder, mode, ...(model ? { model } : {}), ...(effort ? { effort } : {}) }
   }
 
   private model(request: StartRequest, asked: AgentEngine, engine: AgentEngine): ModelId | undefined {
     const raw = request.model?.trim()
     if (!raw) return undefined
-    const id = asked === 'codex' && !isCodexModel(raw) ? codexModelId(raw) : raw
+    const id = engineModelId(asked, raw)
     return modelEngine(id) === engine ? id : undefined
   }
 }

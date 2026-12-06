@@ -43,6 +43,7 @@ export interface MemoryInfo {
   global: MemoryFileInfo
   codexProject: MemoryFileInfo
   codexGlobal: MemoryFileInfo
+  agyProject?: MemoryFileInfo
 }
 
 export type InstructionFileKey = keyof MemoryInfo

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { CarriedEntry, HistoryItem } from '@shared/protocol'
-import { COMPACT_CONTINUATION_PREFIX } from '../transcript'
+import { COMPACT_CONTINUATION_PREFIX, parseCarryFrame } from '../transcript'
 import type { ThreadItem } from './server/protocol/v2/ThreadItem'
 import type { Turn } from './server/protocol/v2/Turn'
 
@@ -18,7 +18,9 @@ export function foldCarried(turns: Turn[]): { carried: HistoryItem[]; rest: Turn
   if (!lead.length) return { carried: [], rest: turns }
   const ordered = [...lead].sort((a, b) => turnNumber(a) - turnNumber(b))
   const entries = ordered.flatMap((turn, i) => turn.items.flatMap((item) => carriedEntries(item, i === 0)))
-  return { carried: [{ kind: 'carried', from: 'claude', entries }], rest: turns.slice(lead.length) }
+  const frame = entries.length === 1 && entries[0]?.kind === 'prompt' ? parseCarryFrame(entries[0].text) : undefined
+  const carried: HistoryItem = frame ? { kind: 'carried', from: frame.from, entries: frame.entries } : { kind: 'carried', from: 'claude', entries }
+  return { carried: [carried], rest: turns.slice(lead.length) }
 }
 
 function carriedEntries(item: ThreadItem, first: boolean): CarriedEntry[] {

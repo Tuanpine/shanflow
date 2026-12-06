@@ -47,7 +47,7 @@ function upsertDiscovered(ports: ImportPorts, project: Project, found: Discovere
     projectId: project.id,
     projectPath: project.path,
     agentSessionId: asAgentSessionId(found.agentSessionId),
-    ...(external.engine === 'codex' && { engine: external.engine }),
+    ...(external.engine !== undefined && external.engine !== 'claude' && { engine: external.engine }),
     title: found.title,
     status: 'idle',
     createdAt: found.createdAt,

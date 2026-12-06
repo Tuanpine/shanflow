@@ -369,16 +369,25 @@
   border-right: 1px solid var(--border);
 }
 .reader .g {
-  width: 40px;
+  width: calc(var(--gd) * 1ch + 12px);
   flex: none;
-  padding-right: 9px;
+  padding: 0 7px 0 5px;
   text-align: right;
   color: var(--text-3);
   font-size: var(--fs-code-meta);
   user-select: none;
 }
-.reader .pu .g {
-  width: 38px;
+.reader .pu .g.o {
+  width: calc(var(--gd) * 1ch + 8px);
+  padding-right: 3px;
+}
+.reader.one-add .pu .g.o,
+.reader.one-del .pu .g:not(.o) {
+  display: none;
+}
+.reader.one-del .pu .g.o {
+  width: calc(var(--gd) * 1ch + 12px);
+  padding-right: 7px;
 }
 .reader .g.open {
   cursor: pointer;

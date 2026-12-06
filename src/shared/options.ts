@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import {
-  DEFAULT_SETTINGS,
   type AgentEngine,
   type ModelId,
   type SessionOptions,
@@ -8,7 +7,7 @@ import {
   type OptionPatch,
   type ThinkingMode
 } from './protocol'
-import { CODEX_DEFAULT_MODEL, CODEX_DEFAULT_THINKING, isCodexModel, modelEngine } from './codex'
+import { ENGINES, modelEngine, planAllowed } from './engines'
 
 export interface OptionLayers {
   app: SessionOptions
@@ -22,6 +21,8 @@ export interface AppTier {
   thinking: ThinkingMode
   codexModel?: ModelId | undefined
   codexThinking?: ThinkingMode | undefined
+  antigravityModel?: ModelId | undefined
+  antigravityThinking?: ThinkingMode | undefined
 }
 
 export interface EngineTier {
@@ -30,11 +31,10 @@ export interface EngineTier {
 }
 
 export function engineTier(engine: AgentEngine, tier: OptionOverrides | undefined): EngineTier {
-  if (engine === 'claude') {
-    const model = tier?.model !== undefined && !isCodexModel(tier.model) ? tier.model : undefined
-    return { model, thinking: tier?.thinking }
-  }
-  return { model: [tier?.codexModel, tier?.model].find(isCodexModel), thinking: tier?.codexThinking }
+  const keys = ENGINES[engine].settingsKeys
+  const own = (m: ModelId | undefined): boolean => m !== undefined && modelEngine(m) === engine
+  if (!keys) return { model: own(tier?.model) ? tier?.model : undefined, thinking: tier?.thinking }
+  return { model: [tier?.[keys.model], tier?.model].find(own), thinking: tier?.[keys.thinking] }
 }
 
 export function engineDefaults(
@@ -46,14 +46,15 @@ export function engineDefaults(
   const base = engineTier(engine, app)
   return {
     model: engineModel(engine, [own.model, base.model]),
-    thinking: own.thinking ?? base.thinking ?? CODEX_DEFAULT_THINKING
+    thinking: own.thinking ?? base.thinking ?? ENGINES[engine].defaultThinking
   }
 }
 
 export const NEW_OPTS: OptionOverrides = { model: 'opus', thinking: 'medium', permissionMode: 'auto' }
 
 export function newViewOptions(engine: AgentEngine, picks: OptionOverrides): OptionOverrides {
-  const { model, thinking, permissionMode } = engine === 'codex' ? { ...picks, model: picks.codexModel, thinking: picks.codexThinking } : picks
+  const keys = ENGINES[engine].settingsKeys
+  const { model, thinking, permissionMode } = keys ? { ...picks, model: picks[keys.model], thinking: picks[keys.thinking] } : picks
   return Object.fromEntries(Object.entries({ model, thinking, permissionMode }).filter(([, v]) => v !== undefined))
 }
 
@@ -67,7 +68,7 @@ export function resolveSessionOptions(engine: AgentEngine, layers: OptionLayers)
     ...resolved,
     model,
     thinking: perCall?.thinking ?? session?.thinking ?? defaults.thinking,
-    permissionMode: resolved.permissionMode === 'plan' ? 'default' : resolved.permissionMode,
+    permissionMode: resolved.permissionMode === 'plan' && !planAllowed(engine) ? 'default' : resolved.permissionMode,
     fallbackModel: undefined,
     skills: undefined,
     outputStyle: undefined
@@ -76,7 +77,7 @@ export function resolveSessionOptions(engine: AgentEngine, layers: OptionLayers)
 
 function engineModel(engine: AgentEngine, cascade: (ModelId | undefined)[]): ModelId {
   const own = cascade.find((m) => m !== undefined && modelEngine(m) === engine)
-  return own ?? (engine === 'codex' ? CODEX_DEFAULT_MODEL : DEFAULT_SETTINGS.model)
+  return own ?? ENGINES[engine].defaultModel
 }
 
 export function resolveOptions(

@@ -13,6 +13,7 @@ import { PaletteRow, ScopePills } from './palette/PaletteRow'
 import type { Row } from './palette/commandRows'
 import { escTailTakes } from './lib/overlay/escape'
 import { PaletteIcon } from './palette/icons'
+import { filesRoot } from '../store/files-root'
 
 const log = trace('kbar')
 
@@ -23,21 +24,21 @@ export function CommandPalette(): React.JSX.Element | null {
 }
 
 function useFoundFiles(query: string, scope: Scope): string[] {
-  const projectId = useStore((s) => paletteProject(s)?.id)
+  const root = useStore((s) => filesRoot(s, paletteProject(s)?.id))
   const [found, setFound] = useState<string[]>([])
   const q = query.trim().replace(/^\.\//, '')
-  const wanted = !!projectId && !!q && (scope === 'files' || (scope === 'all' && q.length > 1))
+  const wanted = !!root && !!q && (scope === 'files' || (scope === 'all' && q.length > 1))
   useEffect(() => {
-    if (!wanted || !projectId) return setFound([])
+    if (!wanted || !root) return setFound([])
     let cancelled = false
     window.api
-      .filterProjectFiles(projectId, q)
+      .filterRootFiles(root, q)
       .then((paths) => !cancelled && setFound(paths))
       .catch(() => !cancelled && setFound([]))
     return () => {
       cancelled = true
     }
-  }, [projectId, q, wanted])
+  }, [root, q, wanted])
   return found
 }
 
@@ -51,7 +52,8 @@ function useLists(found: string[], query: string, gitOf: GitOf): Lists {
     const s = useStore.getState()
     const project = paletteProject(s)
     const recentFiles = project ? (s.recentFiles[project.id] ?? []) : []
-    const fileOf = (path: string, inProject = true): Row => fileRow(s, path, inProject ? project?.path : undefined, gitOf)
+    const root = filesRoot(s, project?.id)
+    const fileOf = (path: string, inProject = true): Row => fileRow(s, path, inProject ? root : undefined, gitOf)
     return {
       recentFiles: recentFiles.map((f) => fileOf(f.path)),
       found: found.map((p) => fileOf(p)),

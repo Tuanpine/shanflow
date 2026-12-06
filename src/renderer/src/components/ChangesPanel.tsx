@@ -10,14 +10,17 @@ import { PanelIntegrate } from './changes/PanelIntegrate'
 import { IntegrateMenu } from './changes/IntegrateMenu'
 import { HistoryMaster } from './changes/HistoryMaster'
 import { CommitScope, commitFileOnScreen } from './changes/CommitScope'
-import { useChangesDockVm } from './changes/useChangesDockVm'
+import { useChangesDockVm, type ChangesDockVM } from './changes/useChangesDockVm'
 import { changesTreeView } from './changes/changesView'
 import { useLastTurnFrame } from './changes/lastTurn'
 import { PushAskConfirm } from './changes/PushAskConfirm'
 import { PushFailure } from './changes/push/PushFailure'
 import type { ReviewScope } from './changes/ScopeChip'
 import type { CommitPick } from './changes/ChangesTreeRows'
-import { sessionRoot, type VcsState } from '@shared/protocol'
+import { sessionRoot, type RecapMode, type VcsState } from '@shared/protocol'
+import { CodeReviewDoor } from './changes/CodeReviewDoor'
+import { useLatestFindings, type LatestFindings } from './review/findings/useFindingsView'
+import { shownDiff } from '../review/history/historyModel'
 
 function PanelHead({ rx }: { rx: DockHeadVM }): React.JSX.Element | null {
   return rx.changes?.isGit || rx.worktree != null ? <DockHead rx={rx} /> : null
@@ -97,6 +100,45 @@ function EmptyList(props: {
   )
 }
 
+function PanelFoot({ dock, activeId, listed }: { dock: ChangesDockVM; activeId: string | null; listed: boolean }): React.JSX.Element | null {
+  if (dock.readOnly) return null
+  if (dock.worktree != null && activeId != null)
+    return (
+      <div className="panel-foot">
+        <IntegrateMenu sessionId={activeId} worktree={dock.worktree} />
+      </div>
+    )
+  if (!listed) return null
+  return (
+    <PanelIntegrate
+      vcs={dock.vcs}
+      turnRunning={dock.turnRunning}
+      pushBusy={dock.push.busy}
+      onReview={() => dock.openReview()}
+      onOpenPr={() => dock.openReview('pr')}
+      onPush={dock.push.push}
+    />
+  )
+}
+
+function ListFoot(props: {
+  sessionId: string | null
+  findings: LatestFindings | null
+  listed: boolean
+  recap: boolean
+  onModeChange: (mode: RecapMode) => void
+}): React.JSX.Element | null {
+  const { sessionId, findings, listed, recap, onModeChange } = props
+  if (sessionId == null) return null
+  const door = <CodeReviewDoor sessionId={sessionId} findings={findings} listed={listed} />
+  if (recap) return <RecapRow sessionId={sessionId} onModeChange={onModeChange} door={door} />
+  return (
+    <div className="panel-recap crc-foot">
+      <div className="crc-row">{door}</div>
+    </div>
+  )
+}
+
 export function ChangesPanel(): React.JSX.Element {
   const activeId = useStore((s) => s.activeId)
   const changesScope = useStore((s) => s.changesScope)
@@ -109,6 +151,7 @@ export function ChangesPanel(): React.JSX.Element {
   const tmOn = useStore((s) => s.tmOn)
   const full = useStore((s) => s.reviewFull)
   const [treeMenu, setTreeMenu] = useState<TreeMenuTarget | null>(null)
+  const findings = useLatestFindings(activeId)
 
   const dock = useChangesDockVm(activeId)
   const { worktree, changes, branchScoped, revScope } = dock
@@ -164,8 +207,16 @@ export function ChangesPanel(): React.JSX.Element {
           history={dock.history}
           selectedPath={full ? commitFileOnScreen(dock.history) : undefined}
           onRowContext={setTreeMenu}
+          marks={findings?.marks}
         />
         <FacetRowMenu menu={treeMenu} onClose={() => setTreeMenu(null)} />
+        <ListFoot
+          sessionId={activeId}
+          findings={findings}
+          listed={(shownDiff(dock.history.state)?.files.length ?? 0) > 0}
+          recap={false}
+          onModeChange={saveRecapMode}
+        />
         {pushAsk}
       </>
     )
@@ -187,6 +238,7 @@ export function ChangesPanel(): React.JSX.Element {
           onSelect={(f) => dock.openReview({ file: f.path })}
           commit={commit}
           onRowContext={setTreeMenu}
+          marks={findings?.marks}
         />
       )}
       <FacetRowMenu menu={treeMenu} onClose={() => setTreeMenu(null)} />
@@ -199,25 +251,14 @@ export function ChangesPanel(): React.JSX.Element {
           +{hiddenByScope} more changed this session — show all
         </button>
       )}
-      {activeId != null && !branchScoped && files.length > 0 && (
-        <RecapRow sessionId={activeId} onModeChange={saveRecapMode} />
-      )}
-      {commitBoxOpen ? null : worktree != null && activeId != null ? (
-        <div className="panel-foot">
-          <IntegrateMenu sessionId={activeId} worktree={worktree} />
-        </div>
-      ) : (
-        files.length > 0 && (
-          <PanelIntegrate
-            vcs={dock.vcs}
-            turnRunning={dock.turnRunning}
-            pushBusy={dock.push.busy}
-            onReview={() => dock.openReview()}
-            onOpenPr={() => dock.openReview('pr')}
-            onPush={dock.push.push}
-          />
-        )
-      )}
+      <ListFoot
+        sessionId={activeId}
+        findings={findings}
+        listed={files.length > 0}
+        recap={!branchScoped && files.length > 0}
+        onModeChange={saveRecapMode}
+      />
+      {!commitBoxOpen && <PanelFoot dock={dock} activeId={activeId} listed={files.length > 0} />}
       {pushAsk}
     </>
   )

@@ -1162,25 +1162,25 @@ html[data-theme='light'] .from-msg .user-bubble,
   margin-left: -1px;
 }
 .eng-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: auto max-content max-content 1fr auto;
+  gap: 4px 6px;
   padding-top: 7px;
   margin-top: 1px;
   border-top: 1px solid var(--border);
 }
 .eng-row {
-  display: flex;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 6px;
+  column-gap: 6px;
   height: 18px;
   white-space: nowrap;
   cursor: pointer;
   font: var(--fw-medium) var(--fs-label) / var(--lh-flush) var(--font-ui);
 }
 .eng-row .nm {
-  width: 42px;
-  flex: none;
   color: var(--text-3);
   transition: color var(--t-fast) var(--ease);
 }
@@ -1192,7 +1192,7 @@ html[data-theme='light'] .from-msg .user-bubble,
   text-align: right;
 }
 .eng-row .mtr-bar {
-  flex: 1;
+  min-width: 0;
 }
 .eng-row:hover .nm,
 .eng-row:focus-visible .nm {

@@ -2,17 +2,19 @@
 import type { Session } from '@shared/protocol'
 import { sessionEngine } from '@shared/codex'
 import type { AppToolServer, Ports } from '../../ports'
-import { BROWSER_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
+import { BROWSER_SERVER, OWN_BUS_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
 import { browserToolServer, type BrowserToolDeps } from '../../browser/tools'
 import { clip } from '../../browser/errors'
 import { terminalCwd } from '../../terminal/terminal-cwd'
 import { terminalToolServer, type TerminalToolDeps } from '../../terminal/tools'
+import { diagramToolServer } from '../../app-mcp/diagram-server'
 import { crossSessionServer } from '../messaging/cross-session-tools'
 import { crossAgentToolServer } from '../cross-agent/cross-agent-tool'
 import { readReplyToolServer } from '../lineage/read-reply-tool'
 import type { CrossAgents } from '../cross-agent/cross-agents'
 import { ScheduleCoreRef } from '../schedule/schedule-core'
 import { scheduleToolServer } from '../schedule/schedule-tools'
+import { codeReviewToolServer } from './code-review-tool'
 import { nextStepToolServer } from './next-step-tool'
 import { planToolServer } from './plan-tool'
 import type { TurnConfigResolver } from './turn-config'
@@ -24,7 +26,8 @@ type SessionOf = (sessionId: string) => Session | undefined
 
 export function appToolServers(
   seams: Pick<TurnSeams, 'messaging' | 'gates' | 'schedules'>,
-  ports: Pick<Ports, 'browser' | 'terminals' | 'bashRules' | 'sessionStore' | 'projectStore' | 'transcripts'>,
+  ports: Pick<Ports, 'browser' | 'terminals' | 'bashRules' | 'sessionStore' | 'projectStore' | 'transcripts' | 'enginePolicy'> &
+    Partial<Pick<Ports, 'diagramValidator'>>,
   config: Pick<TurnConfigResolver, 'effectiveOptions'>,
   crossAgents?: Pick<CrossAgents, 'start'>
 ): AppToolServer[] {
@@ -34,10 +37,11 @@ export function appToolServers(
     note: (sessionId, note) => seams.gates.note(sessionId, note),
     sessions: ports.sessionStore,
     projects: ports.projectStore,
-    config
+    config,
+    policy: ports.enginePolicy
   })
-  const replies = readReplyToolServer({ sessions: ports.sessionStore, transcripts: ports.transcripts })
-  const own = [schedules, nextStepToolServer(), planToolServer(), ...(crossAgents ? [crossAgentToolServer(crossAgents)] : []), replies]
+  const replies = readReplyToolServer({ sessions: ports.sessionStore, transcripts: ports.transcripts, policy: ports.enginePolicy })
+  const own = [schedules, nextStepToolServer(), planToolServer(), ...(crossAgents ? [crossAgentToolServer(crossAgents)] : []), replies, codeReviewToolServer()]
   const bus = own.reduce(
     joinServers,
     crossSessionServer(seams.messaging)
@@ -69,7 +73,9 @@ export function appToolServers(
       rules: ports.bashRules
     })
   if (terminals && process.env.E2E_HEADLESS === '1') (globalThis as { __e2eTerminalTools?: AppToolServer }).__e2eTerminalTools = terminals
-  return [bus, ...(browser ? [browser] : []), ...(terminals ? [terminals] : [])]
+  const diagram = ports.diagramValidator && diagramToolServer(ports.diagramValidator)
+  const solo = { ...[nextStepToolServer(), planToolServer(), codeReviewToolServer()].reduce(joinServers), name: OWN_BUS_SERVER }
+  return [bus, solo, ...(browser ? [browser] : []), ...(terminals ? [terminals] : []), ...(diagram ? [diagram] : [])]
 }
 
 function joinServers(first: AppToolServer, second: AppToolServer): AppToolServer {

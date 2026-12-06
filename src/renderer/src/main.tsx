@@ -6,8 +6,10 @@ import { useStore } from './store'
 import { trace } from './components/lib/trace'
 import { loadKeyboardLayout } from './components/lib/chords'
 import { openLinkInApp } from './components/browser/openLink'
-import { FileLinkOpenContext, LinkOpenContext } from './components/thread/prose/ThreadLink'
-import { openFileFromEvent } from './components/lib/openFile'
+import { FileLinkFolderContext, FileLinkOpenContext, LinkOpenContext } from './components/thread/prose/ThreadLink'
+import { linkFolders, openFileFromEvent } from './components/lib/openFile'
+import { FileMenu } from './components/thread/prose/FileMenu'
+import { FileLinkMenuContext } from './components/thread/prose/useFileMenu'
 import { restoreToolWidths } from './components/lib/placement/widths'
 import { bindKeepAwake } from './store/keep-awake'
 import { bindUsageWatch } from './store/usage-watch'
@@ -43,7 +45,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <LinkOpenContext.Provider value={openLinkInApp}>
       <FileLinkOpenContext.Provider value={openFileFromEvent}>
-        <App />
+        <FileLinkMenuContext.Provider value={FileMenu}>
+          <FileLinkFolderContext.Provider value={linkFolders}>
+            <App />
+          </FileLinkFolderContext.Provider>
+        </FileLinkMenuContext.Provider>
       </FileLinkOpenContext.Provider>
     </LinkOpenContext.Provider>
   </React.StrictMode>

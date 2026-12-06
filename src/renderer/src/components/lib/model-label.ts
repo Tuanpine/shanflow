@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { ModelId, SupportedModel } from '@shared/protocol'
 import { DEFAULT_MODEL, modelLabelFromRaw } from '@shared/protocol'
-import { CODEX_DEFAULT_MODEL, codexWireModel, isCodexModel } from '@shared/codex'
+import { codexWireModel, isCodexModel } from '@shared/codex'
+import { agyWireModel, isAgyModel } from '@shared/antigravity'
+import { ENGINES, EXTERNAL_ENGINES, modelEngine } from '@shared/engines'
 
 function versionFromDescription(description: string): string | null {
   const sep = description.indexOf('·')
@@ -13,7 +15,7 @@ const looksLikeVersion = (s: string | null): s is string => !!s && /\d/.test(s)
 
 export function defaultTarget(models: SupportedModel[]): SupportedModel | undefined {
   const entry = models.find((m) => m.value === DEFAULT_MODEL)
-  const rows = models.filter((m) => m !== entry && !isCodexModel(m.value))
+  const rows = models.filter((m) => m !== entry && modelEngine(m.value) === 'claude')
   const resolved = entry?.resolvedModel
   const version = entry ? versionFromDescription(entry.description) : null
   return (
@@ -23,24 +25,34 @@ export function defaultTarget(models: SupportedModel[]): SupportedModel | undefi
   )
 }
 
-function codexDefaultTarget(models: SupportedModel[]): SupportedModel | undefined {
-  const resolved = models.find((m) => m.value === CODEX_DEFAULT_MODEL)?.resolvedModel
+function engineDefaultTarget(v: ModelId, models: SupportedModel[]): SupportedModel | undefined {
+  const resolved = models.find((m) => m.value === v)?.resolvedModel
   return resolved ? models.find((m) => m.value === resolved) : undefined
 }
 
+const EXTERNAL_DEFAULTS: ReadonlySet<ModelId> = new Set(EXTERNAL_ENGINES.map((e) => ENGINES[e].defaultModel))
+
 export function listedModel(v: ModelId, models: SupportedModel[]): ModelId {
   if (v === DEFAULT_MODEL) return defaultTarget(models)?.value ?? v
-  if (v === CODEX_DEFAULT_MODEL) return codexDefaultTarget(models)?.value ?? v
+  if (EXTERNAL_DEFAULTS.has(v)) return engineDefaultTarget(v, models)?.value ?? v
   return v
 }
+
+const titleCased = (wire: string): string => wire.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 
 export function modelName(v: ModelId, models: SupportedModel[]): string {
   const listed = listedModel(v, models)
   return models.find((m) => m.value === listed)?.displayName ?? modelLabelFromRaw(v)
 }
 
-const unlistedLabel = (v: ModelId): string =>
-  isCodexModel(v) ? (codexWireModel(v) ?? 'Default') : modelLabelFromRaw(v)
+function unlistedLabel(v: ModelId): string {
+  if (isCodexModel(v)) return codexWireModel(v) ?? 'Default'
+  if (isAgyModel(v)) {
+    const wire = agyWireModel(v)
+    return wire ? titleCased(wire) : 'Default'
+  }
+  return modelLabelFromRaw(v)
+}
 
 export function modelShortLabel(v: ModelId, models: SupportedModel[]): string {
   const listed = listedModel(v, models)

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { messagingProjectScope, type TerminalOutputPart } from '@shared/protocol'
+import { messagingProjectScope, sessionRoot, type TerminalOutputPart } from '@shared/protocol'
 import { useStore } from '../../../store'
 import { activateProps } from '../../lib/activate'
 import { FileLink, fullWindowTip } from '../actions/FileLink'
@@ -8,7 +8,6 @@ import { PathRef } from './FileRef'
 import { SentTermRef } from './SentTermRef'
 import { detectPaths, scanUserText, type Mark } from './userText'
 import { useThreadSession } from '../thread-engine'
-import { useOwnProjectId } from '../gates/useOwnProjectId'
 
 const api = window.api
 
@@ -92,21 +91,25 @@ export function useMentionPeers(): Map<string, string> {
 }
 
 export function useResolvedPaths(text: string, extra: readonly string[] = []): Record<string, string> {
-  const projectId = useOwnProjectId()
+  const sid = useThreadSession()
+  const root = useStore((s) => {
+    const own = s.sessions.find((x) => x.id === sid)
+    return own && sessionRoot(own)
+  })
   const [resolved, setResolved] = useState<Record<string, string>>({})
   const extraKey = extra.join('\n')
   useEffect(() => {
     const picked = extraKey ? extraKey.split('\n') : []
     const tokens = [...new Set([...detectPaths(text).map((t) => t.raw), ...picked])]
-    if (!projectId || tokens.length === 0) {
+    if (!root || tokens.length === 0) {
       setResolved({})
       return
     }
     let live = true
-    void api.resolveProjectPaths(projectId, tokens).then((r) => live && setResolved(r))
+    void api.resolveRootPaths(root, tokens).then((r) => live && setResolved(r))
     return () => {
       live = false
     }
-  }, [text, extraKey, projectId])
+  }, [text, extraKey, root])
   return resolved
 }

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useMemo, useRef } from 'react'
 import { ReaderPane } from './ReaderPane'
-import { unifiedRows } from './rows'
+import { rowKey, unifiedRows } from './rows'
 import { spanY, type Tops } from './geometry'
 import { drawStrip, type DrawChange } from './draw'
-import { scrollPaneTo, stripClick, useFrame, type ViewProps } from './views'
+import { scrollPaneTo, stripClick, useFindingMarks, useFrame, type ViewProps } from './views'
 import { useRowHeights } from './useRowHeights'
 import type { RowCtx } from './PaneRow'
 
@@ -19,7 +19,8 @@ export function Unified({
   openAt,
   onFold,
   marks,
-  navRef
+  navRef,
+  findings
 }: ViewProps): React.JSX.Element {
   const p = useMemo(() => unifiedRows(model.segs, model.changes.length), [model])
   const { probe, lineH, foldH } = useRowHeights()
@@ -30,10 +31,12 @@ export function Unified({
     () => model.changes.map((c) => ({ kind: c.kind, out: isOut(c.index) })),
     [model, isOut]
   )
+  const { hits, ticks, below } = useFindingMarks(p.rows, findings, (row) => navRef.current?.toRow(rowKey(0, row)))
   const draw = useFrame(() => {
-    if (ov.current && paneRef.current) drawStrip(ov.current, paneRef.current, draws, { tops: tops.current, spans: p.spans, cur })
+    if (ov.current && paneRef.current)
+      drawStrip(ov.current, paneRef.current, draws, { tops: tops.current, spans: p.spans, cur, ticks })
   })
-  useEffect(draw, [draws, cur])
+  useEffect(draw, [draws, cur, ticks])
   useEffect(() => {
     const ro = new ResizeObserver(draw)
     if (paneRef.current) ro.observe(paneRef.current)
@@ -66,6 +69,8 @@ export function Unified({
         rows={p.rows}
         ctx={ctx}
         marks={marks}
+        hits={hits}
+        below={below}
         wrap={wrap}
         lineH={lineH}
         foldH={foldH}
@@ -76,7 +81,12 @@ export function Unified({
         onLayout={draw}
         className="pu"
       />
-      <div className="ov r" ref={ov} aria-hidden onClick={(e) => stripClick(e, paneRef.current, go, () => {})} />
+      <div
+        className="ov r"
+        ref={ov}
+        aria-hidden
+        onClick={(e) => stripClick(e, paneRef.current, { go, lead: () => {}, find: findings?.onPick })}
+      />
     </div>
   )
 }

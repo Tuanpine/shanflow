@@ -24,9 +24,11 @@ export function filesGiveWay(s: Pick<State, 'filesAt' | 'filesFile'>): Partial<S
 export interface FilesPlaceSlice {
   filesAt: 'float' | 'full' | null
   filesFile: FilesFile | null
+  filesDir: { rel: string } | null
 
   browseFile(path: string, line?: number): void
   compareFile(path: string, branch: string): void
+  browseFolder(rel: string): void
   closeFilesFile(): void
   showFiles(placement?: InAppPlacement): void
   placeFiles(placement: InAppPlacement): void
@@ -56,6 +58,7 @@ function takeSlot(set: StoreSet, get: StoreGet, at: InAppPlacement): void {
 export const createFilesPlaceSlice: Slice<FilesPlaceSlice> = (set, get) => ({
   filesAt: null,
   filesFile: null,
+  filesDir: null,
 
   browseFile: (path, line) => {
     const s = get()
@@ -63,6 +66,13 @@ export const createFilesPlaceSlice: Slice<FilesPlaceSlice> = (set, get) => ({
     log('browseFile', { at: filesShownAt(s) })
     if (filesShownAt(s) == null) s.summonTool('files')
     set({ filesFile: file, ...(s.glance ? { glance: null } : {}) })
+  },
+
+  browseFolder: (rel) => {
+    const s = get()
+    log('browseFolder', { at: filesShownAt(s) })
+    if (filesShownAt(s) == null) s.summonTool('files')
+    set({ filesDir: { rel }, filesFile: null, ...(s.glance ? { glance: null } : {}) })
   },
 
   compareFile: (path, branch) => {

@@ -49,6 +49,12 @@ const GLYPHS: Record<Exclude<FileGlyph, 'letters'>, ReactNode> = {
   )
 }
 
+export const DirIcon = (): React.JSX.Element => (
+  <svg className="dir-ico" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.2">
+    <path d="M2 4.2h3.2l1.1 1.3H12v6.3H2z" />
+  </svg>
+)
+
 const LETTER_SIZE = [0, 11, 9.6, 9]
 
 export function FileTypeIcon({ name }: { name: string }) {

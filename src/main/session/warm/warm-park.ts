@@ -1,15 +1,14 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { OptionOverrides, WarmDescriptor } from '@shared/protocol'
 import { SCHEMA_VERSION } from '@shared/protocol'
-import { isCodexSession } from '@shared/codex'
+import { isClaudeSession } from '@shared/engines'
 import { fingerprintDiff } from '../../stats/turn-fingerprint'
 import type { AgentRun, Ports } from '../../ports'
 import type { TurnConfigResolver } from '../turn/turn-config'
 import { logger } from '../../platform/logger'
 import { EVICT_FREE_MIN_IDLE_MS, MAX_PARKED_RUNS, PARK_LINGER_MS, PARK_TTL_MS } from './warm-park-timing'
 import { ColdWritePredictor } from './cold-write-predictor'
-import { IdleAutoCompactScheduler, type GateHandOff } from '../compact/idle-auto-compact-scheduler'
-import type { AutoCompactHost } from '../compact/idle-auto-compact-scheduler'
+import { IdleAutoCompactScheduler, type AutoCompactHost, type GateHandOff } from '../compact/idle-auto-compact-scheduler'
 import type { PlanLimitStatus } from '../compact/plan-limit-gate'
 
 const wlog = logger('warm-park')
@@ -73,15 +72,12 @@ export class WarmParkManager {
 
   public keepsCache(sessionId: string): boolean {
     const session = this.ports.sessionStore.getSession(sessionId)
-    return session === undefined || !isCodexSession(session)
+    return session === undefined || isClaudeSession(session)
   }
 
   private trace(sessionId: string): WarmTrace {
-    let rec = this.traces.get(sessionId)
-    if (!rec) {
-      rec = {}
-      this.traces.set(sessionId, rec)
-    }
+    const rec = this.traces.get(sessionId) ?? {}
+    this.traces.set(sessionId, rec)
     return rec
   }
 
@@ -146,8 +142,7 @@ export class WarmParkManager {
   }
 
   reArmAutoCompact(sessionId: string): void {
-    if (!this.parked.has(sessionId)) return
-    this.scheduler.arm(sessionId)
+    if (this.parked.has(sessionId)) this.scheduler.arm(sessionId)
   }
 
   reArmAllAutoCompact(): void {

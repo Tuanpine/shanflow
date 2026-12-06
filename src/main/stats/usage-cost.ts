@@ -23,7 +23,7 @@ export class CostTally {
   private readonly unpriced = new Map<string, number>()
 
   public add(t: TokenTurn): void {
-    const cost = turnCost(t.model, turnTokens(t))
+    const cost = turnCost(t.model, turnTokens(t), t.serviceTier)
     if (!cost) {
       this.addUnpriced(t.model ?? 'Unknown', t.tokens)
       return

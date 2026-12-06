@@ -36,11 +36,11 @@ export const connectorsActHere = (kind: McpCapabilities['connectorKind']): boole
 
 export const BROWSE_CHATGPT_APPS = { label: 'Browse ChatGPT apps ↗', url: 'https://chatgpt.com/#settings/Connectors' }
 
-export const PROJECT_FILE: Record<AgentEngine, string> = { claude: '.mcp.json', codex: '.codex/config.toml' }
+export const PROJECT_FILE: Record<AgentEngine, string> = { claude: '.mcp.json', codex: '.codex/config.toml', antigravity: '' }
 
-export const USER_FILE: Record<AgentEngine, string> = { claude: '~/.claude.json', codex: '~/.codex/config.toml' }
+export const USER_FILE: Record<AgentEngine, string> = { claude: '~/.claude.json', codex: '~/.codex/config.toml', antigravity: 'agy’s own MCP configuration' }
 
-const ENGINE_CLI: Record<AgentEngine, string> = { claude: 'Claude Code', codex: 'Codex' }
+const ENGINE_CLI: Record<AgentEngine, string> = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity' }
 
 export const CODEX_INTRO = 'Model Context Protocol servers give Codex extra tools and data sources. Codex reads them from your Codex config.'
 
@@ -111,10 +111,11 @@ export const APPROVED_BY_ALL: Partial<Record<NonNullable<McpServerView['approved
 
 export const SIGNING_IN_WHY: Record<AgentEngine, string> = {
   claude: 'Finish signing in in your browser. ShanFlow waits about 5 minutes, then your Claude sessions reconnect.',
-  codex: 'Finish signing in in your browser. ShanFlow waits about 3 minutes.'
+  codex: 'Finish signing in in your browser. ShanFlow waits about 3 minutes.',
+  antigravity: 'Finish signing in in your browser.'
 }
 
-export const SIGN_IN: Record<AgentEngine, string> = { claude: 'Sign in ↗', codex: 'Connect ↗' }
+export const SIGN_IN: Record<AgentEngine, string> = { claude: 'Sign in ↗', codex: 'Connect ↗', antigravity: 'Sign in ↗' }
 
 export const USE_TERMINAL = 'ShanFlow can’t sign in to this one for you. Run this in a terminal, in this project’s folder:'
 

@@ -1,15 +1,16 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { ModelId, RewindFilesPreview, SupportedModel } from '@shared/protocol'
+import type { ExternalEngine, ModelId, RewindFilesPreview, SupportedModel } from '@shared/protocol'
 import { modelLabelFromRaw } from '@shared/protocol'
 import type { ThreadItem } from '../../../store'
 import type { State } from '../../../store/types'
 import { listedModel } from '../../lib/model-label'
 import { plural } from '../../lib/plural'
 
-export type RestoreBlock = NonNullable<RewindFilesPreview['unavailableReason']> | 'codex'
+export type RestoreBlock = NonNullable<RewindFilesPreview['unavailableReason']> | ExternalEngine
 
 export const RESTORE_REASON: Partial<Record<RestoreBlock, string>> = {
   codex: 'Codex doesn’t keep file checkpoints, so files can’t be restored.',
+  antigravity: 'Antigravity doesn’t keep file checkpoints, so files can’t be restored.',
   'session-not-live': 'The session couldn’t be reopened, so files can’t be restored.',
   unclassified: 'Some file changes weren’t recorded, so files can’t be restored.'
 }

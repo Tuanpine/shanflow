@@ -2,6 +2,8 @@
 import { activateProps } from '../../lib/activate'
 import { openFileFromEvent } from '../../lib/openFile'
 import { fullWindowTip } from '../../lib/chords'
+import { FileMenu } from '../prose/FileMenu'
+import { useFileMenu } from '../prose/useFileMenu'
 
 export { fullWindowTip }
 
@@ -16,13 +18,18 @@ export function FileLink({
   className?: string
   title?: string | undefined
 }) {
+  const menu = useFileMenu()
   return (
-    <span
-      className={className}
-      {...activateProps((e) => openFileFromEvent(e, path))}
-      data-tip={title ?? fullWindowTip(text)}
-    >
-      {text}
-    </span>
+    <>
+      <span
+        className={className}
+        {...activateProps((e) => openFileFromEvent(e, path))}
+        data-tip={title ?? fullWindowTip(text)}
+        onContextMenu={menu.onContextMenu}
+      >
+        {text}
+      </span>
+      {menu.pos && <FileMenu path={path} pos={menu.pos} onClose={menu.close} />}
+    </>
   )
 }

@@ -1,20 +1,26 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type {
   AgentEngine,
+  EngineAuth,
   EngineLimits,
   EngineState,
   EngineUnavailableReason,
   ModelId,
   PlanUsage,
+  ExternalEngine,
   ReviewTarget,
   StartProposal,
   StartSetup,
   SupportedModel,
   ThinkingMode
 } from '@shared/protocol'
-import { modelEngine } from '@shared/codex'
+import { capsOf, enginesWith, isExternalEngine, modelEngine, planAllowed } from '@shared/engines'
 
-export const ENGINES: readonly AgentEngine[] = ['claude', 'codex']
+const ENGINES: readonly AgentEngine[] = enginesWith((c) => c.nests)
+
+export function startEngines(auth: Partial<Record<ExternalEngine, EngineAuth>>, models: readonly SupportedModel[]): AgentEngine[] {
+  return ENGINES.filter((e) => !isExternalEngine(e) || auth[e] !== undefined || models.some((m) => modelEngine(m.value) === e))
+}
 
 export function initialSetup(proposal: StartProposal, models: readonly SupportedModel[]): StartSetup {
   const { model, ...rest } = proposal.plan
@@ -25,7 +31,7 @@ export function initialSetup(proposal: StartProposal, models: readonly Supported
 
 export function withEngine(setup: StartSetup, engine: AgentEngine): StartSetup {
   const { model: _model, effort: _effort, ...rest } = setup
-  return { ...rest, engine, mode: engine === 'codex' && setup.mode === 'plan' ? 'default' : setup.mode }
+  return { ...rest, engine, mode: setup.mode === 'plan' && !planAllowed(engine) ? 'default' : setup.mode }
 }
 
 export function withModel(setup: StartSetup, value: string): StartSetup {
@@ -57,7 +63,7 @@ export function engineBlock(
   codex: CodexFacts
 ): EngineUnavailableReason | undefined {
   if (proposal.unavailable?.engine === engine) return proposal.unavailable.reason
-  if (engine !== 'codex') return undefined
+  if (!isExternalEngine(engine)) return undefined
   return (codex.state && CODEX_REASON[codex.state]) || (codex.reached ? 'limit' : undefined)
 }
 
@@ -77,17 +83,18 @@ interface UsageWindow {
   resetsAt?: string | undefined
 }
 
-function engineWindows(engine: AgentEngine, plan: PlanUsage | undefined, codex: EngineLimits | null | undefined): UsageWindow[] {
-  if (engine === 'codex') return (codex?.windows ?? []).map((w) => ({ used: w.usedPercent, resetsAt: w.resetsAt }))
+function engineWindows(engine: AgentEngine, plan: PlanUsage | undefined, limits: EngineLimits | null | undefined): UsageWindow[] {
+  if (!capsOf(engine).limits) return []
+  if (engine !== 'claude') return (limits?.windows ?? []).map((w) => ({ used: w.usedPercent, resetsAt: w.resetsAt }))
   return [plan?.fiveHour, plan?.sevenDay].flatMap((b) => (b ? [{ used: b.utilization, resetsAt: b.resetsAt }] : []))
 }
 
 export function limitResetAt(
   engine: AgentEngine,
   plan: PlanUsage | undefined,
-  codex: EngineLimits | null | undefined
+  limits: EngineLimits | null | undefined
 ): number | undefined {
-  const resets = engineWindows(engine, plan, codex)
+  const resets = engineWindows(engine, plan, limits)
     .filter((w) => w.used >= 100 && w.resetsAt)
     .map((w) => Date.parse(w.resetsAt!))
     .filter((t) => !Number.isNaN(t))

@@ -44,6 +44,7 @@ import { createFilesSlice } from './store/slices/files'
 import { createMediaSlice } from './store/slices/media'
 import { createTimeMachineSlice } from './store/slices/time-machine'
 import { createGitHistorySlice } from './store/slices/git-history'
+import { createCodeReviewWalkSlice } from './store/slices/code-review-walk'
 import { createEngineAuthSlice } from './store/slices/engine-auth'
 import { createEngineLimitsSlice } from './store/slices/engine-limits'
 import { createUpdateSlice } from './store/slices/updates'
@@ -155,6 +156,7 @@ export const useStore = create<State>((set, get, store) => ({
   ...createMediaSlice(set, get, store),
   ...createTimeMachineSlice(set, get, store),
   ...createGitHistorySlice(set, get, store),
+  ...createCodeReviewWalkSlice(set, get, store),
   ...createEngineAuthSlice(set, get, store),
   ...createEngineLimitsSlice(set, get, store),
   ...createUpdateSlice(set, get, store),

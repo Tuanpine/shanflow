@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { sessionEngine } from '@shared/codex'
+import { isExternalEngine } from '@shared/engines'
 import {
   sessionRoot,
+  type AgentEngine,
   type EngineScope,
   type McpAuthOutcome,
   type McpConfigScope,
@@ -12,9 +14,10 @@ import {
   type McpServerInfo,
   type McpServerStatus
 } from '@shared/protocol'
-import type { AgentRun, EngineMcpRoster } from '../ports'
+import type { AgentRun } from '../ports'
 import type { Ports } from '../ports'
 import { McpRosterReader } from './mcp-roster-reader'
+import { noRoster, portOf, type OwnRoster } from './mcp-own-roster'
 import type { McpApprovalCache } from './mcp-approval-cache'
 import { McpProjectHandles, toggleAll } from './mcp-project-handles'
 import { McpProjectAuth } from './mcp-project-auth'
@@ -92,7 +95,7 @@ export class McpCoordinator {
 
   public roster(projectId: string, scope?: EngineScope, read?: McpRosterRead): Promise<McpRoster> {
     const own = this.ownRoster(scope)
-    if (own) return own.port.roster(own.cwd, own.thread, read)
+    if (own) return own.port ? own.port.roster(own.cwd, own.thread, read) : Promise.resolve(noRoster(own.engine))
     return this.rosterReader.roster(projectId, typeof scope === 'string' ? scope : undefined)
   }
 
@@ -119,7 +122,7 @@ export class McpCoordinator {
 
   public async setProjectMcpServerEnabled(projectId: string, name: string, enabled: boolean, scope?: EngineScope): Promise<void> {
     const own = this.ownRoster(scope)
-    if (own) return own.port.setEnabled(own.cwd, name, enabled, own.thread)
+    if (own) return portOf(own).setEnabled(own.cwd, name, enabled, own.thread)
     const refused = await this.toggle(projectId, this.host.projectPath(projectId), [name], enabled)
     this.host.discardWarmNew(projectId)
     if (refused.length) throw new Error(`Claude Code refused to turn ${name} ${enabled ? 'on' : 'off'}`)
@@ -127,7 +130,7 @@ export class McpCoordinator {
 
   public async signInMcpServer(projectId: string, name: string, scope?: EngineScope): Promise<McpAuthOutcome> {
     const own = this.ownRoster(scope)
-    if (own) return own.port.signIn(own.cwd, name, own.thread)
+    if (own) return portOf(own).signIn(own.cwd, name, own.thread)
     const outcome = await this.auth.signIn(projectId, this.host.projectPath(projectId), name)
     this.host.discardWarmNew(projectId)
     return outcome
@@ -265,20 +268,15 @@ export class McpCoordinator {
 
   private ownRoster(scope: EngineScope | undefined): OwnRoster | undefined {
     if (scope === undefined || typeof scope === 'string') return this.sessionRoster(scope)
-    const port = this.ports.mcpRosters?.[scope.engine]
-    return port && { port, cwd: this.host.projectPath(scope.projectId) }
+    return this.external(scope.engine, this.host.projectPath(scope.projectId))
   }
 
   private sessionRoster(sessionId: string | undefined): OwnRoster | undefined {
-    const rosters = this.ports.mcpRosters
-    const session = rosters && sessionId !== undefined ? this.ports.sessionStore.getSession(sessionId) : undefined
-    const port = session && rosters?.[sessionEngine(session)]
-    return session && port ? { port, cwd: sessionRoot(session), thread: session.agentSessionId } : undefined
+    const session = this.ports.mcpRosters && sessionId !== undefined ? this.ports.sessionStore.getSession(sessionId) : undefined
+    return session && this.external(sessionEngine(session), sessionRoot(session), session.agentSessionId)
   }
-}
 
-interface OwnRoster {
-  port: EngineMcpRoster
-  cwd: string
-  thread?: string | undefined
+  private external(engine: AgentEngine, cwd: string, thread?: string): OwnRoster | undefined {
+    return isExternalEngine(engine) ? { engine, port: this.ports.mcpRosters?.[engine], cwd, thread } : undefined
+  }
 }

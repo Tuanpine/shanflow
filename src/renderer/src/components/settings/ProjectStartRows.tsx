@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { ModelId, OptionPatch, Project, SupportedModel, ThinkingMode } from '@shared/protocol'
+import type { ExternalEngine, ModelId, OptionPatch, Project, SupportedModel, ThinkingMode } from '@shared/protocol'
 import { AUTO_COMPACT_DEFAULT_AT } from '@shared/protocol'
 import { engineTier } from '@shared/options'
-import { CODEX_DEFAULT_MODEL } from '@shared/codex'
+import { ENGINES, ENGINE_NAME, capsOf } from '@shared/engines'
 import { useStore } from '../../store'
 import { trace } from '../lib/trace'
 import { listedModel, modelName } from '../lib/model-label'
@@ -23,8 +23,8 @@ const DW_OPTIONS: { value: 'on' | 'off' | null; label: string; title?: string }[
   { value: 'off', label: 'Off' }
 ]
 
-const codexModelName = (v: ModelId, models: SupportedModel[]): string =>
-  v === CODEX_DEFAULT_MODEL && listedModel(v, models) === v ? 'Default' : modelName(v, models)
+const engineModelName = (engine: ExternalEngine, v: ModelId, models: SupportedModel[]): string =>
+  v === ENGINES[engine].defaultModel && listedModel(v, models) === v ? 'Default' : modelName(v, models)
 
 const onOff = (on: boolean): string => (on ? 'On' : 'Off')
 
@@ -178,35 +178,40 @@ export function ClaudeStartRows({ project }: { project: Project }) {
   )
 }
 
-export function CodexStartRows({ project }: { project: Project }) {
+export function EngineStartRows({ project, engine }: { project: Project; engine: ExternalEngine }) {
   const supportedModels = useStore((s) => s.supportedModels)
-  const appModel = useStore((s) => appTier(s, 'codex').model)
-  const appThinking = useStore((s) => appTier(s, 'codex').thinking)
+  const appModel = useStore((s) => appTier(s, engine).model)
+  const appThinking = useStore((s) => appTier(s, engine).thinking)
   const write = useProjectWrite(project)
-  const o = project.settings
-  const value = o?.codexModel ? listedModel(o.codexModel, supportedModels) : ''
-  const models = engineModels(supportedModels, 'codex').map((m) => ({ value: m.value, label: m.displayName }))
+  const keys = ENGINES[engine].settingsKeys!
+  const name = ENGINE_NAME[engine]
+  const own = project.settings?.[keys.model]
+  const value = own ? listedModel(own, supportedModels) : ''
+  const models = engineModels(supportedModels, engine).map((m) => ({ value: m.value, label: m.displayName }))
+  const efforts = EFFORT_OPTIONS.filter((o) => capsOf(engine).efforts.includes(o.value))
 
   return (
     <>
       <OverrideRow
         label="Model"
-        ariaLabel="Codex model"
-        teach="New Codex sessions in this project start on this model."
+        ariaLabel={`${name} model`}
+        teach={`New ${name} sessions in this project start on this model.`}
         value={value}
-        inherit={codexModelName(appModel, supportedModels)}
+        inherit={engineModelName(engine, appModel, supportedModels)}
         options={withCurrent(models, value)}
-        onChange={(v) => write('codexModel', { codexModel: v as ModelId | null })}
+        onChange={(v) => write(keys.model, { [keys.model]: v as ModelId | null })}
       />
-      <OverrideRow
-        label="Effort"
-        ariaLabel="Codex effort"
-        teach="Reasoning depth per turn, on Codex's own rungs."
-        value={o?.codexThinking ?? ''}
-        inherit={effortLabel(appThinking)}
-        options={EFFORT_OPTIONS}
-        onChange={(v) => write('codexThinking', { codexThinking: v as ThinkingMode | null })}
-      />
+      {efforts.length > 0 && (
+        <OverrideRow
+          label="Effort"
+          ariaLabel={`${name} effort`}
+          teach={`Reasoning depth per turn, on ${name}'s own rungs.`}
+          value={project.settings?.[keys.thinking] ?? ''}
+          inherit={effortLabel(appThinking)}
+          options={efforts}
+          onChange={(v) => write(keys.thinking, { [keys.thinking]: v as ThinkingMode | null })}
+        />
+      )}
     </>
   )
 }

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { ReactNode } from 'react'
-import type { EngineAuth } from '@shared/protocol'
+import type { EngineAuth, ExternalEngine } from '@shared/protocol'
 import { useStore } from '../../store'
 import {
   BUTTON,
@@ -22,7 +22,7 @@ import { codexStateWord } from './EngineStatus'
 
 const log = trace('settings')
 
-interface RowProps {
+export interface RowProps {
   label: string
   teach?: string | undefined
   ctl: ReactNode
@@ -30,7 +30,7 @@ interface RowProps {
   lineTip?: string | undefined
 }
 
-function Row({ label, teach, ctl, lines = [], lineTip }: RowProps) {
+export function Row({ label, teach, ctl, lines = [], lineTip }: RowProps) {
   return (
     <div className="set-row" data-teach={teach}>
       <div className="info">
@@ -49,9 +49,9 @@ function Row({ label, teach, ctl, lines = [], lineTip }: RowProps) {
   )
 }
 
-function CheckAgain() {
+export function CheckAgain({ engine = 'codex' }: { engine?: ExternalEngine }) {
   const checking = useStore((s) => s.engineChecking)
-  const checkAgain = useCheckAgain()
+  const checkAgain = useCheckAgain(engine)
   return (
     <button type="button" className="btn sm" disabled={checking} onClick={checkAgain}>
       {checking ? BUTTON.checking : BUTTON.check}

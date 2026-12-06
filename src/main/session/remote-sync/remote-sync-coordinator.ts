@@ -12,7 +12,7 @@ import type {
   SessionStatus
 } from '@shared/protocol'
 import { remoteSessionUrl } from '@shared/protocol'
-import { isCodexSession } from '@shared/codex'
+import { isClaudeSession } from '@shared/engines'
 import type {
   BridgeAttachParams,
   BridgeAttachResult,
@@ -92,7 +92,7 @@ export class RemoteSyncCoordinator implements BridgeInboundSink {
     const session = this.ports.sessionStore.getSession(sessionId)
     const bridge = this.ports.remoteBridge
     if (!session) return this.snapshot(sessionId)
-    if (isCodexSession(session)) {
+    if (!isClaudeSession(session)) {
       this.fail(sessionId, 'engine-unsupported')
       return this.snapshot(sessionId)
     }

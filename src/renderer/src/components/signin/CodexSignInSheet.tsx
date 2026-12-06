@@ -1,11 +1,12 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { EngineAuth } from '@shared/protocol'
 import { useStore } from '../../store'
 import { useCopyFeedback } from '../lib/clipboard'
 import { CODEX_LOGIN_CMD, checkKindFor, loginCmd } from '../engines/engine-copy'
 import { CodexSetUp, needsSetUp } from './CodexSetUp'
 import { CloseButton, SheetFrame } from './SheetFrame'
+import { useCloseOnReady } from './useCloseOnReady'
 import { useCodexSignIn, type CodexSignIn } from './useCodexSignIn'
 
 const DEVICE_PAGE = 'auth.openai.com/codex/device'
@@ -19,17 +20,9 @@ export function CodexSignInSheet() {
 
 function Sheet({ tab }: { tab: Tab }) {
   const auth = useStore((s) => s.engineAuth.codex)
-  useCloseOnReady()
-  return auth && needsSetUp(auth) ? <CodexSetUp auth={auth} /> : <SignIn initial={tab} auth={auth} />
-}
-
-function useCloseOnReady(): void {
-  const ready = useStore((s) => s.engineAuth.codex?.state === 'ready')
   const close = useStore((s) => s.closeSignIn)
-  const [openedReady] = useState(ready)
-  useEffect(() => {
-    if (ready && !openedReady) close()
-  }, [ready, openedReady, close])
+  useCloseOnReady(auth?.state === 'ready', close)
+  return auth && needsSetUp(auth) ? <CodexSetUp auth={auth} /> : <SignIn initial={tab} auth={auth} />
 }
 
 function SignIn({ initial, auth }: { initial: Tab; auth: EngineAuth | undefined }) {
@@ -189,7 +182,7 @@ function CheckAgain({ close }: { close: () => void }) {
   const [still, setStill] = useState(false)
   const recheck = (): void => {
     setStill(false)
-    void check(checkKindFor(useStore.getState().engineAuth.codex?.state)).then(() => setStill(useStore.getState().engineAuth.codex?.state !== 'ready'))
+    void check(checkKindFor(useStore.getState().engineAuth.codex?.state, 'codex'), 'codex').then(() => setStill(useStore.getState().engineAuth.codex?.state !== 'ready'))
   }
   return (
     <div className="sheet-actions">

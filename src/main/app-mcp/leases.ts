@@ -19,6 +19,7 @@ export class Lease<S extends LeaseSession> implements AppToolLease {
   public readonly tag: string
   private runId: string | undefined
   private check: CallerCheck | undefined
+  private hidden: ReadonlySet<string> = new Set()
 
   public constructor(
     public readonly sessionId: string,
@@ -59,6 +60,14 @@ export class Lease<S extends LeaseSession> implements AppToolLease {
 
   public admits(meta: Readonly<Record<string, unknown>> | undefined): boolean {
     return this.check?.(meta) === true
+  }
+
+  public hide(tools: readonly string[]): void {
+    this.hidden = new Set(tools)
+  }
+
+  public hides(tool: string): boolean {
+    return this.hidden.has(tool)
   }
 
   public revoke(): void {

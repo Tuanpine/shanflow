@@ -1,29 +1,25 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { AgentEngine } from '@shared/protocol'
-import { ENGINE_IDS, ENGINE_NAME } from '@shared/engines'
-import type { EngineNeed } from '../../store/engine-ready'
+import { ENGINE_NAME } from '@shared/engines'
 import { ENGINE_MARK } from '../icons'
 import { ENGINE_NEEDS, STATUS_WORD } from '../engines/engine-copy'
 import { usePopFit } from './pop-fit'
 import './setup-strip.css'
 
 const ADD = 'Add an engine'
-const STATE: Record<EngineNeed, string> = { 'add': STATUS_WORD.missing, 'sign-in': STATUS_WORD['signed-out'] }
-const actLabel = (engine: AgentEngine, need: EngineNeed): string => `${need === 'add' ? 'Add' : 'Sign in to'} ${ENGINE_NAME[engine]}`
 
 interface Props {
-  needs: (EngineNeed | null)[]
+  missing: AgentEngine[]
   onAdd(engine: AgentEngine): void
 }
 
-export function AddEngine({ needs, onAdd }: Props) {
+export function AddEngine({ missing, onAdd }: Props) {
   const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLSpanElement>(null)
   const plus = useRef<HTMLButtonElement>(null)
   const pop = useRef<HTMLDivElement>(null)
   const byKey = useRef(false)
-  const rows = ENGINE_IDS.flatMap((engine, i) => (needs[i] ? [{ engine, need: needs[i] }] : []))
   const items = (): HTMLElement[] => [...wrap.current!.querySelectorAll<HTMLElement>('.eng-pop .m-row')]
 
   const fit = usePopFit(pop, open)
@@ -81,14 +77,14 @@ export function AddEngine({ needs, onAdd }: Props) {
       {open && (
         <div ref={pop} className={`ctl-pop pick-pop eng-pop open ${fit.className}`} style={fit.style} role="menu" aria-label={ADD}>
           <div className="bp-lbl">{ADD}</div>
-          {rows.map(({ engine, need }) => {
+          {missing.map((engine) => {
             const Mark = ENGINE_MARK[engine]
             return (
-              <button key={engine} type="button" className="m-row" role="menuitem" aria-label={actLabel(engine, need)} onClick={() => pick(engine)}>
+              <button key={engine} type="button" className="m-row" role="menuitem" aria-label={`Add ${ENGINE_NAME[engine]}`} onClick={() => pick(engine)}>
                 <span className="nm">
                   <Mark className="mk" aria-hidden="true" />
                   {ENGINE_NAME[engine]}
-                  <span className="val">{STATE[need]}</span>
+                  <span className="val">{STATUS_WORD.missing}</span>
                 </span>
                 <span className="desc">{ENGINE_NEEDS[engine]}</span>
               </button>

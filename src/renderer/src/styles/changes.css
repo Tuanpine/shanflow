@@ -207,6 +207,11 @@
 .int-split .int-caret:hover {
   background: var(--card-2);
 }
+.int-split .int-btn[aria-disabled='true'] {
+  color: var(--text-3);
+  background: none;
+  cursor: default;
+}
 .pi-menu {
   position: absolute;
   z-index: 60;

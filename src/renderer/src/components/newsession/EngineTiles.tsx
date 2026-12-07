@@ -4,11 +4,12 @@ import { useShallow } from 'zustand/react/shallow'
 import type { AgentEngine, ClaudeAccount, EngineAuth, ExternalEngine } from '@shared/protocol'
 import { ENGINE_NAME, isExternalEngine } from '@shared/engines'
 import { useStore } from '../../store'
-import { engineNeeds, tileEngines } from '../../store/engine-ready'
+import { missingEngines, tileEngines } from '../../store/engine-ready'
 import { AddEngine } from './AddEngine'
 import { Check, ENGINE_MARK } from '../icons'
 import { newViewEngine } from '../composer/engine-models'
-import { payLong, payShort } from '../engines/pay-line'
+import { SIGNED_OUT_SHORT, payLong, payShort } from '../engines/pay-line'
+import { claudeSignedOut } from '../../store/sign-in-state'
 import { claudePlanShort, useClaudeAccount } from '../settings/EngineStatus'
 import { trace } from '../lib/trace'
 import './engine-tiles.css'
@@ -22,7 +23,8 @@ const STEP: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowUp: -1, Arro
 type Auths = Partial<Record<ExternalEngine, EngineAuth>>
 
 function PayLine({ engine, auths, claude }: { engine: AgentEngine; auths: Auths; claude: ClaudeAccount | undefined }) {
-  const pay = isExternalEngine(engine) ? payShort(auths[engine]) : claudePlanShort(claude)
+  const claudeOut = useStore(claudeSignedOut)
+  const pay = isExternalEngine(engine) ? payShort(auths[engine]) : claudeOut ? SIGNED_OUT_SHORT : claudePlanShort(claude)
   return pay ? <span className="pay">{pay}</span> : null
 }
 
@@ -33,7 +35,7 @@ const tileTitle = (engine: AgentEngine, auths: Auths): string => {
 
 export function EngineTiles() {
   const shown = useStore(useShallow(tileEngines))
-  const needs = useStore(useShallow(engineNeeds))
+  const missing = useStore(useShallow(missingEngines))
   const engine = useStore(newViewEngine)
   const auths = useStore((s) => s.engineAuth)
   const claude = useStore((s) => s.account.claude)
@@ -68,7 +70,7 @@ export function EngineTiles() {
     openSignIn('new-session', { engine: next })
   }
 
-  if (shown.length < 2 && !needs.some(Boolean)) return null
+  if (shown.length < 2 && !missing.length) return null
   return (
     <div className="eng-strip">
       <div className="eng-tiles" role="radiogroup" aria-label="Engine — who runs this session" onKeyDown={onKey}>
@@ -97,7 +99,7 @@ export function EngineTiles() {
           )
         })}
       </div>
-      {needs.some(Boolean) && <AddEngine needs={needs} onAdd={onAdd} />}
+      {missing.length > 0 && <AddEngine missing={missing} onAdd={onAdd} />}
     </div>
   )
 }

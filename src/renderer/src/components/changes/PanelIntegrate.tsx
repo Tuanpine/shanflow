@@ -55,6 +55,7 @@ export function PanelIntegrate({
   vcs,
   turnRunning,
   pushBusy,
+  commitBlocked,
   onCommit,
   onOpenPr,
   onPush
@@ -62,6 +63,7 @@ export function PanelIntegrate({
   vcs: VcsState | null
   turnRunning: boolean
   pushBusy: boolean
+  commitBlocked?: string | undefined
   onCommit: () => void
   onOpenPr: () => void
   onPush: () => void | Promise<void>
@@ -87,7 +89,10 @@ export function PanelIntegrate({
         <div className="int-split">
           <button
             className="btn int-btn"
+            aria-disabled={!!commitBlocked}
+            data-tip={commitBlocked}
             onClick={() => {
+              if (commitBlocked) return
               setPop(null)
               onCommit()
             }}

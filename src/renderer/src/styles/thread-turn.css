@@ -824,3 +824,41 @@ html[data-theme='light'] {
   vertical-align: calc(0.36em - 7.5px);
   stroke: var(--text-3);
 }
+a.fref.wlink {
+  color: inherit;
+  text-decoration: none;
+}
+.wlink .web-ico {
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  vertical-align: calc(0.36em - 7.5px);
+  color: var(--text-3);
+}
+.wlink:hover .web-ico {
+  color: var(--text-2);
+}
+.wlink .n {
+  white-space: nowrap;
+}
+.wlink.whole .n {
+  white-space: normal;
+  overflow-wrap: normal;
+  font-weight: var(--fw-regular);
+  color: var(--text-2);
+}
+.wlink.whole:hover .n {
+  color: var(--text);
+}
+.wlink :is(.wlead, .wseg) {
+  white-space: nowrap;
+}
+.wlink .full {
+  display: none;
+}
+.copying-links .wlink .full {
+  display: inline;
+}
+.copying-links .wlink.named .n {
+  display: none;
+}

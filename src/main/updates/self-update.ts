@@ -4,26 +4,27 @@ import { logger } from "../platform/logger";
 
 const log = logger("updates");
 
-export interface MacUpdater {
+export interface Updater {
   download(): Promise<unknown>;
   onReady(listener: (version: string) => void): void;
   onError(listener: (err: unknown) => void): void;
-  install(): void;
+  install(): boolean;
 }
 
 export const updatesItself = (
   platform: NodeJS.Platform,
   channel: ReleaseChannel,
-): boolean => platform === "darwin" && channel !== "dev";
+): boolean =>
+  (platform === "darwin" || platform === "win32") && channel !== "dev";
 
-export class MacUpdate {
+export class SelfUpdate {
   private latest: AvailableUpdate | null = null;
   private ready: AvailableUpdate | null = null;
   private restartAsked = false;
   private installing = false;
 
   public constructor(
-    private readonly updater: MacUpdater,
+    private readonly updater: Updater,
     private readonly onReady: (update: AvailableUpdate) => void,
   ) {
     updater.onReady((version) => this.readied(version));
@@ -57,8 +58,7 @@ export class MacUpdate {
     if (!this.restartAsked || this.installing) return false;
     this.installing = true;
     log.info(`restarting into ${this.ready?.version}`);
-    this.updater.install();
-    return true;
+    return this.updater.install();
   }
 
   private readied(version: string): void {

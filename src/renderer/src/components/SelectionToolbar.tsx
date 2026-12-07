@@ -9,6 +9,7 @@ import { isCmdOrCtrl, isComposing, keyLetter } from './lib/keyboard'
 import { keyText, keyTip } from './lib/chords'
 import { Copy, QuoteMark, AskAside } from './icons'
 import { trace } from './lib/trace'
+import { selectedText } from './thread/prose/webCopy'
 
 const log = trace('app')
 
@@ -48,7 +49,7 @@ function turnMessage(turnEl: HTMLElement | null): AsideMessageRef | undefined {
 export function threadSelection(): Sel | null {
   const sel = window.getSelection()
   if (!sel || sel.isCollapsed || !sel.rangeCount) return null
-  const text = sel.toString().trim()
+  const text = selectedText(sel).trim()
   if (!text) return null
   const elOf = (n: Node | null): Element | null =>
     n ? (n.nodeType === 1 ? (n as Element) : n.parentElement) : null

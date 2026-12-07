@@ -1,14 +1,15 @@
 // Publishes one release: uploads both installers to the downloads bucket (never over an existing file), checks them
-// back, points the Mac update feed and the release manifest at them, redeploys the site and checks the live download
+// back, points the update feeds and the release manifest at them, redeploys the site and checks the live download
 // links.
 // Usage: node publish.mjs <mac dir> <win dir> [--dry-run]
 // Env: VERSION, COMMIT; CLOUDFLARE_API_TOKEN (an R2 token: Object Read & Write on the bucket), CLOUDFLARE_ACCOUNT_ID;
-// SITE_TOKEN (site repo: read + run workflows).
+// SITE_TOKEN (site repo: read + run workflows); UPDATE_SIGNING_KEY (Ed25519 private key, PEM) signs the Windows
+// update feed, which is skipped without it.
 // Each dir holds one installer and its SHA256.txt. The mac dir may also hold the update zip, and SIGNED when the build
 // was signed. --dry-run does every read and check, and writes nothing.
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync, mkdtempSync } from 'node:fs'
+import { createHash, createPrivateKey, createPublicKey, sign, verify } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -23,13 +24,16 @@ const SITE_REPO = 'maihuuloi/shanflow_product_site'
 const PREFIX = `eap/${VERSION}-${COMMIT}`
 const MAX_UPLOAD = 4.9 * 1024 ** 3 // one S3 PUT takes at most 5 GiB
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+// The app accepts a Windows update only with a signature from this key's private half.
+const UPDATE_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAvtoqxEhX/gwtG3PyNYP73ZdxkGFVoFJldCa4JSAtG3A=
+-----END PUBLIC KEY-----
+`
 
 function die(message) {
   console.error(`publish: ${message}`)
   process.exit(1)
 }
-
-const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
 
 // eap/latest-mac.yml, which electron-updater's generic provider reads. The zip's URL is absolute because the zip sits
 // in the release's own folder, not beside the feed.
@@ -47,25 +51,42 @@ export function macFeed({ version, url, sha512, size, releaseDate }) {
   ].join('\n') + '\n'
 }
 
-// Squirrel.Mac installs only an update signed by the running app's team, so only a signed build feeds it.
-function updateZip(dir) {
-  const name = readdirSync(dir).find((f) => f.endsWith('-mac.zip'))
-  if (!name) return console.log(`no Mac update zip in ${dir}: the update feed stays as it is`)
-  if (!existsSync(join(dir, 'SIGNED'))) return console.log(`${name} is from an unsigned build: the update feed stays as it is`)
+// eap/latest.yml, read by the Windows app: the Mac feed plus our signature, since the installer has no Authenticode one.
+export function winFeed({ signature, ...rest }) {
+  return macFeed(rest) + `shanflowSignature: ${JSON.stringify(signature)}\n`
+}
+
+const updateMessage = (version, sha512) => Buffer.from(`shanflow-update-v1:${version}:${sha512}`)
+
+// sha512: base64 SHA-512 of the installer, as in the feed. Returns the base64 Ed25519 signature.
+export function signUpdate(privateKeyPem, version, sha512) {
+  return sign(null, updateMessage(version, sha512), createPrivateKey(privateKeyPem)).toString('base64')
+}
+
+const spki = (key) => createPublicKey(key).export({ type: 'spki', format: 'der' })
+
+function hashed(dir, name) {
   const path = join(dir, name)
   const data = readFileSync(path)
   const digest = (algorithm, encoding) => createHash(algorithm).update(data).digest(encoding)
   return { name, path, bytes: data.length, sha256: digest('sha256', 'hex'), sha512: digest('sha512', 'base64') }
 }
 
+// Squirrel.Mac installs only an update signed by the running app's team, so only a signed build feeds it.
+function updateZip(dir) {
+  const name = readdirSync(dir).find((f) => f.endsWith('-mac.zip'))
+  if (!name) return console.log(`no Mac update zip in ${dir}: the update feed stays as it is`)
+  if (!existsSync(join(dir, 'SIGNED'))) return console.log(`${name} is from an unsigned build: the update feed stays as it is`)
+  return hashed(dir, name)
+}
+
 function installer(dir, pattern) {
   const name = readdirSync(dir).find((f) => pattern.test(f))
   if (!name) die(`no installer matching ${pattern} in ${dir}`)
-  const path = join(dir, name)
   const listed = readFileSync(join(dir, 'SHA256.txt'), 'utf8').split(/\s+/)[0]
-  const sum = sha256(path)
-  if (sum !== listed) die(`${name} does not match its SHA256.txt`)
-  return { name, path, bytes: statSync(path).size, sha256: sum }
+  const file = hashed(dir, name)
+  if (file.sha256 !== listed) die(`${name} does not match its SHA256.txt`)
+  return file
 }
 
 async function site(path) {
@@ -78,7 +99,6 @@ async function site(path) {
 const siteJson = async (file) => (await site(`contents/${file}?ref=main`)).json()
 
 const manifestUrl = () => `${DL}/eap/release.json?t=${Date.now()}`
-const feedUrl = () => `${DL}/eap/latest-mac.yml?t=${Date.now()}`
 async function fetchText(url) {
   const res = await fetch(url, { cache: 'no-store' })
   return res.ok ? res.text() : ''
@@ -173,25 +193,54 @@ async function runSiteDeploy() {
   die(`site-ci run ${run.id} did not finish in 30 minutes`)
 }
 
-// Written before the manifest: an app hears of a new version from the update check, then asks this feed for it.
-async function publishFeed(zip) {
-  console.log('\n== Mac update feed')
-  if (!zip) return
-  await putOnce(zip, 'application/zip')
-  const url = `${DL}/${PREFIX}/${zip.name}`
-  if ((await fetchText(feedUrl())).includes(url)) return console.log(`the feed already points at ${PREFIX}`)
-  const feed = macFeed({ version: VERSION, url, sha512: zip.sha512, size: zip.bytes, releaseDate: new Date().toISOString() })
-  if (dry) return console.log('would write eap/latest-mac.yml:\n' + feed)
-  const file = join(mkdtempSync(join(tmpdir(), 'feed-')), 'latest-mac.yml')
+// Feeds are written before the manifest: an app hears of a new version from the update check, then asks its feed.
+async function writeFeed(name, url, feed) {
+  const feedUrl = () => `${DL}/eap/${name}?t=${Date.now()}`
+  if ((await fetchText(feedUrl())).includes(url)) return console.log(`eap/${name} already points at ${PREFIX}`)
+  if (dry) return console.log(`would write eap/${name}:\n` + feed)
+  const file = join(mkdtempSync(join(tmpdir(), 'feed-')), name)
   writeFileSync(file, feed)
-  await upload('eap/latest-mac.yml', file, 'text/yaml', 'max-age=60')
+  await upload(`eap/${name}`, file, 'text/yaml', 'max-age=60')
   let updated = false
   for (let i = 0; i < 30 && !updated; i++) {
     updated = (await fetchText(feedUrl())).includes(url)
     if (!updated) await sleep(6000)
   }
-  if (!updated) die(`${DL}/eap/latest-mac.yml still serves the old feed`)
-  console.log('feed updated')
+  if (!updated) die(`${DL}/eap/${name} still serves the old feed`)
+  console.log(`eap/${name} updated`)
+}
+
+async function publishMacFeed(zip) {
+  console.log('\n== Mac update feed')
+  if (!zip) return
+  await putOnce(zip, 'application/zip')
+  const url = `${DL}/${PREFIX}/${zip.name}`
+  await writeFeed('latest-mac.yml', url, macFeed({ version: VERSION, url, sha512: zip.sha512, size: zip.bytes, releaseDate: new Date().toISOString() }))
+}
+
+// The installer must already be uploaded and verified. A feed signed by any other key would reach every Windows app
+// and be refused by all of them, so the key must be the one the apps carry.
+async function publishWinFeed(win) {
+  console.log('\n== Windows update feed')
+  const key = process.env.UPDATE_SIGNING_KEY
+  if (!key) {
+    const warn = process.env.GITHUB_ACTIONS ? '::warning::' : 'WARNING: '
+    return console.log(`${warn}UPDATE_SIGNING_KEY is not set: eap/latest.yml stays as it is, and Windows apps keep the download link`)
+  }
+  let trusted
+  try {
+    trusted = spki(key).equals(spki(UPDATE_PUBLIC_KEY))
+  } catch {
+    die('UPDATE_SIGNING_KEY is not a valid private key')
+  }
+  if (!trusted) die('UPDATE_SIGNING_KEY is not the key the app trusts (UPDATE_PUBLIC_KEY)')
+  const signature = signUpdate(key, VERSION, win.sha512)
+  if (!verify(null, updateMessage(VERSION, win.sha512), UPDATE_PUBLIC_KEY, Buffer.from(signature, 'base64')))
+    die('the Windows update signature does not verify')
+  console.log('signed and verified with the update key')
+  const url = `${DL}/${PREFIX}/${win.name}`
+  const feed = winFeed({ version: VERSION, url, sha512: win.sha512, size: win.bytes, releaseDate: new Date().toISOString(), signature })
+  await writeFeed('latest.yml', url, feed)
 }
 
 async function main() {
@@ -218,7 +267,8 @@ async function main() {
   await putOnce(mac, 'application/x-apple-diskimage')
   await putOnce(win, 'application/vnd.microsoft.portable-executable')
 
-  await publishFeed(zip)
+  await publishMacFeed(zip)
+  await publishWinFeed(win)
 
   console.log('\n== Release manifest')
   const next = structuredClone(old)

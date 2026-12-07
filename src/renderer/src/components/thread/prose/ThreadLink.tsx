@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, Fragment, useContext, useEffect, useState } from 'react'
 import { openOutside } from '../../browser/openOutside'
 import { routesToBrowser } from '../../browser/routeLink'
-import { Compass, Copy, DirIcon, FileTypeIcon, GlobeGlyph, Search } from '../../icons'
+import { Compass, Copy, DirIcon, FileTypeIcon, GlobeGlyph, Search, WebIcon } from '../../icons'
 import { copyText } from '../../lib/clipboard'
 import { RailMenu, type MenuPos } from '../../sidebar/RailMenu'
 import { classifyMdUrl } from './fileLink'
 import { FileLinkMenuContext, revealLabel, useFileMenu } from './useFileMenu'
+import { isBareLink, webName } from './webName'
 
 export const LinkOpenContext = createContext<((href: string) => void) | null>(null)
 
@@ -128,6 +129,46 @@ function FileAnchor({
   )
 }
 
+const onlyText = (c: React.ReactNode): string | null =>
+  typeof c === 'string' ? c : Array.isArray(c) && c.length === 1 && typeof c[0] === 'string' ? c[0] : null
+
+type WebKind = 'label' | 'named' | 'whole'
+
+function WholeAddress({ href }: { href: string }) {
+  const scheme = /^[a-z][a-z0-9+.-]*:\/\//i.exec(href)?.[0] ?? ''
+  const pieces = href.slice(scheme.length).split(/(?<=[/?&=.])/)
+  return (
+    <span className="n">
+      <span className="wlead">
+        <WebIcon />
+        {scheme}
+      </span>
+      {pieces.map((p, i) => (
+        <Fragment key={i}>
+          {i > 0 && <wbr />}
+          <span className="wseg">{p}</span>
+        </Fragment>
+      ))}
+    </span>
+  )
+}
+
+function webFace(href: string, children: React.ReactNode): { kind: WebKind; face: React.ReactNode } {
+  const text = onlyText(children)
+  const name = text !== null && isBareLink(text, href) ? webName(href) : null
+  if (name && 'whole' in name) return { kind: 'whole', face: <WholeAddress href={href} /> }
+  return {
+    kind: name ? 'named' : 'label',
+    face: (
+      <>
+        <WebIcon />
+        {name && <span className="full">{href}</span>}
+        <span className="n">{name ? name.named : children}</span>
+      </>
+    )
+  }
+}
+
 export function ThreadLink({ href, children }: { href?: string | undefined; children?: React.ReactNode }) {
   const openInApp = useContext(LinkOpenContext)
   const openFile = useContext(FileLinkOpenContext)
@@ -140,10 +181,19 @@ export function ThreadLink({ href, children }: { href?: string | undefined; chil
       </FileAnchor>
     )
   const web = url.kind === 'web' ? href : undefined
-  if (!openInApp || !web)
+  if (!web)
     return (
       <a href={href} target="_blank" rel="noreferrer">
         {children}
+      </a>
+    )
+  const { kind, face } = webFace(web, children)
+  const cls = `fref wlink ${kind}`
+  const tip = kind === 'whole' ? undefined : web
+  if (!openInApp)
+    return (
+      <a href={web} className={cls} data-tip={tip} target="_blank" rel="noreferrer">
+        {face}
       </a>
     )
   const act = (fn: () => void) => () => {
@@ -154,6 +204,8 @@ export function ThreadLink({ href, children }: { href?: string | undefined; chil
     <>
       <a
         href={web}
+        className={cls}
+        data-tip={tip}
         target="_blank"
         rel="noreferrer"
         onClick={(e) => {
@@ -167,7 +219,7 @@ export function ThreadLink({ href, children }: { href?: string | undefined; chil
           setMenu({ x: e.clientX, y: e.clientY })
         }}
       >
-        {children}
+        {face}
       </a>
       {menu && (
         <RailMenu pos={menu} onClose={() => setMenu(null)}>

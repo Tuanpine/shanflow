@@ -120,6 +120,7 @@ function PlanLead({ open, toggle }: { open: boolean; toggle: () => void }) {
 
 function PlanActions({ plan, close }: { plan: PlanTerminal; close: () => void }) {
   const { step } = plan
+  const installed = useStore((s) => s.claudeCodeInstalled)
   if (step.at === 'starting' || step.at === 'installing' || step.at === 'signing-in') {
     return (
       <div className="sheet-actions">
@@ -131,7 +132,9 @@ function PlanActions({ plan, close }: { plan: PlanTerminal; close: () => void })
   }
   const [label, tip] =
     step.at === 'before'
-      ? ['Start setup', 'Installs Claude Code if needed, then signs in, here']
+      ? installed
+        ? ['Sign in', 'Signs in with Claude Code, here']
+        : ['Start setup', 'Installs Claude Code, then signs in, here']
       : [step.at === 'ended' ? 'Start again' : 'Try again', undefined]
   return (
     <div className="sheet-actions">

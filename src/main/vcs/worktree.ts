@@ -8,11 +8,13 @@ import { rm } from 'fs/promises'
 import { dirname, join } from 'path'
 import type { WorktreeFacts } from '@shared/protocol'
 import { logger } from '../platform/logger'
+import { assertGit } from './git-available'
 
 const exec = promisify(execFile)
 const wlog = logger('worktree')
 
 async function git(cwd: string, args: string[]): Promise<string> {
+  assertGit()
   const { stdout } = await exec('git', args, { cwd, maxBuffer: 64 * 1024 * 1024 })
   return stdout
 }

@@ -44,8 +44,8 @@ const NETWORK = /ECONNRESET|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|fetch fai
 
 export function failureCategory(e: { failure: FailureKind; message: string; planLimit?: true }): UsageDimValue<'failure'> {
   if (e.planLimit) return 'plan-limit'
-  if (NETWORK.test(e.message)) return 'network'
-  return e.failure === 'other' ? 'other' : 'engine'
+  if (e.failure !== 'other' && e.failure !== 'engine') return e.failure
+  return NETWORK.test(e.message) ? 'network' : e.failure
 }
 
 export const compactionTrigger = (initiator: CompactInitiator | undefined): UsageDimValue<'trigger'> =>

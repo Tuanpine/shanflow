@@ -12,6 +12,7 @@ export type Mark =
   | (Span & { kind: 'file'; path: string })
   | (Span & { kind: 'session'; id: string; name: string })
   | (Span & { kind: 'agent'; name: string })
+  | (Span & { kind: 'url'; href: string })
 
 const TOKEN_RE = /(?<![^\s([{<"'`])(?:[#$]"[^"\n]+"|[^\s([{<"'`]\S*)/g
 const QUOTED = /^[#$]"[^"\n]+"$/
@@ -19,6 +20,7 @@ const TAIL_PUNCT = /[.,;:!?)\]}>'"`]+$/
 const HAS_EXT = /\.[A-Za-z0-9]{1,8}$/
 const ROOTED = /^(?:\/|~[\\/]|\.{1,2}[\\/]|[A-Za-z]:[\\/])/
 const URL_RE = /^[a-z][a-z0-9+.-]*:\/\//i
+const WEB_RE = /^https?:\/\/[^\s/]+/i
 const NO_PEERS: ReadonlyMap<string, string> = new Map()
 
 const notLocal = (token: string): boolean => token.startsWith('\\') || isSharePath(token)
@@ -55,6 +57,9 @@ function tokenMark(
       if (id) return { ...at, kind: 'session', id, name: body }
     }
   }
+  if (!quoted && WEB_RE.test(word)) return { ...at, kind: 'url', href: word }
+  const glued = quoted ? -1 : word.search(/(?<=\()https?:\/\//i)
+  if (glued > 0) return { start: start + glued, end: at.end, kind: 'url', href: word.slice(glued) }
   return !quoted && isPath(word) ? { ...at, kind: 'path', raw: word } : null
 }
 

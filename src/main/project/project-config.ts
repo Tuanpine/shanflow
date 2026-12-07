@@ -21,6 +21,7 @@ import type {
 import { isGitRepo, gitBranch } from '../changes/git-exec'
 import { atomicWriteSync } from '../platform/atomic-write'
 import { logger } from '../platform/logger'
+import { assertGit } from '../vcs/git-available'
 
 const exec = promisify(execFile)
 const pclog = logger('project-config')
@@ -407,6 +408,7 @@ export function createInstructionFile(projectPath: string, key: InstructionFileK
 
 async function originUrl(projectPath: string): Promise<string | null> {
   try {
+    assertGit()
     const { stdout } = await exec('git', ['remote', 'get-url', 'origin'], { cwd: projectPath })
     return stdout.trim() || null
   } catch {

@@ -6,6 +6,7 @@ import { activateProps } from '../../lib/activate'
 import { FileLink, fullWindowTip } from '../actions/FileLink'
 import { PathRef } from './FileRef'
 import { SentTermRef } from './SentTermRef'
+import { ThreadLink } from './ThreadLink'
 import { detectPaths, scanUserText, type Mark } from './userText'
 import { useThreadSession } from '../thread-engine'
 
@@ -47,6 +48,12 @@ function markNode(mk: Mark, text: string, resolved: Record<string, string>): Rea
       )
     case 'path':
       return <PathRef key={mk.start} raw={mk.raw} resolved={resolved} />
+    case 'url':
+      return (
+        <ThreadLink key={mk.start} href={mk.href}>
+          {mk.href}
+        </ThreadLink>
+      )
   }
 }
 

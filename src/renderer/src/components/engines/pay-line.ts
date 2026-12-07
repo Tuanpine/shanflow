@@ -13,6 +13,8 @@ const STATE_SHORT: Record<EngineState, string | undefined> = {
 
 const CHECKING = 'checking…'
 
+export const SIGNED_OUT_SHORT = STATE_SHORT['signed-out']!
+
 export function planShort(auth: EngineAuth | undefined): string | undefined {
   switch (auth?.account) {
     case 'chatgpt':

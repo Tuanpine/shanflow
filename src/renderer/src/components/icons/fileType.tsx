@@ -55,6 +55,14 @@ export const DirIcon = (): React.JSX.Element => (
   </svg>
 )
 
+export const WebIcon = (): React.JSX.Element => (
+  <svg className="web-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+    <circle cx="8" cy="8" r="6.2" />
+    <path d="M1.8 8h12.4" />
+    <path d="M8 1.8c1.8 1.7 2.7 3.8 2.7 6.2S9.8 12.5 8 14.2C6.2 12.5 5.3 10.4 5.3 8S6.2 3.5 8 1.8z" />
+  </svg>
+)
+
 const LETTER_SIZE = [0, 11, 9.6, 9]
 
 export function FileTypeIcon({ name }: { name: string }) {

@@ -4,11 +4,13 @@ import { promisify } from 'util'
 import { basename, dirname } from 'path'
 import type { BranchInfo } from '@shared/protocol'
 import { logger } from '../platform/logger'
+import { assertGit } from '../vcs/git-available'
 
 const exec = promisify(execFile)
 export const clog = logger('changes')
 
 export async function git(cwd: string, args: string[]): Promise<string> {
+  assertGit()
   const { stdout } = await exec('git', args, {
     cwd,
     maxBuffer: 32 * 1024 * 1024

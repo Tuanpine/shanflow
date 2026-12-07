@@ -8,7 +8,7 @@ export const USAGE_DIMENSIONS = {
   family: ['opus', 'sonnet', 'haiku', 'fable', 'gpt', 'gemini', 'other'],
   effort: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'none'],
   mode: ['default', 'acceptEdits', 'plan', 'auto', 'bypass'],
-  failure: ['engine', 'plan-limit', 'network', 'other'],
+  failure: ['engine', 'plan-limit', 'network', 'other', 'auth', 'billing', 'overload', 'context', 'refusal', 'model'],
   trigger: ['auto', 'manual'],
   panel: [
     'changes',

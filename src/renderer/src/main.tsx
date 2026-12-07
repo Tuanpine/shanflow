@@ -14,6 +14,7 @@ import { restoreToolWidths } from './components/lib/placement/widths'
 import { bindKeepAwake } from './store/keep-awake'
 import { bindUsageWatch } from './store/usage-watch'
 import { bindSideSlot } from './store/side-slot'
+import { bindWebLinkCopy } from './components/thread/prose/webCopy'
 import '@fontsource-variable/instrument-sans'
 import '@fontsource-variable/jetbrains-mono'
 import './index.css'
@@ -25,6 +26,7 @@ import './review/reader/reader.css'
 bindKeepAwake(useStore)
 bindUsageWatch(useStore)
 bindSideSlot(useStore)
+bindWebLinkCopy()
 
 for (const type of ['dragover', 'drop'] as const) {
   window.addEventListener(type, (e: DragEvent) => {

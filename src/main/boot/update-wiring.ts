@@ -3,8 +3,9 @@ import { app, net } from "electron";
 import type { AgentEvent, AvailableUpdate } from "@shared/protocol";
 import type { MachineIdentity } from "../ports";
 import { UpdateCheck } from "../updates/update-check";
-import { MacUpdate, updatesItself } from "../updates/mac-update";
+import { SelfUpdate, updatesItself, type Updater } from "../updates/self-update";
 import { electronMacUpdater } from "../updates/electron-mac-updater";
+import { electronWinUpdater } from "../updates/electron-win-updater";
 import { appChannel } from "./app-channel";
 
 export interface AppUpdates {
@@ -14,6 +15,11 @@ export interface AppUpdates {
   installOnQuit(): boolean;
 }
 
+const platformUpdater = (): Updater =>
+  process.platform === "win32"
+    ? electronWinUpdater(__UPDATE_FEED_URL__, __UPDATE_PUBLIC_KEY__)
+    : electronMacUpdater(__UPDATE_FEED_URL__);
+
 export function wireUpdates(
   machine: MachineIdentity,
   emit: (event: AgentEvent) => void,
@@ -21,7 +27,7 @@ export function wireUpdates(
   const channel = appChannel();
   const announce = (update: AvailableUpdate): void =>
     emit({ type: "update.available", update });
-  let mac: MacUpdate | null = null;
+  let selfUpdate: SelfUpdate | null = null;
   const config = {
     apiUrl: __API_URL__,
     appVersion: app.getVersion(),
@@ -34,18 +40,18 @@ export function wireUpdates(
   };
   const check = new UpdateCheck(config, ports, (update) => {
     announce(update);
-    mac?.found(update);
+    selfUpdate?.found(update);
   });
   if (channel !== "dev")
     void app.whenReady().then(() => {
       check.start();
       if (updatesItself(process.platform, channel))
-        mac = new MacUpdate(electronMacUpdater(__UPDATE_FEED_URL__), announce);
+        selfUpdate = new SelfUpdate(platformUpdater(), announce);
     });
   return {
-    current: () => mac?.current() ?? check.current(),
-    restart: () => mac?.restart(() => app.quit()),
-    quitDismissed: () => mac?.quitDismissed(),
-    installOnQuit: () => mac?.installOnQuit() ?? false,
+    current: () => selfUpdate?.current() ?? check.current(),
+    restart: () => selfUpdate?.restart(() => app.quit()),
+    quitDismissed: () => selfUpdate?.quitDismissed(),
+    installOnQuit: () => selfUpdate?.installOnQuit() ?? false,
   };
 }

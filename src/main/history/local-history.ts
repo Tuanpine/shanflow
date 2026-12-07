@@ -7,6 +7,7 @@ import type { ChangeType, FileChange } from '@shared/protocol'
 import { parseUnifiedDiff } from '../changes/diff-parse'
 import type { ChangesWatchers } from '../changes/changes-watcher'
 import { logger } from '../platform/logger'
+import { gitIsStub } from '../vcs/git-available'
 
 const hlog = logger('local-history')
 
@@ -317,6 +318,7 @@ function stdoutOf(e: unknown): string {
 export function defaultLocalHistoryGit(): LocalHistoryGit {
   return {
     async dirtyPaths(cwd) {
+      if (gitIsStub()) return null
       try {
         const out = (
           await exec('git', ['status', '--porcelain=v1', '--no-renames', '-uall', '-z'], {
@@ -334,7 +336,7 @@ export function defaultLocalHistoryGit(): LocalHistoryGit {
     },
 
     ignoredPaths(cwd, paths) {
-      if (paths.length === 0) return Promise.resolve(new Set())
+      if (paths.length === 0 || gitIsStub()) return Promise.resolve(new Set())
       return new Promise((resolve) => {
         const child = execFile(
           'git',
@@ -347,6 +349,7 @@ export function defaultLocalHistoryGit(): LocalHistoryGit {
     },
 
     async diffPaths(cwd, from, to) {
+      if (gitIsStub()) return ''
       try {
         return (
           await exec('git', ['diff', '--no-index', '--', from ?? '/dev/null', to ?? '/dev/null'], {
@@ -360,6 +363,7 @@ export function defaultLocalHistoryGit(): LocalHistoryGit {
     },
 
     indexContent(cwd, relPath) {
+      if (gitIsStub()) return Promise.resolve(null)
       return new Promise((resolve) => {
         execFile(
           'git',

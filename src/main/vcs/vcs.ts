@@ -9,16 +9,19 @@ import { isGitRepo, gitBranch } from '../changes/git-exec'
 import { logger } from '../platform/logger'
 import { stagePick } from './partial-commit'
 import { ghInstalled } from './push/gh'
+import { assertGit } from './git-available'
 
 const exec = promisify(execFile)
 const vlog = logger('vcs')
 
 async function git(cwd: string, args: string[]): Promise<string> {
+  assertGit()
   const { stdout } = await exec('git', args, { cwd, maxBuffer: 32 * 1024 * 1024 })
   return stdout
 }
 
 async function gitIndexed(cwd: string, indexFile: string, args: string[]): Promise<string> {
+  assertGit()
   const { stdout } = await exec('git', args, {
     cwd,
     maxBuffer: 32 * 1024 * 1024,

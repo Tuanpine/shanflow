@@ -100,7 +100,13 @@ function EmptyList(props: {
   )
 }
 
-function PanelFoot({ dock, activeId, listed }: { dock: ChangesDockVM; activeId: string | null; listed: boolean }): React.JSX.Element | null {
+function PanelFoot(props: {
+  dock: ChangesDockVM
+  activeId: string | null
+  listed: boolean
+  onCommit: () => void
+}): React.JSX.Element | null {
+  const { dock, activeId, listed, onCommit } = props
   if (dock.readOnly) return null
   if (dock.worktree != null && activeId != null)
     return (
@@ -114,7 +120,8 @@ function PanelFoot({ dock, activeId, listed }: { dock: ChangesDockVM; activeId: 
       vcs={dock.vcs}
       turnRunning={dock.turnRunning}
       pushBusy={dock.push.busy}
-      onCommit={() => dock.openReview('commit')}
+      commitBlocked={dock.branchScoped && !dock.changes?.files.length ? 'Nothing to commit' : undefined}
+      onCommit={onCommit}
       onOpenPr={() => dock.openReview('commit')}
       onPush={dock.push.push}
     />
@@ -146,7 +153,7 @@ export function ChangesPanel(): React.JSX.Element {
   const saveRecapMode = useStore((s) => s.saveReviewRecapMode)
   const watchSessionChanges = useStore((s) => s.watchSessionChanges)
   const unwatchSessionChanges = useStore((s) => s.unwatchSessionChanges)
-  const commitBoxOpen = useStore((s) => s.reviewFull && s.reviewVcs.commitOpen)
+  const commitOpen = useStore((s) => s.reviewFull && s.reviewVcs.commitOpen)
   const readingPath = useStore((s) => (s.reviewFull ? s.reviewReadingPath : null))
   const tmOn = useStore((s) => s.tmOn)
   const full = useStore((s) => s.reviewFull)
@@ -162,6 +169,11 @@ export function ChangesPanel(): React.JSX.Element {
     dock.setRevScope(sc)
   }
   const { lastTurn, turnScoped, scopeToLastTurn } = useLastTurnFrame(activeId, branchScoped, setRevScope)
+  const commitBoxOpen = commitOpen && !branchScoped
+  const commitNow = (): void => {
+    if (branchScoped) setRevScope({ kind: 'working' })
+    void dock.openReview('commit')
+  }
 
   useEffect(() => {
     if (!activeId) return
@@ -258,7 +270,7 @@ export function ChangesPanel(): React.JSX.Element {
         recap={!branchScoped && files.length > 0}
         onModeChange={saveRecapMode}
       />
-      {!commitBoxOpen && <PanelFoot dock={dock} activeId={activeId} listed={files.length > 0} />}
+      {!commitBoxOpen && <PanelFoot dock={dock} activeId={activeId} listed={files.length > 0} onCommit={commitNow} />}
       {pushAsk}
     </>
   )

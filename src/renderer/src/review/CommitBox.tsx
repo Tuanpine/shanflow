@@ -134,55 +134,57 @@ export function CommitBox({
       </div>
     )
   return (
-    <div className="commit-row">
-      <div className="commit-msg">
-        <div className="cm-summary">
-          <textarea
-            ref={msgRef}
-            rows={3}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={onMsgKey}
-            placeholder="Commit message — a concise summary line; the PR carries the long description"
-            aria-label="Commit message"
-          />
-          <span className={`cm-count${firstLineLen > SUBJECT_GUIDELINE ? ' over' : ''}`}>{firstLineLen}</span>
-        </div>
-        <button
-          className={`cm-gen${draftBusy ? ' busy' : ''}`}
-          disabled={draftDisabled}
-          aria-disabled={draftDisabled}
-          aria-busy={draftBusy}
-          onClick={onDraft}
-          data-tip="Draft message"
-          aria-label="Generate commit message"
-        >
-          <GenerateGlyph />
-        </button>
-      </div>
-      <div className="commit-actions">
-        <button
-          className="cmt-btn primary"
-          disabled={commitDisabled}
-          aria-disabled={commitDisabled}
-          data-tip={reasons.commit ?? 'Commit'}
-          {...(reasons.commit ? {} : keyTip('commit'))}
-          onClick={() => {
-            log('commit', { files: includedCount })
-            onCommit(false)
-          }}
-        >
-          Commit{includedCount > 0 ? ` ${includedCount} file${includedCount === 1 ? '' : 's'}` : ''}
-        </button>
-        {buildNote && (
-          <div className="build-note" role="status">
-            <Caution />
-            <span>
-              Kept <code>{buildNote.kept}</code> references <code>{buildNote.leftOut}</code>, which
-              you’ve left out — this commit may not build on its own.
-            </span>
+    <div className="commit-fit">
+      <div className="commit-row">
+        <div className="commit-msg">
+          <div className="cm-summary">
+            <textarea
+              ref={msgRef}
+              rows={3}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={onMsgKey}
+              placeholder="Commit message — a concise summary line; the PR carries the long description"
+              aria-label="Commit message"
+            />
+            <span className={`cm-count${firstLineLen > SUBJECT_GUIDELINE ? ' over' : ''}`}>{firstLineLen}</span>
           </div>
-        )}
+          <button
+            className={`cm-gen${draftBusy ? ' busy' : ''}`}
+            disabled={draftDisabled}
+            aria-disabled={draftDisabled}
+            aria-busy={draftBusy}
+            onClick={onDraft}
+            data-tip="Draft message"
+            aria-label="Generate commit message"
+          >
+            <GenerateGlyph />
+          </button>
+        </div>
+        <div className="commit-actions">
+          <button
+            className="cmt-btn primary"
+            disabled={commitDisabled}
+            aria-disabled={commitDisabled}
+            data-tip={reasons.commit ?? 'Commit'}
+            {...(reasons.commit ? {} : keyTip('commit'))}
+            onClick={() => {
+              log('commit', { files: includedCount })
+              onCommit(false)
+            }}
+          >
+            Commit{includedCount > 0 ? ` ${includedCount} file${includedCount === 1 ? '' : 's'}` : ''}
+          </button>
+          {buildNote && (
+            <div className="build-note" role="status">
+              <Caution />
+              <span>
+                Kept <code>{buildNote.kept}</code> references <code>{buildNote.leftOut}</code>, which
+                you’ve left out — this commit may not build on its own.
+              </span>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

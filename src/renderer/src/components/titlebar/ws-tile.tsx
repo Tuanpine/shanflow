@@ -23,7 +23,7 @@ function fitMark(mark: string, kind: TileKind): number {
   const { room, size } = FIT[kind]
   if (!probe?.isConnected) {
     probe = document.createElement('span')
-    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:var(--fw-semibold) 10px/1 var(--font-ui)'
+    probe.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;visibility:hidden;white-space:pre;font:var(--fw-semibold) 10px/1 var(--font-ui)'
     document.body.appendChild(probe)
   }
   const p = probe

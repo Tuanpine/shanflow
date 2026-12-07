@@ -2,6 +2,7 @@
 import { execFile } from 'child_process'
 import { lstatSync } from 'fs'
 import { dirname, join, relative } from 'path'
+import { gitIsStub } from '../vcs/git-available'
 
 const GIT_TIMEOUT_MS = 2_000
 
@@ -27,6 +28,7 @@ export function isLocalSettingsTracked(projectPath: string, file: string): Promi
   if (isSymlinkOrUnreadable(claudeDir) || isSymlinkOrUnreadable(file) || exists(join(claudeDir, '.git'))) {
     return Promise.resolve(true)
   }
+  if (gitIsStub()) return Promise.resolve(false)
   const pathspec = `:(icase)${relative(projectPath, file).split('\\').join('/')}`
   return new Promise((resolve) => {
     execFile(

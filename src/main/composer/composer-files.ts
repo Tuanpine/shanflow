@@ -4,6 +4,7 @@ import { promisify } from 'util'
 import { join, relative, sep } from 'path'
 import { readdirSync } from 'fs'
 import type { DirEntry, FileRef } from '@shared/protocol'
+import { gitIsStub } from '../vcs/git-available'
 
 const exec = promisify(execFile)
 
@@ -76,6 +77,7 @@ export function invalidateFileCaches(projectPath: string): void {
 }
 
 function lsFiles(projectPath: string): Promise<string[] | null> {
+  if (gitIsStub()) return Promise.resolve(null)
   return ttlCached(lsFilesCache, projectPath, () =>
     exec('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
       cwd: projectPath,

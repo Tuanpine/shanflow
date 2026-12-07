@@ -1135,6 +1135,25 @@
   flex: none;
   min-width: 152px;
 }
+.rw-commit .commit-fit {
+  container: commit-fit / inline-size;
+}
+@container commit-fit (width < 520px) {
+  .rw-commit .commit-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rw-commit .commit-actions {
+    min-width: 0;
+    align-items: flex-end;
+  }
+  .rw-commit .commit-fit .commit-actions > .cmt-btn {
+    width: auto;
+  }
+  .rw-commit .commit-actions > .build-note {
+    align-self: stretch;
+  }
+}
 .rw-commit .commit-actions > .cmt-btn,
 .rw-commit .push-wrap > .cmt-btn,
 .rw-commit .pr-wrap > .cmt-btn {

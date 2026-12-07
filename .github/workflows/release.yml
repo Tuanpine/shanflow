@@ -225,6 +225,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: f2afcda552018873674f8fc45e753cf6 # not a secret; site-ci has it in plain text too
           SITE_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+          # Signs the Windows update feed (eap/latest.yml); without it publish skips that feed.
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: node .github/scripts/publish.mjs dist/mac dist/win
       - name: GitHub Release
         env:

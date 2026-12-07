@@ -88,7 +88,7 @@ async function create(get: StoreGet, args: StartSessionArgs): Promise<Created | 
     return { session, projectId, mcpOff }
   } catch (err) {
     log.error('startSession.err', { projectId, err: readable(err) })
-    get().flashHint(readable(err), 6000)
+    get().flashHint(startFailed(readable(err)), 6000)
     return null
   }
 }
@@ -200,6 +200,11 @@ export async function refreshSessionsImpl(set: StoreSet, get: StoreGet): Promise
     return { sessions, sendTrust: seedSendTrust(s.sendTrust, fresh) }
   })
   get().applyPresence(await api.listRunning())
+}
+
+export function startFailed(message: string): string {
+  const why = message.replace(/^(fatal|error): /i, '').trim()
+  return why ? `Couldn’t start the session. ${why[0]!.toUpperCase()}${why.slice(1)}` : 'Couldn’t start the session'
 }
 
 const readable = (err: unknown): string =>

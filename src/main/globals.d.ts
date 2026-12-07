@@ -4,6 +4,7 @@ declare const __RELEASE_CHANNEL__: string
 declare const __BUILD_DATE__: string
 declare const __API_URL__: string
 declare const __UPDATE_FEED_URL__: string
+declare const __UPDATE_PUBLIC_KEY__: string
 
 declare module '*.yaml' {
   const data: unknown

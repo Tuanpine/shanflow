@@ -22,16 +22,16 @@ export function engineNeed(s: TileState, engine: AgentEngine): EngineNeed | null
   return auth?.state === 'signed-out' || (auth?.state === 'rejected' && auth.account !== 'apiKey') ? 'sign-in' : null
 }
 
-const BLOCKED: ReadonlySet<EngineState> = new Set(['rejected', 'unsupported', 'cant-start'])
+const BLOCKED: ReadonlySet<EngineState> = new Set(['signed-out', 'rejected', 'unsupported', 'cant-start'])
 
 const externalTile = (s: TileState, engine: ExternalEngine): boolean =>
-  engineNeed(s, engine) === null &&
+  engineNeed(s, engine) !== 'add' &&
   (s.engineAuth[engine]?.state === 'ready' ||
     s.supportedModels.some((m) => modelEngine(m.value) === engine) ||
     BLOCKED.has(s.engineAuth[engine]?.state ?? 'unknown'))
 
 export function tileEngines(s: TileState): AgentEngine[] {
-  return [...(engineNeed(s, 'claude') ? [] : (['claude'] as const)), ...EXTERNAL_ENGINES.filter((e) => externalTile(s, e))]
+  return [...(engineNeed(s, 'claude') === 'add' ? [] : (['claude'] as const)), ...EXTERNAL_ENGINES.filter((e) => externalTile(s, e))]
 }
 
-export const engineNeeds = (s: TileState): (EngineNeed | null)[] => ENGINE_IDS.map((e) => engineNeed(s, e))
+export const missingEngines = (s: TileState): AgentEngine[] => ENGINE_IDS.filter((e) => engineNeed(s, e) === 'add')

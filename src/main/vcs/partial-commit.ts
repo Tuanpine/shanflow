@@ -2,6 +2,7 @@
 import { execFile, type ExecFileOptionsWithBufferEncoding } from 'child_process'
 import { promisify } from 'util'
 import type { ChangePick } from '@shared/protocol'
+import { assertGit } from './git-available'
 
 const exec = promisify(execFile)
 
@@ -21,6 +22,7 @@ interface HeadEntry {
 }
 
 async function gitBytes(cwd: string, args: string[], indexFile?: string, input?: Buffer): Promise<Buffer> {
+  assertGit()
   const opts: ExecFileOptionsWithBufferEncoding = {
     cwd,
     encoding: 'buffer',

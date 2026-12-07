@@ -307,7 +307,7 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 400;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: var(--fs-caption);
   color: var(--text-2);
   background: var(--card);

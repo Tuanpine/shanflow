@@ -24,14 +24,25 @@ export function firstOpenGate(
 
 const agentIds = (t: SessionTask): string[] => t.workflowAgents?.flatMap((a) => (a.agentId ? [a.agentId] : [])) ?? []
 
+const pendingByThread = new WeakMap<readonly ThreadItem[], boolean>()
+
+export function hasPendingPermission(items: readonly ThreadItem[]): boolean {
+  let pending = pendingByThread.get(items)
+  if (pending === undefined) {
+    pending = items.some((it) => it.role === 'permission' && it.status === 'pending')
+    pendingByThread.set(items, pending)
+  }
+  return pending
+}
+
 export function runGate(
   items: readonly ThreadItem[] | undefined,
   tasks: Record<string, SessionTask> | undefined,
   run: SessionTask | undefined
 ): OpenGate | undefined {
-  if (!items?.some((it) => it.role === 'permission' && it.status === 'pending')) return undefined
+  if (!items || !hasPendingPermission(items)) return undefined
   const own = new Set(run ? agentIds(run) : [])
   const others = new Set(Object.values(tasks ?? {}).filter((t) => t !== run).flatMap(agentIds))
   const ours = (id: string | undefined): boolean => id !== undefined && (own.has(id) || (!tasks?.[id] && !others.has(id)))
-  return firstOpenGate(items?.filter((it) => it.role !== 'permission' || ours(it.request.agentId)), tasks)
+  return firstOpenGate(items.filter((it) => it.role !== 'permission' || ours(it.request.agentId)), tasks)
 }

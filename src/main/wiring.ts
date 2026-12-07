@@ -52,6 +52,7 @@ import {
   persistTranscriptScans,
   flushTranscriptScans
 } from './history/transcripts'
+import { trimSubAgentSidecars } from './subagents'
 import {
   forkTranscriptBefore,
   getHistory,
@@ -117,6 +118,7 @@ export function defaultPorts(resolveEnv: () => Promise<NodeJS.ProcessEnv>): AppP
   void importLegacyChats(chatRoot, stores.projects.listProjects().map((p) => p.path))
   persistTranscriptScans(join(app.getPath('userData'), 'transcript-scan.json'))
   app.on('will-quit', flushTranscriptScans)
+  setTimeout(() => void trimSubAgentSidecars(), 60_000).unref()
   persistInsightsFacts(join(app.getPath('userData'), 'insights-facts'), app.getVersion())
   const claudeTranscripts: TranscriptStore = {
     discoverSessions,

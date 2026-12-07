@@ -6,6 +6,7 @@ import { jumpToPrompt } from '../components/thread/hooks/useStickyTurn'
 import { trace } from '../components/lib/trace'
 import { askPush } from '../components/changes/pushAsk'
 import { turnRunning } from '../store/session-status'
+import { withSessionRow } from '../session-nav'
 
 const log = trace('app')
 
@@ -20,9 +21,10 @@ function archive(s: AppState): void {
   const id = archiveTarget(s)!
   log('menu.archive', { sid: id })
   if (childrenOf(s.sessions, id).length === 0) return void s.archiveSession(id)
-  const row = document.querySelector<HTMLElement>(`[data-region="sidebar"] [data-session="${CSS.escape(id)}"]`)
-  row?.focus()
-  row?.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }))
+  withSessionRow(s, id, (row) => {
+    row.focus()
+    row.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }))
+  })
 }
 
 const running = (s: AppState): boolean => s.view === 'session' && turnRunning(s, s.activeId)

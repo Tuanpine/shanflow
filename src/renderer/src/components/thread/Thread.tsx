@@ -30,10 +30,9 @@ import { SessionFind } from './turn/SessionFind'
 import { CompactBanner } from './turn/CompactBanner'
 import { AccountWalls } from './banners/AccountWalls'
 import { TurnSticky } from './turn/TurnSticky'
+import { SHOW_TURN_STICKY } from './hooks/useStickyTurn'
 import { nextReply } from './turn/next-step'
 import { trace } from '../lib/trace'
-
-const SHOW_TURN_STICKY = false
 
 const log = trace('thread')
 

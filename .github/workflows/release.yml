@@ -46,7 +46,9 @@ jobs:
 
   mac:
     needs: version
-    runs-on: macos-15
+    # The owner's own Mac: GitHub's hosted Apple Silicon runners stopped picking up jobs (2026-12). A job waits for it up
+    # to a day instead of the 15 minutes a hosted one gets. It keeps state between runs, hence the cleanup step.
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 90
     # Tag runs sign and notarize. The signing environment serves v* tags only; a dry run from a branch builds unsigned.
     environment: ${{ github.ref_type == 'tag' && 'signing' || '' }}
@@ -89,8 +91,9 @@ jobs:
       - name: Build
         run: |
           if [ "$SIGN" = true ]; then
-            # Signs with the keychain's Developer ID and notarizes the app; a missing identity fails the build.
-            CSC_NAME="${SIGN_ID#Developer ID Application: }" SHANFLOW_FORCE_SIGNING=1 \
+            # Signs with the keychain's Developer ID and notarizes the app; a missing identity fails the build. Only the
+            # job's keychain: an own runner's login keychain may hold the same identity, and two matches fail codesign.
+            CSC_KEYCHAIN="$RUNNER_TEMP/signing.keychain-db" CSC_NAME="${SIGN_ID#Developer ID Application: }" SHANFLOW_FORCE_SIGNING=1 \
               APPLE_API_KEY="$RUNNER_TEMP/AuthKey_$NOTARY_KEY_ID.p8" APPLE_API_KEY_ID="$NOTARY_KEY_ID" APPLE_API_ISSUER="$NOTARY_ISSUER" \
               npm run dmg:shanflow
           else
@@ -106,12 +109,15 @@ jobs:
           spctl -a -vv -t exec "$app"
       - name: Check the app archive
         run: node .github/scripts/check-archive.mjs release/shanflow/mac-arm64/ShanFlow.app/Contents/Resources/app.asar "$API_HOST"
-      - name: Launch the packaged app and check it renders
+      - name: Keep the hosted runner out of the user counts
+        # A hosted runner is a new machine every time. An own runner is already counted as ours, and the line would
+        # cut its own ShanFlow off from the update server.
+        if: runner.environment == 'github-hosted'
         run: |
-          # A runner is a new machine every time: keep it out of the user counts.
           printf '0.0.0.0 %s\n::1 %s\n' "$API_HOST" "$API_HOST" | sudo tee -a /etc/hosts > /dev/null
           sudo dscacheutil -flushcache
-          node .github/scripts/render-check.mjs release/shanflow/mac-arm64/ShanFlow.app/Contents/MacOS/ShanFlow
+      - name: Launch the packaged app and check it renders
+        run: node .github/scripts/render-check.mjs release/shanflow/mac-arm64/ShanFlow.app/Contents/MacOS/ShanFlow
       - name: Recompress (about 25% smaller download) and compare
         run: |
           mkdir -p dist cmp/a cmp/b
@@ -126,7 +132,7 @@ jobs:
       - name: Sign, notarize and staple the DMG
         if: env.SIGN == 'true'
         run: |
-          codesign -s "$SIGN_ID" --timestamp "dist/$FILE"
+          codesign --keychain "$RUNNER_TEMP/signing.keychain-db" -s "$SIGN_ID" --timestamp "dist/$FILE"
           xcrun notarytool submit "dist/$FILE" --key "$RUNNER_TEMP/AuthKey_$NOTARY_KEY_ID.p8" \
             --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER" --wait --timeout 30m
           xcrun stapler staple "dist/$FILE"
@@ -153,6 +159,12 @@ jobs:
           path: dist/
           retention-days: 1
           if-no-files-found: error
+      - name: Clean up the signing keychain, the notary key and any mounted image
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2> /dev/null || true
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/cert.p12"
+          for m in cmp/a cmp/b; do [ -d "$m/ShanFlow.app" ] && hdiutil detach "$m" -force -quiet || true; done
 
   win:
     needs: version
@@ -220,9 +232,16 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+      # By name, each into its own folder: downloading all of them puts a lone artifact straight into dist/.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: dist
+          name: win
+          path: dist/win
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.mac.result == 'success'
+        with:
+          name: mac
+          path: dist/mac
       - name: Upload, update the manifest, redeploy the site, check the live links
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

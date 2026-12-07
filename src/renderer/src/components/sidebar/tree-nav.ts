@@ -6,7 +6,7 @@ const ITEM = '[role="treeitem"]'
 const TYPE_AHEAD_MS = 500
 
 export function visibleRows(tree: HTMLElement): HTMLElement[] {
-  return [...tree.querySelectorAll<HTMLElement>(ITEM)].filter((r) => !r.closest('.proj:not(.open) > .proj-sessions'))
+  return [...tree.querySelectorAll<HTMLElement>(ITEM)]
 }
 
 const level = (r: HTMLElement | undefined): number => Number(r?.getAttribute('aria-level') ?? 0)

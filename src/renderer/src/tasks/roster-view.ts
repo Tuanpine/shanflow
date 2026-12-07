@@ -162,15 +162,21 @@ export function holdOrder(agents: SubAgentInfo[], held: readonly string[] | unde
   return [...agents].sort((a, b) => seat(a) - seat(b))
 }
 
+const rosterByThread = new WeakMap<ThreadItem[], ThreadItem[]>()
+
 export function rosterItems(items: ThreadItem[] | undefined): ThreadItem[] {
-  return (
-    items?.filter(
+  if (!items) return []
+  let roster = rosterByThread.get(items)
+  if (!roster) {
+    roster = items.filter(
       (i) =>
         i.role === 'user' ||
         (i.role === 'action' && i.card.kind === 'task') ||
         (i.role === 'permission' && i.status === 'pending')
-    ) ?? []
-  )
+    )
+    rosterByThread.set(items, roster)
+  }
+  return roster
 }
 
 function askedAgentIds(items: readonly ThreadItem[]): Set<string> {

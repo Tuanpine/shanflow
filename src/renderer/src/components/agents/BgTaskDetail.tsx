@@ -18,12 +18,18 @@ const NO_ITEMS: ThreadItem[] = []
 const NO_RUNS: Record<string, ThreadItem[]> = {}
 const NO_META: Record<string, SubAgentMeta> = {}
 
-function detailItems(thread: ThreadItem[] | undefined): ThreadItem[] {
-  return (
-    thread?.filter(
+const detailByThread = new WeakMap<ThreadItem[], ThreadItem[]>()
+
+export function detailItems(thread: ThreadItem[] | undefined): ThreadItem[] {
+  if (!thread) return NO_ITEMS
+  let detail = detailByThread.get(thread)
+  if (!detail) {
+    detail = thread.filter(
       (i) => i.role === 'user' || (i.role === 'action' && isRunCard(i.card)) || subAgentParentId(i) !== undefined
-    ) ?? NO_ITEMS
-  )
+    )
+    detailByThread.set(thread, detail)
+  }
+  return detail
 }
 
 function useRuns(thread: ThreadItem[], sidecarRuns: Record<string, ThreadItem[]>): Record<string, ThreadItem[]> {

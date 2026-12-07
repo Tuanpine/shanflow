@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { join } from 'path'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'fs'
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync } from 'fs'
 import type { FileChange, TimelineGloss, TimelinePoint, TimelinePointFile } from '@shared/protocol'
 import { atomicWriteSync } from '../platform/atomic-write'
 import { logger } from '../platform/logger'
@@ -17,6 +17,16 @@ export interface TimelinePointRecord {
   files: FileChange[]
 }
 
+export interface TimelinePointSummary extends Omit<TimelinePointRecord, 'files'> {
+  files: Array<Omit<FileChange, 'hunks'>>
+}
+
+interface StoredPoint {
+  point: TimelinePointSummary
+  offset: number
+  length: number
+}
+
 const EMPTY_GLOSS: TimelineGloss = { state: 'none' }
 
 const GLOSS_FLUSH_MS = 100
@@ -25,8 +35,10 @@ const RETENTION_MS = 30 * 24 * 60 * 60 * 1000
 
 const REPRUNE_INTERVAL_MS = 24 * 60 * 60 * 1000
 
+const NEWLINE = 0x0a
+
 export class TimelineStore {
-  private readonly points = new Map<string, TimelinePointRecord[]>()
+  private readonly points = new Map<string, StoredPoint[]>()
   private readonly glosses = new Map<string, Record<string, TimelineGloss>>()
   private readonly glossFlushTimers = new Map<string, NodeJS.Timeout>()
   private readonly prunedAt = new Map<string, number>()
@@ -37,10 +49,13 @@ export class TimelineStore {
     const points = this.load(projectId)
     if (Date.now() - (this.prunedAt.get(projectId) ?? 0) > REPRUNE_INTERVAL_MS)
       this.prune(projectId, points)
-    points.push(record)
+    const line = JSON.stringify(record)
     try {
       mkdirSync(this.dir, { recursive: true })
-      appendFileSync(this.pointsPath(projectId), JSON.stringify(record) + '\n', 'utf8')
+      const path = this.pointsPath(projectId)
+      const offset = existsSync(path) ? statSync(path).size : 0
+      appendFileSync(path, line + '\n', 'utf8')
+      points.push({ point: summarize(record), offset, length: Buffer.byteLength(line) })
     } catch (err) {
       tmlog.error(`append failed for project ${projectId}:`, err)
     }
@@ -63,12 +78,20 @@ export class TimelineStore {
     }
   }
 
-  list(projectId: string): TimelinePointRecord[] {
-    return [...this.load(projectId)]
+  list(projectId: string): TimelinePointSummary[] {
+    return this.load(projectId).map((p) => p.point)
   }
 
   find(projectId: string, pointId: string): TimelinePointRecord | undefined {
-    return this.load(projectId).find((p) => p.pointId === pointId)
+    const stored = this.load(projectId).find((p) => p.point.pointId === pointId)
+    if (!stored) return undefined
+    try {
+      const line = readRange(this.pointsPath(projectId), stored.offset, stored.length)
+      return JSON.parse(line.toString('utf8')) as TimelinePointRecord
+    } catch (err) {
+      tmlog.error(`point read failed for project ${projectId}:`, err)
+      return undefined
+    }
   }
 
   gloss(projectId: string, pointId: string): TimelineGloss {
@@ -103,7 +126,7 @@ export class TimelineStore {
     }
   }
 
-  toTimelinePoint(projectId: string, r: TimelinePointRecord, liveGloss?: TimelineGloss): TimelinePoint {
+  toTimelinePoint(projectId: string, r: TimelinePointSummary, liveGloss?: TimelineGloss): TimelinePoint {
     const files: TimelinePointFile[] = r.files.map((f) => ({
       path: f.path,
       fileName: f.fileName,
@@ -135,47 +158,63 @@ export class TimelineStore {
     return join(this.dir, `${projectId}.gloss.json`)
   }
 
-  private load(projectId: string): TimelinePointRecord[] {
+  private load(projectId: string): StoredPoint[] {
     let cached = this.points.get(projectId)
     if (cached) return cached
-    cached = []
-    try {
-      if (existsSync(this.pointsPath(projectId))) {
-        for (const line of readFileSync(this.pointsPath(projectId), 'utf8').split('\n')) {
-          if (!line.trim()) continue
-          try {
-            cached.push(JSON.parse(line) as TimelinePointRecord)
-          } catch {
-          }
-        }
-      }
-    } catch (err) {
-      tmlog.error(`read failed for project ${projectId}:`, err)
-    }
+    cached = this.readPoints(projectId)
     this.prune(projectId, cached)
     this.points.set(projectId, cached)
     return cached
   }
 
-  private prune(projectId: string, points: TimelinePointRecord[]): void {
+  private readPoints(projectId: string): StoredPoint[] {
+    const out: StoredPoint[] = []
+    let buf: Buffer
+    try {
+      if (!existsSync(this.pointsPath(projectId))) return out
+      buf = readFileSync(this.pointsPath(projectId))
+    } catch (err) {
+      tmlog.error(`read failed for project ${projectId}:`, err)
+      return out
+    }
+    for (let start = 0; start < buf.length; ) {
+      const nl = buf.indexOf(NEWLINE, start)
+      const end = nl < 0 ? buf.length : nl
+      const stored = parseLine(buf, start, end)
+      if (stored) out.push(stored)
+      start = end + 1
+    }
+    return out
+  }
+
+  private prune(projectId: string, points: StoredPoint[]): void {
     this.prunedAt.set(projectId, Date.now())
     const cutoff = Date.now() - RETENTION_MS
-    const keep = points.filter((p) => p.at >= cutoff)
-    if (keep.length === points.length) return
-    const pruned = points.length - keep.length
-    points.splice(0, points.length, ...keep)
+    const firstKept = points.findIndex((p) => p.point.at >= cutoff)
+    const pruned = firstKept < 0 ? points.length : firstKept
+    if (pruned === 0) return
+    const start = points[pruned]?.offset ?? Infinity
+    points.splice(0, pruned)
     tmlog.debug(`pruned ${pruned} aged points for project ${projectId}`)
+    if (this.rewriteTail(projectId, start)) for (const p of points) p.offset -= start
+    this.pruneGlosses(projectId, points)
+  }
+
+  private rewriteTail(projectId: string, start: number): boolean {
     try {
-      mkdirSync(this.dir, { recursive: true })
-      atomicWriteSync(
-        this.pointsPath(projectId),
-        keep.map((p) => JSON.stringify(p)).join('\n') + (keep.length ? '\n' : '')
-      )
+      const path = this.pointsPath(projectId)
+      const size = statSync(path).size
+      atomicWriteSync(path, start < size ? readRange(path, start, size - start) : '')
+      return true
     } catch (err) {
       tmlog.error(`prune rewrite failed for project ${projectId}:`, err)
+      return false
     }
+  }
+
+  private pruneGlosses(projectId: string, points: StoredPoint[]): void {
     const glosses = this.loadGlosses(projectId)
-    const keepIds = new Set(keep.map((p) => p.pointId))
+    const keepIds = new Set(points.map((p) => p.point.pointId))
     let glossDropped = false
     for (const id of Object.keys(glosses))
       if (!keepIds.has(id)) {
@@ -199,4 +238,29 @@ export class TimelineStore {
     this.glosses.set(projectId, cached)
     return cached
   }
+}
+
+function summarize(record: TimelinePointRecord): TimelinePointSummary {
+  return { ...record, files: record.files.map(({ hunks: _hunks, ...file }) => file) }
+}
+
+function parseLine(buf: Buffer, start: number, end: number): StoredPoint | undefined {
+  const line = buf.toString('utf8', start, end)
+  if (!line.trim()) return undefined
+  try {
+    return { point: summarize(JSON.parse(line) as TimelinePointRecord), offset: start, length: end - start }
+  } catch {
+    return undefined
+  }
+}
+
+function readRange(path: string, offset: number, length: number): Buffer {
+  const buf = Buffer.alloc(length)
+  const fd = openSync(path, 'r')
+  try {
+    readSync(fd, buf, 0, length, offset)
+  } finally {
+    closeSync(fd)
+  }
+  return buf
 }

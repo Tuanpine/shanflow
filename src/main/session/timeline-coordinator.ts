@@ -88,10 +88,10 @@ export class TimelineCoordinator {
     const session = this.ports.sessionStore.getSession(sessionId)
     if (!session) return { accepted: false }
     const projectId = session.projectId
-    const record = this.ports.timeline.find(projectId, pointId)
-    if (!record) return { accepted: false }
     if (this.inflight.has(pointId)) return { accepted: false }
     if (this.ports.timeline.gloss(projectId, pointId).state === 'ready') return { accepted: false }
+    const record = this.ports.timeline.find(projectId, pointId)
+    if (!record) return { accepted: false }
     void this.generate(projectId, record)
     return { accepted: true }
   }

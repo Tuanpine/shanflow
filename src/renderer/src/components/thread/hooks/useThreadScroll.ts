@@ -4,7 +4,7 @@ import type { ThreadItem } from '../../../store'
 import { blockKey } from '../blocks'
 import { useFollow } from './useFollow'
 import { useThreadWindow } from './useThreadWindow'
-import { turnAtTop, usePromptJump, useStickyTurn } from './useStickyTurn'
+import { SHOW_TURN_STICKY, turnAtTop, usePromptJump, useStickyTurn } from './useStickyTurn'
 import { useThreadNav } from './useThreadNav'
 import { useThreadScrollbar } from './useThreadScrollbar'
 import { promptBefore } from './passage'
@@ -33,7 +33,7 @@ export function useThreadScroll(sessionId: string, items: ThreadItem[], live: bo
   const onScroll = (): void => {
     const el = scrollRef.current!
     scrolledTo(el.scrollTop, onScrollUpdate())
-    sticky.updateSticky(el, view.start)
+    if (SHOW_TURN_STICKY) sticky.updateSticky(el, view.start)
   }
 
   return [

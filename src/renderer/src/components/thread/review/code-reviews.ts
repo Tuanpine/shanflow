@@ -28,8 +28,17 @@ export function withoutCodeReview(items: ThreadItem[]): { items: ThreadItem[]; r
   return { items: items.filter((it) => !isCodeReviewItem(it) || isReviewUpdate(it)), review }
 }
 
-const reviewSteps = (items: ThreadItem[] | undefined): ThreadItem[] =>
-  (items ?? []).filter((it) => (isCodeReviewItem(it) && counts(it)) || isFix(it))
+const stepsByThread = new WeakMap<ThreadItem[], ThreadItem[]>()
+
+export function reviewSteps(items: ThreadItem[] | undefined): ThreadItem[] {
+  if (!items) return []
+  let steps = stepsByThread.get(items)
+  if (!steps) {
+    steps = items.filter((it) => (isCodeReviewItem(it) && counts(it)) || isFix(it))
+    stepsByThread.set(items, steps)
+  }
+  return steps
+}
 
 const promptItem = (items: ThreadItem[] | undefined): ThreadItem | undefined =>
   items?.findLast((it) => it.role === 'user' && !it.steer && !it.steeredIn)

@@ -83,8 +83,8 @@ export function sessionAsks(
   threads: Record<string, ThreadItem[]>
 ): Record<string, string> {
   const asks: Record<string, string> = {}
-  for (const [id, status] of Object.entries(statuses)) {
-    const ask = sessionAsk(status, threads[id])
+  for (const id in statuses) {
+    const ask = sessionAsk(statuses[id], threads[id])
     if (ask) asks[id] = ask
   }
   return asks

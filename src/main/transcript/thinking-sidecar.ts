@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { app } from 'electron'
 import { join } from 'path'
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'fs'
 import { appendFile } from 'fs/promises'
 import type { FrameContentBlock } from '../history/transcript-frame'
 
@@ -54,16 +54,23 @@ export function recordThinking(sessionId: string, rec: ThinkingRecord): void {
   }
 }
 
+let last: { sessionId: string; size: number; mtimeMs: number; map: ThinkingSidecar } | undefined
+
 export function loadThinkingSidecar(sessionId: string): ThinkingSidecar {
-  const map: ThinkingSidecar = new Map()
-  let raw: string
   try {
     const f = file(sessionId)
-    if (!existsSync(f)) return map
-    raw = readFileSync(f, 'utf8')
+    const st = statSync(f, { throwIfNoEntry: false })
+    if (!st) return new Map()
+    if (last?.sessionId === sessionId && last.size === st.size && last.mtimeMs === st.mtimeMs) return last.map
+    last = { sessionId, size: st.size, mtimeMs: st.mtimeMs, map: parseSidecar(readFileSync(f, 'utf8')) }
+    return last.map
   } catch {
-    return map
+    return new Map()
   }
+}
+
+function parseSidecar(raw: string): ThinkingSidecar {
+  const map: ThinkingSidecar = new Map()
   for (const line of raw.split('\n')) {
     if (!line.trim()) continue
     try {
@@ -89,6 +96,7 @@ export function hydrateThinking(
 }
 
 export function discardThinkingSidecar(sessionId: string): void {
+  if (last?.sessionId === sessionId) last = undefined
   try {
     const f = file(sessionId)
     if (existsSync(f)) rmSync(f)

@@ -32,11 +32,20 @@ export function stepWorkspace(s: AppState, dir: 1 | -1): void {
   s.flashHint(`Workspace: ${to.name}`, 2000)
 }
 
+const rowOf = (id: string): HTMLElement | null => document.querySelector<HTMLElement>(`[data-session="${CSS.escape(id)}"]`)
+
+export function withSessionRow(s: AppState, id: string, act: (row: HTMLElement) => void): void {
+  const row = rowOf(id)
+  if (row) return act(row)
+  if (id === s.activeId) revealSession(s, act)
+}
+
 export function renameActive(s: AppState): void {
-  const row = s.activeId ? document.querySelector<HTMLElement>(`[data-session="${CSS.escape(s.activeId)}"]`) : null
-  if (!row) return
-  row.focus()
-  row.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, cancelable: true }))
+  if (!s.activeId) return
+  withSessionRow(s, s.activeId, (row) => {
+    row.focus()
+    row.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, cancelable: true }))
+  })
 }
 
 function unhide(s: AppState, session: AppState['sessions'][number]): void {
@@ -58,7 +67,7 @@ export function revealSession(s: AppState, then?: (row: HTMLElement) => void): v
   else if (!s.sidebarOpen) s.toggleSidebar()
   log('session.reveal', { id: session?.id })
   requestAnimationFrame(() => {
-    const row = session ? document.querySelector<HTMLElement>(`[data-session="${CSS.escape(session.id)}"]`) : null
+    const row = session ? rowOf(session.id) : null
     if (!row) return void focusRegion('sidebar')
     row.focus()
     row.scrollIntoView({ block: 'nearest' })

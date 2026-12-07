@@ -11,12 +11,13 @@ import {
 } from 'fs'
 import { dirname } from 'path'
 
-export function atomicWriteSync(path: string, data: string): void {
+export function atomicWriteSync(path: string, data: string | Buffer): void {
   const tmp = `${path}.tmp`
   rmSync(tmp, { force: true })
   const fd = openSync(tmp, 'wx')
   try {
-    writeSync(fd, data, null, 'utf8')
+    if (typeof data === 'string') writeSync(fd, data, null, 'utf8')
+    else writeSync(fd, data)
     fsyncSync(fd)
   } finally {
     closeSync(fd)

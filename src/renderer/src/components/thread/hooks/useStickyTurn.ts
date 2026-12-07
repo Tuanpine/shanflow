@@ -8,6 +8,8 @@ import type { Follow } from './useFollow'
 
 const log = trace('sticky')
 
+export const SHOW_TURN_STICKY = false
+
 let jumpHere: (() => void) | undefined
 
 export function jumpToPrompt(): boolean {

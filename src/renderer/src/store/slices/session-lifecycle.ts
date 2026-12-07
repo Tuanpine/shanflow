@@ -17,6 +17,7 @@ import type { ComposerDoc, HeldFile } from '../types'
 import { trace } from '../../components/lib/trace'
 import type { StoreGet, StoreSet } from './kit'
 import { seedSendTrust } from './messaging'
+import { keptSessions } from '../kept-sessions'
 import { sessionStatus } from '../session-status'
 import { sessionsForProject, shownTopIds } from '../session-sort'
 import { usage } from '../../usage'
@@ -193,11 +194,9 @@ export function adoptTitleFromPromptImpl(set: StoreSet, id: string, text: string
 export async function refreshSessionsImpl(set: StoreSet, get: StoreGet): Promise<void> {
   const fresh = await api.listSessions()
   set((s) => {
-    const localGroup = new Map(s.sessions.map((x) => [x.id, x.groupId]))
-    const sessions = fresh.map((x) =>
-      localGroup.has(x.id) ? { ...x, groupId: localGroup.get(x.id) } : x
-    )
-    return { sessions, sendTrust: seedSendTrust(s.sendTrust, fresh) }
+    const sessions = keptSessions(s.sessions, fresh)
+    const sendTrust = seedSendTrust(s.sendTrust, fresh)
+    return sessions === s.sessions && sendTrust === s.sendTrust ? s : { sessions, sendTrust }
   })
   get().applyPresence(await api.listRunning())
 }

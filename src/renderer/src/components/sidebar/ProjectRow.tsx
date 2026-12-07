@@ -212,7 +212,7 @@ export function ProjectRow({ project, filter = '' }: { project: Project; filter?
               </div>
             ))}
           </>
-        ) : (
+        ) : open ? (
           <>
             {making && <WorktreeMakingRow name={making.name} branch={making.branch} />}
             {top.map((b) =>
@@ -258,7 +258,7 @@ export function ProjectRow({ project, filter = '' }: { project: Project; filter?
               </div>
             )}
           </>
-        )}
+        ) : null}
       </div>
     </div>
   )

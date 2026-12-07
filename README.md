@@ -7,7 +7,7 @@ Free, for macOS and Windows. **[Download it at shanflow.dev](https://shanflow.de
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-ink.webp">
-  <img alt="ShanFlow with Claude and Codex sessions side by side in one sidebar" src=".github/assets/hero-paper.webp">
+  <img alt="ShanFlow with Claude, Codex and Antigravity sessions side by side in one sidebar" src=".github/assets/hero-paper.webp">
 </picture>
 
 ## What it does

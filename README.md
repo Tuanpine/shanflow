@@ -3,7 +3,8 @@
 **A calm desktop workspace for Claude Code, Codex and Antigravity.** Hand real work to a coding agent, run several at once, and
 stay focused while they work.
 
-Free, for macOS and Windows. **[Download it at shanflow.dev](https://shanflow.dev)**
+Free, for macOS and Windows. **[Download it at shanflow.dev](https://shanflow.dev)** On Linux, [build it from
+source](#building).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-ink.webp">

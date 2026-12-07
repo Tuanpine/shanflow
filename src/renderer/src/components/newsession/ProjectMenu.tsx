@@ -8,6 +8,7 @@ import './setup-strip.css'
 import { isComposing } from '../lib/keyboard'
 import { homeRelative } from '../settings/ProjectGeneralPanel'
 import { PLAYGROUND_NAME, playgroundDir, playgroundListed } from '../../store/playground'
+import { usePopFit } from './pop-fit'
 
 const RECENT_N = 6
 
@@ -53,6 +54,8 @@ export function ProjectMenu({ projects, selected, firstRun, playgroundPicked, on
   const wrapRef = useRef<HTMLSpanElement>(null)
   const pickRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const popRef = useRef<HTMLDivElement>(null)
+  const fit = usePopFit(popRef, open)
   const byKey = useRef(false)
   const ordered = useMemo(() => byRecency(projects, sessions), [projects, sessions])
   const query = find.trim().toLowerCase()
@@ -161,7 +164,7 @@ export function ProjectMenu({ projects, selected, firstRun, playgroundPicked, on
         <ChevronDown className="chev" />
       </button>
       {open && (
-        <div className="ctl-pop pick-pop proj-pop open" role="menu" aria-label="Project">
+        <div ref={popRef} className={`ctl-pop pick-pop proj-pop open ${fit.className}`} style={fit.style} role="menu" aria-label="Project">
           {!firstRun && ordered.length > 1 && (
             <div className="pp-find">
               <FilterField

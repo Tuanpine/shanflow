@@ -47,6 +47,7 @@ export interface AppLifecycleDeps {
   reconcileLocalHistory(): void
   importSessions(): void
   quitting(via: 'user' | 'shutdown', busy: boolean): Promise<void> | undefined
+  installUpdate(): boolean
   shutdown: ShutdownTargets
 }
 
@@ -89,9 +90,11 @@ export function registerAppLifecycle(deps: AppLifecycleDeps): AppLifecycle {
   }
 
   app.on('before-quit', (e) => {
-    if (deps.quit.isConfirmed) return
-    if (opensSheet(deps.hasLiveWindow())) e.preventDefault()
-    else deps.quit.confirm()
+    if (!deps.quit.isConfirmed) {
+      if (opensSheet(deps.hasLiveWindow())) return e.preventDefault()
+      deps.quit.confirm()
+    }
+    if (deps.installUpdate()) e.preventDefault()
   })
 
   let draining = false

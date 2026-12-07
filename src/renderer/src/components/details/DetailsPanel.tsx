@@ -175,7 +175,7 @@ function ChangesSection({ session }: { session: Session }) {
             aria-disabled={!!why}
             data-tip={why ?? undefined}
             onClick={() => {
-              if (!why) void openReview('pr')
+              if (!why) void openReview('commit')
             }}
           >
             Draft PR…

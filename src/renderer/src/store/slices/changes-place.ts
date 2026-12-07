@@ -47,7 +47,7 @@ function sessionView(s: State): { view?: 'session' } {
 function openAt(set: StoreSet, get: StoreGet, at: InAppPlacement, intent?: ReviewOpenIntent): Promise<void> {
   const s = get()
   const id = s.activeId
-  log('openReview', { at, intent: intent ? (intent === 'pr' ? 'pr' : 'file') : null })
+  log('openReview', { at, intent: intent ? (intent === 'commit' ? 'commit' : 'file') : null })
   s.showSide()
   s.rememberPlacement('changes', at)
   set({

@@ -33,7 +33,7 @@ export function NewSession() {
   const selected = playground ? undefined : (projects.find((p) => p.id === selectedProjectId) ?? projects[0])
 
   const engine = useStore(newViewEngine)
-  const cx = useComposer({ projectId: playground ? PLAYGROUND_ID : (selected?.id ?? ''), isolation, engine })
+  const cx = useComposer({ projectId: playground ? PLAYGROUND_ID : (selected?.id ?? ''), isolation: selected ? isolation : null, engine })
   const sendStarter = (text: string): void => {
     cx.rich.current?.setValue(text)
     cx.onSend()

@@ -48,29 +48,57 @@ function placeOf(get: StoreGet, projectId: ProjectId): { isolation?: IsolationSe
   return wt ? { isolation: { adoptPath: wt.path, name: wt.name, branch: wt.branch, base: '', createBranch: false } } : {}
 }
 
-export async function startSessionImpl(
-  set: StoreSet,
-  get: StoreGet,
-  args: StartSessionArgs
-): Promise<void> {
-  const { prompt, opts } = args
-  const { images, files, held, doc, engine } = opts ?? {}
+let starting = false
+
+export async function startSessionImpl(set: StoreSet, get: StoreGet, args: StartSessionArgs): Promise<void> {
+  if (starting) return
+  starting = true
+  try {
+    await startOnce(set, get, args)
+  } finally {
+    starting = false
+  }
+}
+
+function giveBack(set: StoreSet, get: StoreGet, args: StartSessionArgs): void {
+  const doc = args.opts?.doc
+  if (!doc) return
+  if (get().view === 'new') set({ pendingRestore: { doc, focus: true } })
+  else get().restoreDoc(`new:${args.projectId}`, doc)
+}
+
+interface Created {
+  session: Session
+  projectId: ProjectId
+  mcpOff: string[] | undefined
+}
+
+async function create(get: StoreGet, args: StartSessionArgs): Promise<Created | null> {
+  const { images, files, held, engine } = args.opts ?? {}
   const projectId = args.projectId === PLAYGROUND_ID ? await playgroundProject(get) : args.projectId
-  if (!projectId) return
-  const { groupId, isolation = opts?.isolation } = placeOf(get, projectId)
+  if (!projectId) return null
+  const { groupId, isolation = args.opts?.isolation } = placeOf(get, projectId)
   log('startSession', { projectId, engine, isolated: !!isolation, images: images?.length ?? 0, files: files?.length ?? 0, held: held?.length ?? 0 })
   const { setup, mcpOff } = newViewSetup(get, projectId, engine)
   const listed = get().worktrees[projectId]
-  let session: Session
   try {
-    session = await api.createSession(projectId, undefined, isolation, setup)
+    let session = await api.createSession(projectId, undefined, isolation, setup)
     if (groupId && (await api.assignSessionToGroup(session.id, groupId)).ok) session = { ...session, groupId }
     newWorktreeOnTop(get, projectId, listed, session)
+    return { session, projectId, mcpOff }
   } catch (err) {
     log.error('startSession.err', { projectId, err: readable(err) })
     get().flashHint(readable(err), 6000)
-    return
+    return null
   }
+}
+
+async function startOnce(set: StoreSet, get: StoreGet, args: StartSessionArgs): Promise<void> {
+  const { prompt, opts } = args
+  const { images, files, held, doc } = opts ?? {}
+  const created = await create(get, args)
+  if (!created) return giveBack(set, get, args)
+  const { session, projectId, mcpOff } = created
   log('startSession.ok', { sid: session.id, projectId, mcpOff: mcpOff?.length })
   if (mcpOff) await api.setSessionMcpDisabled(session.id, mcpOff)
   set((s) => ({
@@ -79,6 +107,7 @@ export async function startSessionImpl(
     newOpts: NEW_OPTS,
     newPlace: null,
     firstRun: false,
+    playgroundPicked: false,
     ...(mcpOff ? { mcpDisabled: { ...s.mcpDisabled, [session.id]: mcpOff } } : {}),
     sessions: [session, ...s.sessions.filter((x) => x.id !== session.id)],
     activeId: session.id,

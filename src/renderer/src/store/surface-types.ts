@@ -22,7 +22,7 @@ export interface FilesFile {
   compare?: string | undefined
 }
 
-export type ReviewOpenIntent = 'pr' | { file: string; change?: number }
+export type ReviewOpenIntent = 'commit' | { file: string; change?: number }
 
 export type SettingsTab =
   | 'general'

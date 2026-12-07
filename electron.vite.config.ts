@@ -14,6 +14,7 @@ const APP_FLAVOR = process.env.APP_FLAVOR === 'shanflow' ? 'shanflow' : 'prime'
 const CHANNEL_ENV = process.env.RELEASE_CHANNEL
 const RELEASE_CHANNEL = CHANNEL_ENV === 'eap' || CHANNEL_ENV === 'stable' ? CHANNEL_ENV : 'none'
 const API_URL = process.env.SHANFLOW_API_URL || 'https://api.shanflow.dev'
+const UPDATE_FEED_URL = process.env.SHANFLOW_UPDATE_FEED_URL || 'https://downloads.shanflow.dev/eap/'
 
 function isShipping(command: string): boolean {
   return command === 'build' && process.env.HARDEN !== '0'
@@ -84,7 +85,8 @@ const configFor = (command: string): UserConfig => ({
       __APP_FLAVOR__: JSON.stringify(APP_FLAVOR),
       __RELEASE_CHANNEL__: JSON.stringify(RELEASE_CHANNEL),
       __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
-      __API_URL__: JSON.stringify(API_URL)
+      __API_URL__: JSON.stringify(API_URL),
+      __UPDATE_FEED_URL__: JSON.stringify(UPDATE_FEED_URL)
     },
     resolve: {
       alias: {

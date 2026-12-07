@@ -55,14 +55,14 @@ export function PanelIntegrate({
   vcs,
   turnRunning,
   pushBusy,
-  onReview,
+  onCommit,
   onOpenPr,
   onPush
 }: {
   vcs: VcsState | null
   turnRunning: boolean
   pushBusy: boolean
-  onReview: () => void
+  onCommit: () => void
   onOpenPr: () => void
   onPush: () => void | Promise<void>
 }): React.JSX.Element {
@@ -89,10 +89,10 @@ export function PanelIntegrate({
             className="btn int-btn"
             onClick={() => {
               setPop(null)
-              onReview()
+              onCommit()
             }}
           >
-            Review changes
+            Commit
           </button>
           {hasCaret && (
             <button

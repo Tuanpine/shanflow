@@ -84,7 +84,7 @@ export function NextStepForm({
     }
     remember(CLICKED_KEY, id)
     setDone(true)
-    void useStore.getState().openReview('pr')
+    void useStore.getState().openReview('commit')
   }
 
   const close = (): void => {

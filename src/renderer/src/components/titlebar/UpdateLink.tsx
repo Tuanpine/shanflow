@@ -5,7 +5,19 @@ export function UpdateLink() {
   const update = useStore((s) =>
     s.view === "firstrun" ? null : s.availableUpdate,
   );
+  const restart = useStore((s) => s.restartToUpdate);
   if (!update) return null;
+  if (update.ready)
+    return (
+      <button
+        type="button"
+        className="tb-btn tb-update"
+        onClick={restart}
+        data-tip={`ShanFlow ${update.version} is ready`}
+      >
+        Restart to update
+      </button>
+    );
   return (
     <a
       className="tb-btn tb-update"

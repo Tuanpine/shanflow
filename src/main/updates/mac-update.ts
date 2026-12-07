@@ -1,0 +1,70 @@
+// Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import type { AvailableUpdate, ReleaseChannel } from "@shared/protocol";
+import { logger } from "../platform/logger";
+
+const log = logger("updates");
+
+export interface MacUpdater {
+  download(): Promise<unknown>;
+  onReady(listener: (version: string) => void): void;
+  onError(listener: (err: unknown) => void): void;
+  install(): void;
+}
+
+export const updatesItself = (
+  platform: NodeJS.Platform,
+  channel: ReleaseChannel,
+): boolean => platform === "darwin" && channel !== "dev";
+
+export class MacUpdate {
+  private latest: AvailableUpdate | null = null;
+  private ready: AvailableUpdate | null = null;
+  private restartAsked = false;
+  private installing = false;
+
+  public constructor(
+    private readonly updater: MacUpdater,
+    private readonly onReady: (update: AvailableUpdate) => void,
+  ) {
+    updater.onReady((version) => this.readied(version));
+    updater.onError((err) =>
+      log.info("the update could not be downloaded; the link stays", err),
+    );
+  }
+
+  public found(update: AvailableUpdate): void {
+    this.latest = update;
+    this.ready = null;
+    this.restartAsked = false;
+    void this.updater.download().catch(() => undefined);
+  }
+
+  public current(): AvailableUpdate | null {
+    return this.ready;
+  }
+
+  public restart(quit: () => void): void {
+    if (!this.ready) return;
+    this.restartAsked = true;
+    quit();
+  }
+
+  public quitDismissed(): void {
+    this.restartAsked = false;
+  }
+
+  public installOnQuit(): boolean {
+    if (!this.restartAsked || this.installing) return false;
+    this.installing = true;
+    log.info(`restarting into ${this.ready?.version}`);
+    this.updater.install();
+    return true;
+  }
+
+  private readied(version: string): void {
+    if (!this.latest) return;
+    this.ready = { ...this.latest, version, ready: true };
+    log.info(`version ${version} is downloaded`);
+    this.onReady(this.ready);
+  }
+}

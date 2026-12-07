@@ -245,6 +245,7 @@ export const createShellSlice: Slice<ShellSlice> = (set, get) => ({
   },
   dismissQuitSheet: () => {
     set({ quitSheet: null })
+    api.dismissQuit().catch(() => {})
   }
 })
 

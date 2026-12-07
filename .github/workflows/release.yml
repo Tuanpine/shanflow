@@ -52,6 +52,8 @@ jobs:
     environment: ${{ github.ref_type == 'tag' && 'signing' || '' }}
     env:
       FILE: ShanFlow-${{ needs.version.outputs.version }}-arm64.dmg
+      # electron-builder's mac zip: the in-app update downloads it.
+      ZIP: ShanFlow-${{ needs.version.outputs.version }}-arm64-mac.zip
       SIGN: ${{ github.ref_type == 'tag' }}
       SIGN_ID: 'Developer ID Application: Loi Huu Mai (SQ9KLD7RY2)'
       # Not secrets: they name the notarization key; the key itself is APPLE_API_KEY_P8.
@@ -129,9 +131,21 @@ jobs:
             --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER" --wait --timeout 30m
           xcrun stapler staple "dist/$FILE"
           spctl -a -vv -t open --context context:primary-signature "dist/$FILE"
+      - name: Take the update zip
+        run: cp "release/shanflow/$ZIP" dist/
+      - name: Check the update zip's signature
+        if: env.SIGN == 'true'
+        run: |
+          x=$(mktemp -d)
+          ditto -x -k "dist/$ZIP" "$x"
+          codesign --verify --deep --strict "$x/ShanFlow.app"
+          codesign -dvv "$x/ShanFlow.app" 2>&1 | grep -F "Authority=$SIGN_ID"
+          # publish.mjs writes the Mac update feed only for a build that carries this marker.
+          printf '%s\n' "$SIGN_ID" > dist/SIGNED
       - name: Checksum
         run: |
           size=$(stat -f %z "dist/$FILE"); echo "$FILE: $size bytes"
+          echo "$ZIP: $(stat -f %z "dist/$ZIP") bytes"
           node .github/scripts/checksum.mjs "dist/$FILE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

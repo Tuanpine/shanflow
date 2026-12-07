@@ -116,6 +116,14 @@
 :is(.where-row, .eng-add-wrap) .ctl-pop.pick-pop.open {
   display: block;
 }
+:is(.where-row, .eng-add-wrap) .ctl-pop.pick-pop.fit-left {
+  left: auto;
+  right: 0;
+}
+:is(.where-row, .eng-add-wrap) .ctl-pop.pick-pop.fit-up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
 :is(.where-row, .eng-add-wrap) .m-row {
   display: flex;
   flex-direction: column;
@@ -268,7 +276,7 @@
   visibility: hidden;
 }
 .wtname-pop .wt-list {
-  max-height: 240px;
+  max-height: max(96px, calc(240px - var(--pop-cut, 0px)));
   overflow-y: auto;
 }
 .wtname-pop .m-row[aria-checked='true'] {
@@ -301,7 +309,7 @@
   padding: 2px 2px 6px;
 }
 .proj-pop .pp-list {
-  max-height: 186px;
+  max-height: max(96px, calc(186px - var(--pop-cut, 0px)));
   overflow-y: auto;
 }
 .proj-pop .pp-list .bp-lbl:not(:first-child) {
@@ -393,6 +401,6 @@
   text-overflow: ellipsis;
 }
 .branch-pop .bp-list {
-  max-height: 240px;
+  max-height: max(96px, calc(240px - var(--pop-cut, 0px)));
   overflow-y: auto;
 }

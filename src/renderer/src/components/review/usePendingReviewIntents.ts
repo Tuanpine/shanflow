@@ -14,9 +14,10 @@ export function usePendingReviewIntents(
   const pendingOpen = useStore((s) => s.pendingReviewOpen)
   useEffect(() => {
     if (pendingOpen == null) return
-    if (pendingOpen === 'pr' && activeId) {
+    if (pendingOpen === 'commit' && activeId) {
       useStore.getState().snapshotCommitBaseline(activeId)
       setDockOpen(true)
+      document.querySelector<HTMLElement>('.rw-commit textarea')?.focus()
     } else if (typeof pendingOpen === 'object') openOnFile(pendingOpen.file, pendingOpen.change)
     useStore.setState({ pendingReviewOpen: null })
   }, [pendingOpen, activeId, setDockOpen, openOnFile])

@@ -3,13 +3,14 @@ import { app } from 'electron'
 import { AGY_SIGN_IN_TERMINAL, CLAUDE_SIGN_IN_TERMINAL, type QuitProcess, type SignInShell } from '@shared/protocol'
 import type { HandlerContext, HandlersFor } from '../handler-context'
 
-export function quitHandlers(ctx: HandlerContext): HandlersFor<'confirmQuit' | 'quitProcesses'> {
+export function quitHandlers(ctx: HandlerContext): HandlersFor<'confirmQuit' | 'dismissQuit' | 'quitProcesses'> {
   return {
     confirmQuit: async (action: 'quit' | 'compact-then-quit') => {
       if (action === 'compact-then-quit') await ctx.manager.engine.compactLargeSessions()
       ctx.quit.confirm()
       app.quit()
     },
+    dismissQuit: async () => ctx.updates.quitDismissed(),
     quitProcesses: () => quitProcesses(ctx)
   }
 }

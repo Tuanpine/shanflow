@@ -7,7 +7,7 @@ import { type FileContent, sessionRoot } from '@shared/protocol'
 import { SessionManager } from './session/session-manager'
 import { wireTerminals } from './boot/terminal-wiring'
 import { SmartRunManager } from './smart-run/smart-run-manager'
-import { wireUpdateCheck } from './boot/update-wiring'
+import { wireUpdates } from './boot/update-wiring'
 import { claudeSignInCounter, wireAnalytics } from './boot/analytics-wiring'
 import { UsageEventTap } from './analytics/usage-event-tap'
 import { signedInOnce } from './analytics/signed-in'
@@ -60,7 +60,7 @@ const ports = defaultPorts(resolveLoginShellEnv)
 ports.turnNotices = electronTurnNotices(showSession)
 ports.planUsage.recall(ports.planUsageCache?.get()?.usage.modelScoped ?? [])
 const nearLimit = wireNearLimit(ports, emit, ports.planUsage)
-const updates = wireUpdateCheck(ports.machine, emit)
+const updates = wireUpdates(ports.machine, emit)
 const analytics = wireAnalytics(ports.analytics)
 ports.usage = analytics
 const signedIn = signedInOnce(analytics)
@@ -236,6 +236,7 @@ const lifecycle = registerAppLifecycle({
   reconcileLocalHistory,
   importSessions: () => manager.projectAdmin.importAllSessions(),
   quitting: (via, busy) => analytics.quit(via, busy),
+  installUpdate: () => updates.installOnQuit(),
   shutdown: {
     disposeManager: () => {
       const gone = externalEngines(ports).flatMap((e) => e.dispose() ?? [])

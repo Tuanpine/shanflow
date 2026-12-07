@@ -11,6 +11,8 @@ import { ListHead, NoMatch, filterHit } from './ListHead'
 import './setup-strip.css'
 import { isComposing } from '../lib/keyboard'
 import { FactDot } from '../lib/FactDot'
+import { useEscape } from '../lib/overlay/escape'
+import { usePopFit } from './pop-fit'
 
 const UNBORN_TIP = 'Needs a first commit'
 const WORKTREE_TIP = 'Separate checkout for this session'
@@ -61,6 +63,11 @@ export function SetupStrip({ projectId, projectName, projectPath, taskText, onIs
   const rootRef = useRef<HTMLSpanElement>(null)
   const branchInputRef = useRef<HTMLInputElement>(null)
   const nameInputRef = useRef<HTMLInputElement>(null)
+  const namePopRef = useRef<HTMLDivElement>(null)
+  const branchPopRef = useRef<HTMLDivElement>(null)
+  const namePickRef = useRef<HTMLButtonElement>(null)
+  const branchPickRef = useRef<HTMLButtonElement>(null)
+  const byKey = useRef(false)
 
   function showSetup(info: WorktreeSetupInfo) {
     setSetup(info)
@@ -140,16 +147,22 @@ export function SetupStrip({ projectId, projectName, projectPath, taskText, onIs
       if (t instanceof Element && t.closest('.pick-wrap') && rootRef.current?.contains(t)) return
       setOpenPop(null)
     }
-    function onKey(e: globalThis.KeyboardEvent) {
-      if (e.key === 'Escape') setOpenPop(null)
-    }
     document.addEventListener('mousedown', onDoc)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDoc)
-      document.removeEventListener('keydown', onKey)
-    }
+    return () => document.removeEventListener('mousedown', onDoc)
   }, [openPop])
+
+  useEscape(openPop !== null, () => {
+    const pick = (openPop === 'name' ? namePickRef : branchPickRef).current
+    setOpenPop(null)
+    if (byKey.current) pick?.focus()
+    else (document.activeElement as HTMLElement | null)?.blur()
+  })
+  const nameFit = usePopFit(namePopRef, openPop === 'name')
+  const branchFit = usePopFit(branchPopRef, openPop === 'branch')
+  const toggle = (pop: 'name' | 'branch', detail: number): void => {
+    byKey.current = detail === 0
+    setOpenPop(openPop === pop ? null : pop)
+  }
 
   async function initGit() {
     setInitBusy(true)
@@ -282,18 +295,21 @@ export function SetupStrip({ projectId, projectName, projectPath, taskText, onIs
         <>
           <span className="pick-wrap">
             <button
+              ref={namePickRef}
               className="ghost wt-name-pick"
               aria-haspopup="menu"
               aria-expanded={openPop === 'name'}
               aria-label={`Worktree name: ${wtName}`}
               data-tip={NAME_PICK_TIP}
-              onClick={() => setOpenPop(openPop === 'name' ? null : 'name')}
+              onClick={(e) => toggle('name', e.detail)}
             >
               <span className="ws-name">{wtName === '' ? '…' : wtName}</span>
               <ChevronDown className="chev" />
             </button>
             <div
-              className={`ctl-pop pick-pop wtname-pop${openPop === 'name' ? ' open' : ''}`}
+              ref={namePopRef}
+              className={`ctl-pop pick-pop wtname-pop${openPop === 'name' ? ' open' : ''} ${nameFit.className}`}
+              style={nameFit.style}
               role="menu"
               aria-label="Worktree"
             >
@@ -341,19 +357,22 @@ export function SetupStrip({ projectId, projectName, projectPath, taskText, onIs
           </span>
           <span className="pick-wrap">
             <button
+              ref={branchPickRef}
               className="ghost branch-pick"
               aria-haspopup="menu"
               aria-expanded={openPop === 'branch'}
               aria-label={`Branch: ${branchName}`}
               data-tip={`Branch off ${base}`}
-              onClick={() => setOpenPop(openPop === 'branch' ? null : 'branch')}
+              onClick={(e) => toggle('branch', e.detail)}
             >
               <GitBranch className="gi" />
               <span className="ws-name">{branchName === '' ? 'wt/…' : branchName}</span>
               <ChevronDown className="chev" />
             </button>
             <div
-              className={`ctl-pop pick-pop branch-pop${openPop === 'branch' ? ' open' : ''}`}
+              ref={branchPopRef}
+              className={`ctl-pop pick-pop branch-pop${openPop === 'branch' ? ' open' : ''} ${branchFit.className}`}
+              style={branchFit.style}
               role="menu"
               aria-label="Branch"
             >

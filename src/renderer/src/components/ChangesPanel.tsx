@@ -114,8 +114,8 @@ function PanelFoot({ dock, activeId, listed }: { dock: ChangesDockVM; activeId: 
       vcs={dock.vcs}
       turnRunning={dock.turnRunning}
       pushBusy={dock.push.busy}
-      onReview={() => dock.openReview()}
-      onOpenPr={() => dock.openReview('pr')}
+      onCommit={() => dock.openReview('commit')}
+      onOpenPr={() => dock.openReview('commit')}
       onPush={dock.push.push}
     />
   )

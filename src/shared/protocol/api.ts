@@ -45,6 +45,7 @@ export interface CoreApi {
   rendererReady(): Promise<void>
 
   confirmQuit(action: 'quit' | 'compact-then-quit'): Promise<void>
+  dismissQuit(): Promise<void>
   quitProcesses(): Promise<QuitProcess[]>
 
   popupAppMenu(at?: { x: number; y: number }): Promise<void>

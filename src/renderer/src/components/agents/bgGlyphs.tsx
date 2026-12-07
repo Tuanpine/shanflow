@@ -98,33 +98,10 @@ export function DoneTick() {
 }
 
 export function FilterIcon({ filter }: { filter: 'all' | 'agent' | 'command' | 'monitor' | 'workflow' }) {
-  switch (filter) {
-    case 'all':
-      return (
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-          <path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3" />
-        </svg>
-      )
-    case 'agent':
-      return (
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-          <circle cx="8" cy="5" r="2.3" />
-          <path d="M3.5 13c.7-2.3 2.4-3.6 4.5-3.6s3.8 1.3 4.5 3.6" />
-        </svg>
-      )
-    case 'command':
-      return (
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-          <path d="M3.5 4.5l3.5 3.5-3.5 3.5M8.5 11.5h4" />
-        </svg>
-      )
-    case 'monitor':
-      return (
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-          <path d="M1.5 8h3l2-4 2.5 8 2-6 1.5 2h2" />
-        </svg>
-      )
-    case 'workflow':
-      return <WorkflowGlyph />
-  }
+  if (filter !== 'all') return <SpeciesMark kind={filter === 'agent' ? 'subagent' : filter} />
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
+      <path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3" />
+    </svg>
+  )
 }

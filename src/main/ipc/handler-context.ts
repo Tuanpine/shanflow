@@ -34,7 +34,7 @@ import type {
 import type { TerminalManager } from '../terminal/terminal-manager'
 import type { PtyCommand } from '../ports'
 import type { SmartRunManager } from '../smart-run/smart-run-manager'
-import type { UpdateCheck } from '../updates/update-check'
+import type { AppUpdates } from '../boot/update-wiring'
 import type { AnalyticsService } from '../analytics/analytics-service'
 import type { ChangesWatchRegistry } from '../changes/changes-watch-registry'
 import type { TimelineConsumers } from '../platform/push-consumers'
@@ -71,7 +71,7 @@ export interface HandlerContext {
   smartRuns: SmartRunManager
   schedules: ScheduleIpc
   remoteSync: RemoteSyncCoordinator
-  updates: UpdateCheck
+  updates: AppUpdates
   analytics: AnalyticsService
   quit: QuitGate
   watches: ChangesWatchRegistry

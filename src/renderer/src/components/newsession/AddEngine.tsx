@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { AgentEngine } from '@shared/protocol'
 import { ENGINE_IDS, ENGINE_NAME } from '@shared/engines'
 import type { EngineNeed } from '../../store/engine-ready'
 import { ENGINE_MARK } from '../icons'
 import { ENGINE_NEEDS, STATUS_WORD } from '../engines/engine-copy'
+import { usePopFit } from './pop-fit'
 import './setup-strip.css'
 
 const ADD = 'Add an engine'
@@ -22,13 +23,10 @@ export function AddEngine({ needs, onAdd }: Props) {
   const plus = useRef<HTMLButtonElement>(null)
   const pop = useRef<HTMLDivElement>(null)
   const byKey = useRef(false)
-  const [flip, setFlip] = useState(false)
   const rows = ENGINE_IDS.flatMap((engine, i) => (needs[i] ? [{ engine, need: needs[i] }] : []))
   const items = (): HTMLElement[] => [...wrap.current!.querySelectorAll<HTMLElement>('.eng-pop .m-row')]
 
-  useLayoutEffect(() => {
-    if (open) setFlip(plus.current!.getBoundingClientRect().left + pop.current!.getBoundingClientRect().width > document.documentElement.clientWidth - 8)
-  }, [open])
+  const fit = usePopFit(pop, open)
 
   useEffect(() => {
     if (!open) return
@@ -81,7 +79,7 @@ export function AddEngine({ needs, onAdd }: Props) {
         </svg>
       </button>
       {open && (
-        <div ref={pop} className={`ctl-pop pick-pop eng-pop open${flip ? ' flip' : ''}`} role="menu" aria-label={ADD}>
+        <div ref={pop} className={`ctl-pop pick-pop eng-pop open ${fit.className}`} style={fit.style} role="menu" aria-label={ADD}>
           <div className="bp-lbl">{ADD}</div>
           {rows.map(({ engine, need }) => {
             const Mark = ENGINE_MARK[engine]

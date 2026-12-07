@@ -10,6 +10,7 @@ const evlog = trace('event')
 export interface UpdateSlice {
   availableUpdate: AvailableUpdate | null
   loadAvailableUpdate(): Promise<void>
+  restartToUpdate(): void
 }
 
 export const createUpdateSlice: Slice<UpdateSlice> = (set) => ({
@@ -22,12 +23,17 @@ export const createUpdateSlice: Slice<UpdateSlice> = (set) => ({
     } catch (err) {
       log.warn('getAvailableUpdate-failed', { err: String(err) })
     }
+  },
+
+  restartToUpdate: () => {
+    log('restartToUpdate')
+    api.restartToUpdate().catch((err) => log.warn('restartToUpdate-failed', { err: String(err) }))
   }
 })
 
 export const updateEvents: EventHandlers<'update.available'> = {
   'update.available': (set, _get, e) => {
-    evlog('update.available', { version: e.update.version })
+    evlog('update.available', { version: e.update.version, ready: e.update.ready })
     set({ availableUpdate: e.update })
   }
 }

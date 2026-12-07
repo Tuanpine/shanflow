@@ -44,10 +44,6 @@
   position: relative;
   display: flex;
 }
-.eng-add-wrap .ctl-pop.pick-pop.flip {
-  left: auto;
-  right: 0;
-}
 .eng-pop .m-row .nm .mk {
   width: 16px;
   height: 16px;

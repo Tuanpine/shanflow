@@ -20,8 +20,10 @@ export type ReleaseChannel = 'dev' | 'eap' | 'stable'
 export interface AvailableUpdate {
   version: string
   url: string
+  ready?: boolean | undefined
 }
 
 export interface UpdateApi {
   getAvailableUpdate(): Promise<AvailableUpdate | null>
+  restartToUpdate(): Promise<void>
 }

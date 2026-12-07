@@ -1,12 +1,14 @@
 // Publishes one release: uploads both installers to the downloads bucket (never over an existing file), checks them
-// back, points the release manifest at them, redeploys the site and checks the live download links.
+// back, points the Mac update feed and the release manifest at them, redeploys the site and checks the live download
+// links.
 // Usage: node publish.mjs <mac dir> <win dir> [--dry-run]
 // Env: VERSION, COMMIT; CLOUDFLARE_API_TOKEN (an R2 token: Object Read & Write on the bucket), CLOUDFLARE_ACCOUNT_ID;
 // SITE_TOKEN (site repo: read + run workflows).
-// Each dir holds one installer and its SHA256.txt. --dry-run does every read and check, and writes nothing.
+// Each dir holds one installer and its SHA256.txt. The mac dir may also hold the update zip, and SIGNED when the build
+// was signed. --dry-run does every read and check, and writes nothing.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, statSync, writeFileSync, mkdtempSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -26,11 +28,35 @@ function die(message) {
   console.error(`publish: ${message}`)
   process.exit(1)
 }
-if (!macDir || !winDir || !VERSION || !COMMIT) die('usage: VERSION=… COMMIT=… node publish.mjs <mac dir> <win dir> [--dry-run]')
-if (!SITE_TOKEN) die('SITE_TOKEN is not set')
-if (!dry && !(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID)) die('the Cloudflare credentials are not set')
 
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
+
+// eap/latest-mac.yml, which electron-updater's generic provider reads. The zip's URL is absolute because the zip sits
+// in the release's own folder, not beside the feed.
+export function macFeed({ version, url, sha512, size, releaseDate }) {
+  const q = JSON.stringify
+  return [
+    `version: ${q(version)}`,
+    'files:',
+    `  - url: ${q(url)}`,
+    `    sha512: ${q(sha512)}`,
+    `    size: ${size}`,
+    `path: ${q(url)}`,
+    `sha512: ${q(sha512)}`,
+    `releaseDate: ${q(releaseDate)}`
+  ].join('\n') + '\n'
+}
+
+// Squirrel.Mac installs only an update signed by the running app's team, so only a signed build feeds it.
+function updateZip(dir) {
+  const name = readdirSync(dir).find((f) => f.endsWith('-mac.zip'))
+  if (!name) return console.log(`no Mac update zip in ${dir}: the update feed stays as it is`)
+  if (!existsSync(join(dir, 'SIGNED'))) return console.log(`${name} is from an unsigned build: the update feed stays as it is`)
+  const path = join(dir, name)
+  const data = readFileSync(path)
+  const digest = (algorithm, encoding) => createHash(algorithm).update(data).digest(encoding)
+  return { name, path, bytes: data.length, sha256: digest('sha256', 'hex'), sha512: digest('sha512', 'base64') }
+}
 
 function installer(dir, pattern) {
   const name = readdirSync(dir).find((f) => pattern.test(f))
@@ -52,6 +78,11 @@ async function site(path) {
 const siteJson = async (file) => (await site(`contents/${file}?ref=main`)).json()
 
 const manifestUrl = () => `${DL}/eap/release.json?t=${Date.now()}`
+const feedUrl = () => `${DL}/eap/latest-mac.yml?t=${Date.now()}`
+async function fetchText(url) {
+  const res = await fetch(url, { cache: 'no-store' })
+  return res.ok ? res.text() : ''
+}
 async function manifest() {
   const res = await fetch(manifestUrl(), { cache: 'no-store' })
   if (!res.ok) die(`could not read the release manifest: ${res.status}`)
@@ -142,55 +173,87 @@ async function runSiteDeploy() {
   die(`site-ci run ${run.id} did not finish in 30 minutes`)
 }
 
-const mac = installer(macDir, /\.dmg$/)
-const win = installer(winDir, /\.exe$/)
-console.log(`ShanFlow ${VERSION} (${COMMIT})${dry ? ', dry run' : ''}`)
-for (const f of [mac, win]) console.log(`  ${f.name}  ${f.bytes} bytes  ${f.sha256}`)
-
-const old = await manifest()
-if (old.version === VERSION && !JSON.stringify(old).includes(`${PREFIX}/`))
-  die(`${VERSION} is already live from another build; a new build needs a new version`)
-
-const changelog = await siteJson('site/data/changelog.json')
-if (!changelog.some((e) => e.version === VERSION))
-  die(`no changelog entry for ${VERSION} on the site repo's main: add it to site/data/changelog.json (anchor v${VERSION.replaceAll('.', '-')})`)
-console.log(`changelog has ${VERSION}`)
-
-console.log(`\n== Upload to ${DL}/${PREFIX}/`)
-await putOnce(mac, 'application/x-apple-diskimage')
-await putOnce(win, 'application/vnd.microsoft.portable-executable')
-
-console.log('\n== Release manifest')
-const next = structuredClone(old)
-for (const [key, f] of [['mac', mac], ['win', win]])
-  Object.assign(next.files[key], { file: f.name, url: `${DL}/${PREFIX}/${f.name}`, bytes: f.bytes, sha256: f.sha256 })
-if (next.version !== VERSION)
-  Object.assign(next, { version: VERSION, notesAnchor: `v${VERSION.replaceAll('.', '-')}`, date: new Date().toISOString().slice(0, 10) })
-if (JSON.stringify(next) === JSON.stringify(old)) console.log(`the manifest already points at ${PREFIX}`)
-else if (dry) console.log('would write the manifest:\n' + JSON.stringify(next, null, 2))
-else {
-  const file = join(mkdtempSync(join(tmpdir(), 'manifest-')), 'release.json')
-  writeFileSync(file, JSON.stringify(next, null, 2) + '\n')
-  await upload('eap/release.json', file, 'application/json', 'max-age=60')
-  let served = false
-  for (let i = 0; i < 30 && !served; i++) {
-    served = JSON.stringify(await manifest()).includes(`${PREFIX}/`)
-    if (!served) await sleep(6000)
+// Written before the manifest: an app hears of a new version from the update check, then asks this feed for it.
+async function publishFeed(zip) {
+  console.log('\n== Mac update feed')
+  if (!zip) return
+  await putOnce(zip, 'application/zip')
+  const url = `${DL}/${PREFIX}/${zip.name}`
+  if ((await fetchText(feedUrl())).includes(url)) return console.log(`the feed already points at ${PREFIX}`)
+  const feed = macFeed({ version: VERSION, url, sha512: zip.sha512, size: zip.bytes, releaseDate: new Date().toISOString() })
+  if (dry) return console.log('would write eap/latest-mac.yml:\n' + feed)
+  const file = join(mkdtempSync(join(tmpdir(), 'feed-')), 'latest-mac.yml')
+  writeFileSync(file, feed)
+  await upload('eap/latest-mac.yml', file, 'text/yaml', 'max-age=60')
+  let updated = false
+  for (let i = 0; i < 30 && !updated; i++) {
+    updated = (await fetchText(feedUrl())).includes(url)
+    if (!updated) await sleep(6000)
   }
-  if (!served) die(`${DL}/eap/release.json still serves the old manifest`)
-  console.log('manifest updated')
+  if (!updated) die(`${DL}/eap/latest-mac.yml still serves the old feed`)
+  console.log('feed updated')
 }
 
-console.log('\n== Site')
-const paused = (await siteJson('site/data/site.json')).build?.paused ?? []
-const want = { mac: await wanted(paused, 'mac', mac), win: await wanted(paused, 'win', win) }
-const linked = async () => (await live('mac')) === want.mac && (await live('win')) === want.win
-if (await linked()) console.log(`shanflow.dev already links to ${PREFIX}`)
-else if (dry) console.log(`would run site-ci; the links would become ${want.mac} and ${want.win}`)
-else {
-  await runSiteDeploy()
-  if (!(await linked())) die(`shanflow.dev still links elsewhere: ${await live('mac')} ${await live('win')}`)
+async function main() {
+  if (!macDir || !winDir || !VERSION || !COMMIT) die('usage: VERSION=… COMMIT=… node publish.mjs <mac dir> <win dir> [--dry-run]')
+  if (!SITE_TOKEN) die('SITE_TOKEN is not set')
+  if (!dry && !(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID)) die('the Cloudflare credentials are not set')
+
+  const mac = installer(macDir, /\.dmg$/)
+  const win = installer(winDir, /\.exe$/)
+  const zip = updateZip(macDir)
+  console.log(`ShanFlow ${VERSION} (${COMMIT})${dry ? ', dry run' : ''}`)
+  for (const f of [mac, win, zip].filter(Boolean)) console.log(`  ${f.name}  ${f.bytes} bytes  ${f.sha256}`)
+
+  const old = await manifest()
+  if (old.version === VERSION && !JSON.stringify(old).includes(`${PREFIX}/`))
+    die(`${VERSION} is already live from another build; a new build needs a new version`)
+
+  const changelog = await siteJson('site/data/changelog.json')
+  if (!changelog.some((e) => e.version === VERSION))
+    die(`no changelog entry for ${VERSION} on the site repo's main: add it to site/data/changelog.json (anchor v${VERSION.replaceAll('.', '-')})`)
+  console.log(`changelog has ${VERSION}`)
+
+  console.log(`\n== Upload to ${DL}/${PREFIX}/`)
+  await putOnce(mac, 'application/x-apple-diskimage')
+  await putOnce(win, 'application/vnd.microsoft.portable-executable')
+
+  await publishFeed(zip)
+
+  console.log('\n== Release manifest')
+  const next = structuredClone(old)
+  for (const [key, f] of [['mac', mac], ['win', win]])
+    Object.assign(next.files[key], { file: f.name, url: `${DL}/${PREFIX}/${f.name}`, bytes: f.bytes, sha256: f.sha256 })
+  if (next.version !== VERSION)
+    Object.assign(next, { version: VERSION, notesAnchor: `v${VERSION.replaceAll('.', '-')}`, date: new Date().toISOString().slice(0, 10) })
+  if (JSON.stringify(next) === JSON.stringify(old)) console.log(`the manifest already points at ${PREFIX}`)
+  else if (dry) console.log('would write the manifest:\n' + JSON.stringify(next, null, 2))
+  else {
+    const file = join(mkdtempSync(join(tmpdir(), 'manifest-')), 'release.json')
+    writeFileSync(file, JSON.stringify(next, null, 2) + '\n')
+    await upload('eap/release.json', file, 'application/json', 'max-age=60')
+    let served = false
+    for (let i = 0; i < 30 && !served; i++) {
+      served = JSON.stringify(await manifest()).includes(`${PREFIX}/`)
+      if (!served) await sleep(6000)
+    }
+    if (!served) die(`${DL}/eap/release.json still serves the old manifest`)
+    console.log('manifest updated')
+  }
+
+  console.log('\n== Site')
+  const paused = (await siteJson('site/data/site.json')).build?.paused ?? []
+  const want = { mac: await wanted(paused, 'mac', mac), win: await wanted(paused, 'win', win) }
+  const linked = async () => (await live('mac')) === want.mac && (await live('win')) === want.win
+  if (await linked()) console.log(`shanflow.dev already links to ${PREFIX}`)
+  else if (dry) console.log(`would run site-ci; the links would become ${want.mac} and ${want.win}`)
+  else {
+    await runSiteDeploy()
+    if (!(await linked())) die(`shanflow.dev still links elsewhere: ${await live('mac')} ${await live('win')}`)
+  }
+  console.log(`live: ${await live('mac')}`)
+  console.log(`live: ${await live('win')}`)
+  if (paused.length) console.log(`paused on the site: ${paused.join(', ')}`)
 }
-console.log(`live: ${await live('mac')}`)
-console.log(`live: ${await live('win')}`)
-if (paused.length) console.log(`paused on the site: ${paused.join(', ')}`)
+
+if (import.meta.main) await main()

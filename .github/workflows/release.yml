@@ -46,7 +46,7 @@ jobs:
 
   mac:
     needs: version
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 90
     # Tag runs sign and notarize. The signing environment serves v* tags only; a dry run from a branch builds unsigned.
     environment: ${{ github.ref_type == 'tag' && 'signing' || '' }}

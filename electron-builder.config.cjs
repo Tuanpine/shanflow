@@ -58,5 +58,10 @@ module.exports = {
   win: {
     icon: 'build/icon.ico',
     target: ['nsis']
+  },
+  linux: {
+    icon: 'build/icon.icns',
+    category: 'Development',
+    target: ['AppImage']
   }
 }

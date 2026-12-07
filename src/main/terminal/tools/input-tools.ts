@@ -55,7 +55,7 @@ export const sendKeys = terminalTool({
 export const openTerminal = terminalTool({
   name: 'open_terminal',
   description: DESCRIPTION.open_terminal,
-  shape: { name: z.string().optional().describe(PARAM.name) },
+  shape: { name: z.string().optional().describe(PARAM.name), show: z.boolean().optional().describe(PARAM.showOpen) },
   annotations: { title: TITLE.open_terminal, openWorldHint: false },
   run: async (call, input) => {
     call.gate.refuseInPlan(call)
@@ -69,6 +69,7 @@ export const openTerminal = terminalTool({
     await call.gate.confirm(call, ask)
     const opened = call.port.open(call.sessionId, name)
     if ('unavailable' in opened) throw terminalError.openFailed(opened.reason)
+    if (input.show !== false) call.port.show(call.sessionId, opened.terminalId)
     const term = await firstPrompt(call, opened.terminalId)
     return term ? `Opened ${term.terminalId} "${term.name}" in ${term.cwd}.` : `Opened ${opened.terminalId}.`
   }

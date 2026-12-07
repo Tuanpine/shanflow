@@ -103,7 +103,7 @@ function writeExit(entry: HostEntry, code: number | null): void {
 
 function dispatch(msg: PtyData): void {
   const { terminalId } = msg
-  if (msg.kind === 'opened') return
+  if (msg.kind === 'opened' || msg.kind === 'reveal') return
   if (msg.kind === 'state') return binding.state(terminalId, { busy: msg.busy, ...(msg.tracked && { tracked: msg.tracked }) })
   if (msg.kind === 'exit') {
     log('pty.exit', { terminalId, exitCode: msg.exitCode })
@@ -209,6 +209,16 @@ export function disposeHost(terminalId: string): void {
 
 export function disposeHostsWhere(drop: (terminalId: string) => boolean): void {
   for (const terminalId of [...hosts.keys()]) if (drop(terminalId)) disposeHost(terminalId)
+}
+
+const quiet = new Set<string>()
+
+export function showQuietly(terminalId: string): void {
+  quiet.add(terminalId)
+}
+
+export function takeQuiet(terminalId: string): boolean {
+  return quiet.delete(terminalId)
 }
 
 export function focusHost(terminalId: string): boolean {

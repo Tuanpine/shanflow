@@ -897,31 +897,35 @@
   margin-left: 5px;
 }
 .keep {
-  width: 15px;
-  height: 15px;
-  border-radius: 4px;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  border-radius: 3px;
   flex: none;
-  border: 1.5px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   background: transparent;
   display: grid;
   place-items: center;
   cursor: pointer;
 }
 .keep svg {
-  width: 9px;
-  height: 9px;
-  stroke: var(--accent-contrast);
+  width: 8px;
+  height: 8px;
+  stroke: var(--surface);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   display: none;
 }
 .keep.on {
-  background: var(--text);
-  border-color: var(--text);
+  background: var(--text-3);
+  border-color: var(--text-3);
 }
 .keep.on svg {
   display: block;
 }
 .keep.mixed {
-  background: var(--surface-selected);
   border-color: var(--text-3);
 }
 .keep.mixed svg {
@@ -930,9 +934,19 @@
 .keep.mixed::after {
   content: '';
   width: 7px;
-  height: 2px;
+  height: 1.6px;
   border-radius: 1px;
-  background: var(--text);
+  background: var(--text-3);
+}
+.keep:hover {
+  border-color: var(--text-2);
+}
+.keep.on:hover {
+  background: var(--text-2);
+}
+.keep:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .review-diff {
@@ -1097,15 +1111,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.review-diff .dfile .diff .ln.hh .keep.hk {
-  width: 13px;
-  height: 13px;
-  border-radius: 3px;
-}
-.review-diff .dfile .diff .ln.hh .keep.hk svg {
-  width: 8px;
-  height: 8px;
 }
 .review-diff .dfile .diff .ln.hh.out .txt {
   opacity: 0.55;

@@ -2,6 +2,7 @@
 import type { InAppPlacement, OpenTerminalResult, TerminalInfo, TerminalItemRef } from '@shared/protocol'
 import { trace } from '../../components/lib/trace'
 import type { PlacementMode } from '../../components/lib/placement/mode'
+import { showQuietly } from '../../components/dock/terminal/termHosts'
 import { termDockShown, terminalOnScreen } from '../dock-visibility'
 import { refOf, selectionAfterRemoving, termShown } from '../term-items'
 import type { Slice, StoreGet, StoreSet } from './kit'
@@ -22,6 +23,7 @@ export interface TerminalSlice {
   renameTerminal(sessionId: string, terminalId: string, name: string): void
   applyTerminalState(terminalId: string, patch: Partial<Pick<TerminalInfo, 'busy' | 'exit' | 'tracked'>>): void
   addTerminal(info: TerminalInfo): void
+  revealAgentTerminal(sessionId: string, terminalId: string): void
   killTerminal(sessionId: string, terminalId: string): void
   enterTerminal(terminalId: string): void
   enterSmartRun(runId: string): void
@@ -83,6 +85,7 @@ export const createTerminalSlice: Slice<TerminalSlice> = (set, get) => ({
       log('addTerminal', { terminalId: info.terminalId })
       return { terminals: { ...s.terminals, [info.sessionId]: [...list, info] } }
     }),
+  revealAgentTerminal: (sessionId, terminalId) => revealAgent(set, get, sessionId, terminalId),
   killTerminal: (sessionId, terminalId) => {
     log('killTerminal', { terminalId })
     api.closeTerminal(terminalId).catch(() => {})
@@ -130,4 +133,16 @@ function enter(set: StoreSet, get: StoreGet, item: TerminalItemRef): void {
   log('enterTermItem', item)
   set({ termSel: item, smartRunConfirm: null })
   if (!terminalOnScreen(get())) get().summonTool('terminal')
+}
+
+function revealAgent(set: StoreSet, get: StoreGet, sessionId: string, terminalId: string): void {
+  const s = get()
+  if (s.activeId !== sessionId || s.view !== 'session' || s.sideHidden || inTerminalWindow(s, sessionId)) return
+  showQuietly(terminalId)
+  enter(set, get, { kind: 'shell', id: terminalId })
+}
+
+function inTerminalWindow(s: ReturnType<StoreGet>, sessionId: string): boolean {
+  const projectId = s.sessions.find((x) => x.id === sessionId)?.projectId
+  return s.toolWindows.some((w) => w.tool === 'terminal' && w.scope.kind === 'project' && w.scope.projectId === projectId)
 }

@@ -4,7 +4,8 @@ import type { AgentTerminal, SessionStore, TerminalRefusal, TerminalRun, Termina
 import { watchFor } from './line-watch'
 import { OUTPUT_QUIET_MS, awaitCompletion, type RunStart } from './run-completion'
 import { terminalCwd } from './terminal-cwd'
-import type { TerminalEntry, TerminalManager } from './terminal-manager'
+import type { ScreenPin } from './screen-mirror'
+import type { TerminalEntry, TerminalHost, TerminalManager } from './terminal-manager'
 import { parseCursor } from './terminal-text'
 import { endsLine } from './typing-guard'
 
@@ -33,9 +34,9 @@ function refusalToType(e: TerminalEntry, agentRun: boolean): TerminalRefusal | u
   return userTyping(e, now) ? 'user-typing' : undefined
 }
 
-function runResult(e: TerminalEntry, start: RunStart & { row: number }, finished: boolean): TerminalRun {
+function runResult(e: TerminalEntry, start: RunStart & { line: ScreenPin }, finished: boolean): TerminalRun {
   const { marks, screen } = e
-  const prompt = { row: start.row, col: 0 }
+  const prompt = { row: start.line.pos().row, col: 0 }
   const last = marks.finished > start.finished ? marks.last : undefined
   if (finished && marks.tracked && last) {
     const output = screen.excerpt(last.start ?? prompt, last.end)
@@ -53,8 +54,10 @@ export class AgentTerminals implements TerminalsPort {
 
   public constructor(
     private readonly terminals: TerminalManager,
-    private readonly sessions: Pick<SessionStore, 'getSession'>
+    private readonly sessions: Pick<SessionStore, 'getSession'>,
+    private readonly host: Pick<TerminalHost, 'emit'>
   ) {}
+
 
   public list(sessionId: string): Promise<AgentTerminal[]> {
     return Promise.all(this.terminals.entries(sessionId).map(([id, e]) => this.describe(id, e)))
@@ -90,7 +93,8 @@ export class AgentTerminals implements TerminalsPort {
     if (!e) return 'not-found'
     const refusal = refusalToType(e, this.runs.has(e))
     if (refusal) return refusal
-    const start = { at: Date.now(), started: e.marks.started, finished: e.marks.finished, row: e.screen.cursor().row }
+    const line = e.screen.pin(e.screen.cursor())
+    const start = { at: Date.now(), started: e.marks.started, finished: e.marks.finished, line }
     this.runs.set(e, command)
     try {
       e.pty.write(`${command}\r`)
@@ -99,6 +103,7 @@ export class AgentTerminals implements TerminalsPort {
       return runResult(e, start, finished)
     } finally {
       this.runs.delete(e)
+      line.dispose()
     }
   }
 
@@ -109,6 +114,10 @@ export class AgentTerminals implements TerminalsPort {
     e.pty.write(data)
     if (endsLine(data)) e.typing = false
     return undefined
+  }
+
+  public show(sessionId: string, terminalId: string): void {
+    if (this.terminals.entry(sessionId, terminalId)) this.host.emit({ terminalId, kind: 'reveal', sessionId })
   }
 
   public open(sessionId: string, name?: string): OpenTerminalResult {

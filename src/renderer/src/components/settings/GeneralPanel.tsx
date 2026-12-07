@@ -80,7 +80,7 @@ export function GeneralPanel() {
           step={fsStepForPct(appFontScale)}
           minStep={1}
           maxStep={FS_STEPS.length}
-          readout={`${appFontScale}%`}
+          readout={(step) => `${fsPctForStep(step)}%`}
           onStep={(step) => write('appFontScale', fsPctForStep(step), setAppFontScale)}
         />
       </SettingRow>

@@ -45,4 +45,5 @@ export interface TerminalsPort {
   ): Promise<TerminalRun | TerminalRefusal>
   sendKeys(sessionId: string, terminalId: string, data: string): TerminalRefusal | undefined
   open(sessionId: string, name?: string): OpenTerminalResult
+  show(sessionId: string, terminalId: string): void
 }

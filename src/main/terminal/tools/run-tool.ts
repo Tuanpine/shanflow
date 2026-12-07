@@ -15,7 +15,8 @@ export const runInTerminal = terminalTool({
   shape: {
     terminal_id: TERMINAL_ID,
     command: z.string().describe(PARAM.command),
-    timeout_seconds: z.number().int().min(1).max(600).optional().describe(PARAM.runTimeout)
+    timeout_seconds: z.number().int().min(1).max(600).optional().describe(PARAM.runTimeout),
+    show: z.boolean().optional().describe(PARAM.showRun)
   },
   annotations: { title: TITLE.run_in_terminal, openWorldHint: false },
   run: async (call, input) => {
@@ -33,6 +34,7 @@ export const runInTerminal = terminalTool({
     }
     await call.gate.confirm(call, ask, verdict?.verdict)
     const seconds = input.timeout_seconds ?? DEFAULT_RUN_S
+    if (input.show) call.port.show(call.sessionId, term.terminalId)
     const ran = await call.port.run(call.sessionId, term.terminalId, input.command, {
       timeoutMs: seconds * 1000,
       signal: call.signal

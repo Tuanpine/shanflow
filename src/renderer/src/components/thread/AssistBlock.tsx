@@ -107,11 +107,14 @@ export const AssistBlock = memo(function AssistBlock({
 
   const { body, trailing } = splitTrailing(items, isNoticeItem)
   const points = foot.show ? foldPoints(allItems, trailing, isNoticeItem, inFlight) : []
-  const settled = streaming ? null : withFoldLines(renderItems(body), points, anchorId, foot.fade)
+  const [shut, setShut] = useState(0)
+  const report = (seg: number, on: boolean): void => setShut((m) => (on ? m | (1 << seg) : m & ~(1 << seg)))
+  const settled = streaming ? null : withFoldLines(renderItems(body), points, { anchorId, fading: foot.fade, report })
+  const shutCls = [0, 1, 2, 3].filter((seg) => shut & (1 << seg)).map((seg) => ` shut-s${seg}`).join('')
 
   return (
     <div
-      className={`turn assist${rawItems[0]!.role === 'wake' ? ' woken' : ''}${streaming ? ' streaming' : ''}${latest ? ' latest' : ''}`}
+      className={`turn assist${rawItems[0]!.role === 'wake' ? ' woken' : ''}${streaming ? ' streaming' : ''}${latest ? ' latest' : ''}${shutCls}`}
       data-item-ids={items.map((it) => it.id).join(' ')}
     >
       <div className="content" {...magnify}>

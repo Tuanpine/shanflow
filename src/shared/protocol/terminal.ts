@@ -80,6 +80,7 @@ export type PtyData =
   | { terminalId: string; kind: 'exit'; exitCode: number | null }
   | { terminalId: string; kind: 'state'; busy: boolean; tracked?: true }
   | { terminalId: string; kind: 'opened'; info: TerminalInfo }
+  | { terminalId: string; kind: 'reveal'; sessionId: string }
 
 export type OpenTerminalResult =
   | { terminalId: string }

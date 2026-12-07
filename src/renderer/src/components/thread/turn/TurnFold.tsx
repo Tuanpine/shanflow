@@ -136,8 +136,14 @@ function FoldRow({
 const loneGroup = (work: ReactElement[]): boolean =>
   work.length === 1 && (work[0]!.type === GroupedActions || work[0]!.type === EditRollup || work[0]!.type === WakeRows)
 
-function FoldControl({ point, anchorId, fading }: { point: FoldPoint; anchorId: string; fading: boolean }) {
+export type ReportShut = (seg: number, shut: boolean) => void
+
+function FoldControl({ point, anchorId, fading, report }: { point: FoldPoint; anchorId: string; fading: boolean; report: ReportShut }) {
   const fold = useTurnFold(point.last ? anchorId : `${anchorId}:${point.seg}`)
+  useLayoutEffect(() => {
+    report(point.seg, fold.shut)
+    return () => report(point.seg, false)
+  }, [point.seg, fold.shut])
   return fold.shut ? (
     <FoldRow fold={fold} seg={point.seg} timed={point.last ? anchorId : undefined} fading={fading} />
   ) : (
@@ -148,8 +154,7 @@ function FoldControl({ point, anchorId, fading }: { point: FoldPoint; anchorId: 
 export function withFoldLines(
   nodes: ReactElement[],
   points: FoldPoint[],
-  anchorId: string,
-  fading: boolean
+  { anchorId, fading, report }: { anchorId: string; fading: boolean; report: ReportShut }
 ): ReactElement[] {
   const out = [...nodes]
   for (const point of [...points].reverse()) {
@@ -161,7 +166,7 @@ export function withFoldLines(
       !FOLDS || loneGroup(out.slice(from, at)) ? (
         <div key={key} className={`answer-line${fading ? ' drain-hold' : ''}`} role="separator" />
       ) : (
-        <FoldControl key={key} point={point} anchorId={anchorId} fading={fading} />
+        <FoldControl key={key} point={point} anchorId={anchorId} fading={fading} report={report} />
       )
     out.splice(at, 0, control)
   }

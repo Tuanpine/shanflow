@@ -184,6 +184,12 @@
   order: 2;
   flex-basis: 100%;
 }
+.glance-reader.docked > :is(.ladder-head, .vtool):has(.seg)::after {
+  flex-basis: calc(100% + 2 * var(--sp-3));
+  height: 1px;
+  margin: 2px calc(-1 * var(--sp-3)) var(--sp-1);
+  background: var(--border);
+}
 .glance-reader.docked > :is(.ladder-head, .vtool) .seg {
   order: 3;
   min-height: 0;

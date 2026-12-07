@@ -79,6 +79,8 @@ export class AppMcpHost implements AppToolHost {
       log.debug(`refused ${req.method} ${req.url}: 404, an unknown MCP session on ${verdict.lease.tag}`)
       return void res.writeHead(404, { 'content-type': 'text/plain' }).end('Session not found.')
     }
+    const at = Date.now()
+    res.once('close', () => log.debug(`${req.method} ${req.url} on ${verdict.lease.tag}: ${res.statusCode} after ${Date.now() - at} ms`))
     try {
       await session.handleRequest(req, res)
     } catch (err) {

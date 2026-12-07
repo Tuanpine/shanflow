@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react'
 import '@xterm/xterm/css/xterm.css'
 import { createPlainXterm, createXterm, type TerminalFactory } from './xtermHandle'
-import { attachHost, detachHost, refitHost, type TermGrid } from './termHosts'
+import { attachHost, detachHost, refitHost, takeQuiet, type TermGrid } from './termHosts'
 
 export function TermViewport({
   terminalId,
@@ -19,7 +19,7 @@ export function TermViewport({
     const box = boxRef.current
     if (!box) return
     const handle = attachHost(terminalId, box, createTerminal, grid)
-    handle.focus()
+    if (!takeQuiet(terminalId)) handle.focus()
     const refit = (): void => refitHost(terminalId)
     const ro = new ResizeObserver(refit)
     ro.observe(box)

@@ -34,6 +34,7 @@ export interface LiveHost {
   readonly clock: PhaseClock
   cid(): string
   emit(e: AgentEvent): void
+  heard(): void
   side(update: SideUpdate): void
   running(): boolean
   forceEnd(): void
@@ -50,6 +51,7 @@ export function newLive(host: LiveHost, session: AcpSession): Live {
     record: deps.record,
     saveDir: deps.saveDir,
     emit: (e) => {
+      host.heard()
       if (e.type === 'assistant.delta') host.clock.mark('first word')
       host.emit(e)
       if (e.type === 'action.updated' && e.status !== 'running' && host.running()) host.emit({ type: 'api.requesting', sessionId: e.sessionId })

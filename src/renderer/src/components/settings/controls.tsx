@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Facts } from '../lib/FactDot'
 
 export function InfoDot({ teach }: { teach: string }) {
@@ -211,10 +211,17 @@ export function TsizeSlider({
   step: number
   minStep: number
   maxStep: number
-  readout: string
+  readout: (step: number) => string
   onStep: (step: number) => void
   ariaLabel: string
 }) {
+  const [held, setHeld] = useState<number | null>(null)
+  const shown = held ?? step
+  const release = (): void => {
+    if (held === null) return
+    setHeld(null)
+    if (held !== step) onStep(held)
+  }
   return (
     <label className="tsize">
       <span className="a sm" aria-hidden="true">
@@ -225,15 +232,25 @@ export function TsizeSlider({
         min={minStep}
         max={maxStep}
         step={1}
-        value={step}
+        value={shown}
         aria-label={ariaLabel}
-        aria-valuetext={readout}
-        onChange={(e) => onStep(Number(e.target.value))}
+        aria-valuetext={readout(shown)}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          setHeld(step)
+        }}
+        onPointerUp={release}
+        onLostPointerCapture={release}
+        onChange={(e) => {
+          const v = Number(e.target.value)
+          if (held === null) onStep(v)
+          else setHeld(v)
+        }}
       />
       <span className="a lg" aria-hidden="true">
         A
       </span>
-      <span className="px">{readout}</span>
+      <span className="px">{readout(shown)}</span>
     </label>
   )
 }

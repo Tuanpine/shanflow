@@ -54,7 +54,7 @@ export function IntegrateMenu({
   const commitAndPr = (): void => {
     log('integrate.commit-pr', { sid: sessionId })
     setOpen(false)
-    void openReview()
+    void openReview('commit')
   }
 
   const n = facts?.summary.files.length ?? 0

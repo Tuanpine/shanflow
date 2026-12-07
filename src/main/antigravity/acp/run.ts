@@ -78,7 +78,7 @@ export class AcpRun implements AgentRun {
     this.ledger = deps.ledgers.of(this.cid)
     this.window = deps.records.latestUsage(this.cid)?.contextWindow ?? 0
     this.normalizer = newNormalizer({ deps, params, turnId: this.turnId, ledger: this.ledger, cid: () => this.cid })
-    this.prompts = new AcpPrompts({ isEnded: () => this.ended, end: (e, r) => this.end(e, r), endFailed: (err) => this.endFailed(err), notice: (t) => this.notice(t) })
+    this.prompts = new AcpPrompts({ isEnded: () => this.ended, running: () => !this.ending && !this.abort.signal.aborted, mark: (p) => this.clock.mark(p), end: (e, r) => this.end(e, r), endFailed: (err) => this.endFailed(err), notice: (t) => this.notice(t), stallMs: deps.stallMs, cancelWaitMs: deps.timings?.cancelGraceMs })
     this.compaction = new AcpCompaction(this.compactHost(), this.kind === 'compact')
     this.changes = new TurnChanges(params.cwd)
     const steerable = this.kind === 'turn' && deps.profile.steer.reply !== 'rejected'
@@ -242,7 +242,7 @@ export class AcpRun implements AgentRun {
   }
 
   private liveHost(): LiveHost {
-    return { deps: this.deps, ended: this.endedPromise, normalizer: this.normalizer, clock: this.clock, cid: () => this.cid, emit: (e) => this.emit(e), side: (u) => this.side(u), running: () => !this.ending && !this.abort.signal.aborted, forceEnd: () => this.end({ end: 'interrupted' }) }
+    return { deps: this.deps, ended: this.endedPromise, normalizer: this.normalizer, clock: this.clock, cid: () => this.cid, emit: (e) => this.emit(e), heard: () => this.prompts.heard(), side: (u) => this.side(u), running: () => !this.ending && !this.abort.signal.aborted, forceEnd: () => this.end({ end: 'interrupted' }) }
   }
 
   private listenerHost(): ListenerHost {

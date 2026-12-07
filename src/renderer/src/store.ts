@@ -250,6 +250,7 @@ export const useStore = create<State>((set, get, store) => ({
     unsubscribeOpened?.()
     unsubscribeOpened = api.onPtyData((m) => {
       if (m.kind === 'opened') get().addTerminal(m.info)
+      if (m.kind === 'reveal') get().revealAgentTerminal(m.sessionId, m.terminalId)
     })
     api.rendererReady()
     void get().hydrateBrowser().catch(() => {})

@@ -417,15 +417,7 @@
 .reader.keeping .chk {
   width: 22px;
 }
-.reader .chk .keep {
-  width: 13px;
-  height: 13px;
-  border-width: 1px;
-  border-radius: 3px;
-  padding: 0;
-}
-.reader .chk .keep.on {
-  background: var(--text-3);
+.reader .chk .keep:not(.on, :hover) {
   border-color: var(--text-3);
 }
 

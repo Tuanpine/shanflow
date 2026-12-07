@@ -37,6 +37,7 @@ export interface AcpRunDeps {
   live(run: AcpRun, on: boolean): void
   side?: AcpSideHandler | undefined
   timings?: StopTimings | undefined
+  stallMs?: number | undefined
   kill?: KillPid | undefined
 }
 

@@ -514,10 +514,10 @@ html[data-theme='light'] {
   height: 12px;
   transform: rotate(-90deg);
 }
-.turn.assist .content > :has(~ .tf-row.tf-s0),
-.turn.assist .content > .answer-turn ~ :has(~ .tf-row.tf-s1),
-.turn.assist .content > .answer-turn ~ .answer-turn ~ :has(~ .tf-row.tf-s2),
-.turn.assist .content > .answer-turn ~ .answer-turn ~ .answer-turn ~ :has(~ .tf-row.tf-s3) {
+.turn.assist.shut-s0 > .content > :not(.tf-row.tf-s0, .tf-row.tf-s0 ~ *),
+.turn.assist.shut-s1 > .content > .answer-turn ~ :not(.tf-row.tf-s1, .tf-row.tf-s1 ~ *),
+.turn.assist.shut-s2 > .content > .answer-turn ~ .answer-turn ~ :not(.tf-row.tf-s2, .tf-row.tf-s2 ~ *),
+.turn.assist.shut-s3 > .content > .answer-turn ~ .answer-turn ~ .answer-turn ~ :not(.tf-row.tf-s3, .tf-row.tf-s3 ~ *) {
   display: none;
 }
 .turn.assist .content > .tf-row {

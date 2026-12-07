@@ -23,7 +23,7 @@ export function wireTerminals(
     runs: deps.runs
   })
   const terminalManager = new TerminalManager(ports.pty, terminalWindow)
-  ports.terminals = new AgentTerminals(terminalManager, ports.sessionStore)
+  ports.terminals = new AgentTerminals(terminalManager, ports.sessionStore, terminalWindow)
   nameTerminalRows((terminalId) => terminalManager.nameOf(terminalId))
   return { terminalManager, terminalWindow }
 }

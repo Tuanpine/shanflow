@@ -15,6 +15,11 @@ export interface ScreenLine {
   text: string
 }
 
+export interface ScreenPin {
+  pos(): ScreenPos
+  dispose(): void
+}
+
 type Buffer = Terminal['buffer']['normal']
 
 const SCROLLBACK = 2000
@@ -62,6 +67,15 @@ export class ScreenMirror {
   public cursor(): ScreenPos {
     const b = this.buffers.normal
     return { row: this.offset() + b.baseY + b.cursorY, col: b.cursorX }
+  }
+
+  public pin(at: ScreenPos): ScreenPin {
+    const marker = this.disposed ? undefined : this.term.registerMarker(at.row - this.cursor().row)
+    if (!marker) return { pos: () => at, dispose: () => {} }
+    return {
+      pos: () => (marker.isDisposed ? at : { row: this.offset() + marker.line, col: at.col }),
+      dispose: () => marker.dispose()
+    }
   }
 
   public lines(from: ScreenPos, to?: ScreenPos): ScreenLine[] {

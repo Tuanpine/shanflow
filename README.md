@@ -73,4 +73,8 @@ npm run build   # production build into out/
 Electron itself, so it won't finish over a headless SSH shell), and the result only runs on the machine's own CPU
 architecture. Build on the architecture you intend to run.
 
+On Linux, `npm run appimage` builds an AppImage into `release/shanflow/`. Linux isn't tested yet, and ShanFlow
+can't install Codex for you there, so install it yourself. Saving keys in ShanFlow needs a keyring, such as GNOME
+Keyring or KWallet.
+
 Required Notice: Copyright 2026 Mai Hữu Lợi

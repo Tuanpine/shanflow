@@ -97,7 +97,7 @@
   align-items: center;
 }
 
-.where-row .ctl-pop {
+:is(.where-row, .eng-add-wrap) .ctl-pop {
   display: none;
   position: absolute;
   z-index: 45;
@@ -107,16 +107,16 @@
   box-shadow: var(--shadow-2);
   padding: var(--sp-2);
 }
-.where-row .ctl-pop.pick-pop {
+:is(.where-row, .eng-add-wrap) .ctl-pop.pick-pop {
   top: calc(100% + 6px);
   bottom: auto;
   left: 0;
   width: 288px;
 }
-.where-row .ctl-pop.pick-pop.open {
+:is(.where-row, .eng-add-wrap) .ctl-pop.pick-pop.open {
   display: block;
 }
-.where-row .m-row {
+:is(.where-row, .eng-add-wrap) .m-row {
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -129,10 +129,10 @@
   padding: 6px var(--sp-2);
   border-radius: var(--r-2);
 }
-.where-row .m-row:hover {
+:is(.where-row, .eng-add-wrap) .m-row:hover {
   background: var(--card-2);
 }
-.where-row .m-row .nm {
+:is(.where-row, .eng-add-wrap) .m-row .nm {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -143,13 +143,13 @@
 .pick-pop .m-row .nm {
   align-self: stretch;
 }
-.where-row .m-row .nm .val {
+:is(.where-row, .eng-add-wrap) .m-row .nm .val {
   margin-left: auto;
   font-size: var(--fs-label);
   font-weight: 400;
   color: var(--text-3);
 }
-.where-row .m-row .desc {
+:is(.where-row, .eng-add-wrap) .m-row .desc {
   font-size: var(--fs-label);
   color: var(--text-3);
   line-height: var(--lh-ui);

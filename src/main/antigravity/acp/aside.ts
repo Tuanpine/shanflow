@@ -7,6 +7,7 @@ import type { AgyProfile } from './agy-profile'
 import { withCapabilities } from './agy-profile'
 import { AsideTurn } from './aside-turn'
 import { AcpOneShots, type OneShot, type OneShotDeps } from './one-shots'
+import { PhaseClock } from './phase-clock'
 import type { AcpProcess } from './process'
 import { promptBlocks } from './prompt'
 import { openAcpSession, type OpenRequest, type SessionSettings } from './session-open'
@@ -30,22 +31,7 @@ interface AsideJob {
   frame: string | undefined
   ask: AsideQuestion
   stream: AsideStream
-  clock: AsideClock
-}
-
-class AsideClock {
-  private readonly at = Date.now()
-  private readonly marks: string[] = []
-
-  public constructor(private readonly sessionId: string) {}
-
-  public mark(phase: string): void {
-    this.marks.push(`${phase} ${Date.now() - this.at} ms`)
-  }
-
-  public report(): void {
-    log.info(`[${this.sessionId.slice(0, 8)}] side chat: ${[...this.marks, `ended ${Date.now() - this.at} ms`].join(', ')}`)
-  }
+  clock: PhaseClock
 }
 
 const log = logger('antigravity/acp-aside')
@@ -70,7 +56,7 @@ export class AcpAsides {
   public async ask(sessionId: string, source: EngineAsideSource, ask: AsideQuestion, stream: AsideStream): Promise<AsideAnswer | null> {
     if (stream.signal.aborted) return null
     const facts = this.deps.facts(sessionId, source)
-    const clock = new AsideClock(sessionId)
+    const clock = new PhaseClock('side chat', log)
     let shot: OneShot | undefined
     try {
       shot = this.shots.start(facts.cwd, stream.signal)
@@ -82,7 +68,7 @@ export class AcpAsides {
       if (!stream.signal.aborted) log.warn(`[${sessionId.slice(0, 8)}] side chat failed: ${err instanceof Error ? err.message : String(err)}`)
       return null
     } finally {
-      clock.report()
+      clock.report(sessionId)
       shot?.close()
     }
   }
@@ -98,12 +84,8 @@ export class AcpAsides {
     const opened = await openAcpSession(conn, profile, undefined, { cwd: facts.cwd, dirs: facts.dirs, specs: [], where: deps.where, settings: facts.settings, mode: 'default' })
     clock.mark('session open')
     const turn = new AsideTurn([facts.cwd, ...facts.dirs], stream, profile.toolNames, deps.where.home)
-    let first = true
     conn.onUpdate((_, update) => {
-      if (first && update.sessionUpdate === 'agent_message_chunk') {
-        first = false
-        clock.mark('first word')
-      }
+      if (update.sessionUpdate === 'agent_message_chunk') clock.mark('first word')
       turn.update(update)
     })
     conn.onRequest((req) => turn.request(req))

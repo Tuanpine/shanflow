@@ -30,7 +30,8 @@
   height: 14px;
   stroke: currentColor;
 }
-.eng-add:hover {
+.eng-add:hover,
+.eng-add[aria-expanded='true'] {
   background: var(--card-2);
   border-color: var(--text-3);
   color: var(--text);
@@ -38,6 +39,26 @@
 .eng-add:focus-visible {
   outline: none;
   box-shadow: var(--ring);
+}
+.eng-add-wrap {
+  position: relative;
+  display: flex;
+}
+.eng-add-wrap .ctl-pop.pick-pop.flip {
+  left: auto;
+  right: 0;
+}
+.eng-pop .m-row .nm .mk {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.eng-pop .m-row .desc {
+  padding-left: 23px;
+}
+.eng-pop .m-row:focus-visible {
+  box-shadow: none;
+  background: var(--card-2);
 }
 .eng {
   position: relative;

@@ -38,9 +38,11 @@ export interface AcpProcessDeps {
   clientInfo: InitializeParams['clientInfo']
   ladder?: LadderTimings
   tap?: AcpWireTap
+  label?: string
 }
 
 const STDERR_LINES = 50
+const LOGGED_STDERR_LINES = 500
 const log = logger('antigravity/acp-process')
 
 const SCRUBBED_PREFIXES = ['GEMINI_', 'GOOGLE_', 'CCUI_AGY_', 'ANTHROPIC_', 'CLAUDE_CODE_', 'CLAUDECODE', 'OPENAI_', 'CODEX_', 'ELECTRON_']
@@ -94,6 +96,7 @@ export class AcpProcess {
   public readonly tree: ProcessTree
   public readonly pid: number
   private readonly stderr: string[] = []
+  private logged = 0
   private stopping: Promise<void> | undefined
   private gone = false
 
@@ -168,7 +171,15 @@ export class AcpProcess {
     for (const line of chunk.split('\n')) {
       if (!line.trim()) continue
       this.stderr.push(line)
+      this.logStderr(line)
     }
     this.stderr.splice(0, Math.max(0, this.stderr.length - STDERR_LINES))
+  }
+
+  private logStderr(line: string): void {
+    if (this.logged > LOGGED_STDERR_LINES) return
+    this.logged++
+    const said = this.logged > LOGGED_STDERR_LINES ? 'later lines not logged' : line.slice(0, 1000)
+    log.info(`[${this.deps.label ?? `pid ${this.pid}`}] agy stderr: ${said}`)
   }
 }

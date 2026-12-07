@@ -19,7 +19,7 @@ import { closeTurn, recordTurn, type CloseFacts } from './run-close'
 import type { AcpRunDeps, Live } from './run-deps'
 import { failedEnd, failureOf, verifyEnd } from './run-end'
 import { runListener, type ListenerHost } from './run-listener'
-import { newLive, newNormalizer, openRequestOf, type LiveHost } from './run-open'
+import { newLive, newNormalizer, openSession, turnClock, type LiveHost } from './run-open'
 import { AcpPrompts, IMAGES_LEFT_OUT } from './run-prompts'
 import type { AcpSession } from './sessions'
 import { AcpSteering, type SteerHost } from './steering'
@@ -45,6 +45,7 @@ export class AcpRun implements AgentRun {
   private readonly normalizer: AcpNormalizer
   private readonly changes: TurnChanges
   private readonly streamed = new StreamedTokens()
+  private readonly clock = turnClock(log)
   private readonly releases: Array<() => void> = []
   private readonly startedPromise: Promise<boolean>
   private startedSignal!: (ok: boolean) => void
@@ -132,8 +133,7 @@ export class AcpRun implements AgentRun {
   }
 
   private async openAndSend(): Promise<void> {
-    const { deps, params } = this
-    const session = await deps.sessions.open(params.sessionId, this.cid, await openRequestOf(deps, params, this.mode, this.abort.signal))
+    const session = await openSession(this.deps, this.params, { cid: this.cid, mode: this.mode, signal: this.abort.signal, clock: this.clock })
     this.opened = true
     if (this.abort.signal.aborted) return this.abandon()
     const live = this.attach(session)
@@ -217,6 +217,7 @@ export class AcpRun implements AgentRun {
     for (const release of this.releases.splice(0)) release()
     this.deps.live(this, false)
     if (this.opened) this.deps.sessions.idle(this.params.sessionId)
+    this.clock.report(this.params.sessionId)
     const point = this.silent ? undefined : this.changes.take(this.entry.anchor, this.params.prompt)
     if (point) this.guarded('onChangePoint', () => this.params.onChangePoint?.(point))
     this.guarded('onTurnComplete', () => this.params.onTurnComplete?.({ turnId: this.turnId, ...turnEndOf(end), needsContinue: false, compacted: this.compaction.compacted }))
@@ -241,7 +242,7 @@ export class AcpRun implements AgentRun {
   }
 
   private liveHost(): LiveHost {
-    return { deps: this.deps, ended: this.endedPromise, normalizer: this.normalizer, cid: () => this.cid, emit: (e) => this.emit(e), side: (u) => this.side(u), running: () => !this.ending && !this.abort.signal.aborted, forceEnd: () => this.end({ end: 'interrupted' }) }
+    return { deps: this.deps, ended: this.endedPromise, normalizer: this.normalizer, clock: this.clock, cid: () => this.cid, emit: (e) => this.emit(e), side: (u) => this.side(u), running: () => !this.ending && !this.abort.signal.aborted, forceEnd: () => this.end({ end: 'interrupted' }) }
   }
 
   private listenerHost(): ListenerHost {

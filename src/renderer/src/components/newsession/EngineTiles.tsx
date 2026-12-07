@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { AgentEngine, ClaudeAccount, EngineAuth, ExternalEngine } from '@shared/protocol'
-import { ENGINE_IDS, ENGINE_NAME, isExternalEngine } from '@shared/engines'
+import { ENGINE_NAME, isExternalEngine } from '@shared/engines'
 import { useStore } from '../../store'
-import { engineNeeds, tileEngines, type EngineNeed } from '../../store/engine-ready'
+import { engineNeeds, tileEngines } from '../../store/engine-ready'
+import { AddEngine } from './AddEngine'
 import { Check, ENGINE_MARK } from '../icons'
 import { newViewEngine } from '../composer/engine-models'
 import { payLong, payShort } from '../engines/pay-line'
@@ -28,17 +29,6 @@ function PayLine({ engine, auths, claude }: { engine: AgentEngine; auths: Auths;
 const tileTitle = (engine: AgentEngine, auths: Auths): string => {
   const long = isExternalEngine(engine) ? payLong(auths[engine]) : undefined
   return [TITLE[engine], long].filter(Boolean).join('\n')
-}
-
-function AddEngine({ engine, need, onAdd }: { engine: AgentEngine; need: EngineNeed; onAdd: (engine: AgentEngine) => void }) {
-  const label = `${need === 'add' ? 'Add' : 'Sign in to'} ${ENGINE_NAME[engine]}`
-  return (
-    <button type="button" className="eng-add" aria-label={label} data-tip={label} onClick={() => onAdd(engine)}>
-      <svg viewBox="0 0 16 16" fill="none" strokeWidth="1.5" aria-hidden="true">
-        <path d="M8 3v10M3 8h10" />
-      </svg>
-    </button>
-  )
 }
 
 export function EngineTiles() {
@@ -107,10 +97,7 @@ export function EngineTiles() {
           )
         })}
       </div>
-      {ENGINE_IDS.map((e, i) => {
-        const need = needs[i]
-        return need ? <AddEngine key={e} engine={e} need={need} onAdd={onAdd} /> : null
-      })}
+      {needs.some(Boolean) && <AddEngine needs={needs} onAdd={onAdd} />}
     </div>
   )
 }

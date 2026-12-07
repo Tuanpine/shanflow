@@ -1,17 +1,28 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { AgentEvent, PermissionMode } from '@shared/protocol'
+import type { Logger } from '../../platform/logger'
 import type { StartTurnParams } from '../../ports'
 import { mediaCopier } from '../images'
 import type { PromptLedger } from '../ledger'
 import { workspacesOf } from '../conversation'
 import { AcpNormalizer } from './normalize'
+import { PhaseClock } from './phase-clock'
 import type { AcpRunDeps, Live } from './run-deps'
 import { AcpPipeline } from './run-pipeline'
 import type { AcpSession, OpenRequest } from './sessions'
 import { AcpStop } from './stop'
 import type { SideUpdate } from './updates'
 
-export async function openRequestOf(deps: AcpRunDeps, params: StartTurnParams, mode: PermissionMode, signal: AbortSignal): Promise<OpenRequest> {
+export const turnClock = (log: Logger): PhaseClock => new PhaseClock('turn', log)
+
+export async function openSession(deps: AcpRunDeps, params: StartTurnParams, run: { cid: string; mode: PermissionMode; signal: AbortSignal; clock: PhaseClock }): Promise<AcpSession> {
+  const warm = deps.sessions.current(params.sessionId)
+  const session = await deps.sessions.open(params.sessionId, run.cid, await openRequestOf(deps, params, run.mode, run.signal))
+  run.clock.mark(session === warm ? 'session reused' : 'agy up + session open')
+  return session
+}
+
+async function openRequestOf(deps: AcpRunDeps, params: StartTurnParams, mode: PermissionMode, signal: AbortSignal): Promise<OpenRequest> {
   const specs = await deps.appTools.servers(params.sessionId, params.nextStepsOff === true, deps.crossEngine?.() === true)
   return { cwd: params.cwd, dirs: workspacesOf(params).slice(1), specs, where: deps.where, settings: deps.settings(params), mode, signal }
 }
@@ -20,6 +31,7 @@ export interface LiveHost {
   readonly deps: AcpRunDeps
   readonly ended: Promise<void>
   readonly normalizer: AcpNormalizer
+  readonly clock: PhaseClock
   cid(): string
   emit(e: AgentEvent): void
   side(update: SideUpdate): void
@@ -38,6 +50,7 @@ export function newLive(host: LiveHost, session: AcpSession): Live {
     record: deps.record,
     saveDir: deps.saveDir,
     emit: (e) => {
+      if (e.type === 'assistant.delta') host.clock.mark('first word')
       host.emit(e)
       if (e.type === 'action.updated' && e.status !== 'running' && host.running()) host.emit({ type: 'api.requesting', sessionId: e.sessionId })
     },

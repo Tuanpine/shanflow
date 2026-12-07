@@ -252,7 +252,7 @@ export class AcpSessions {
   private async spawn(sessionId: string, req: OpenRequest, argvDirs: string[]): Promise<AcpProcess> {
     const argv = [...AGY_ACP_ARGV, ...argvDirs.flatMap((d) => ['--add-dir', d])]
     const { table, clientInfo, ladder } = this.deps
-    const proc = await AcpProcess.open(this.deps.spawn, { argv, env: acpEnv(this.deps.env), cwd: req.cwd }, { table, clientInfo, ...(ladder ? { ladder } : {}) })
+    const proc = await AcpProcess.open(this.deps.spawn, { argv, env: acpEnv(this.deps.env), cwd: req.cwd }, { table, clientInfo, label: sessionId.slice(0, 8), ...(ladder ? { ladder } : {}) })
     proc.conn.onUpdate((_, update) => this.deps.observe?.(sessionId, update))
     return proc
   }

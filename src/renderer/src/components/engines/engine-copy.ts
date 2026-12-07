@@ -14,6 +14,12 @@ export const STATUS_WORD: Record<EngineState, string> = {
   'cant-start': 'Can’t start'
 }
 
+export const ENGINE_NEEDS: Record<AgentEngine, string> = {
+  codex: 'Works with a free ChatGPT account',
+  claude: 'Needs a Claude Pro or Max plan',
+  antigravity: 'Works with a Google account'
+}
+
 export const CANT_START_DETAIL = 'Codex couldn’t start. Check again in a minute.'
 
 export const RESTART_PENDING = 'Applies when the running Codex turns finish.'

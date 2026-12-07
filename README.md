@@ -1,6 +1,6 @@
 # ShanFlow
 
-**A calm desktop workspace for Claude Code and Codex.** Hand real work to a coding agent, run several at once, and
+**A calm desktop workspace for Claude Code, Codex and Antigravity.** Hand real work to a coding agent, run several at once, and
 stay focused while they work.
 
 Free, for macOS and Windows. **[Download it at shanflow.dev](https://shanflow.dev)**
@@ -12,10 +12,11 @@ Free, for macOS and Windows. **[Download it at shanflow.dev](https://shanflow.de
 
 ## What it does
 
-ShanFlow runs Claude Code and Codex with your own sign-in, side by side in one app.
+ShanFlow runs Claude Code, Codex and Google's Antigravity with your own sign-in, side by side in one app.
 
-- **Both engines, one workspace.** Pick Claude or Codex for each session. Sessions can message each other and start
-  nested sessions of their own.
+- **Three engines, one workspace.** Pick Claude, Codex or Antigravity for each session. ShanFlow installs what an
+  engine needs and signs you in; Antigravity runs through Google's `agy` with your Google account. Sessions can
+  message each other and start nested sessions of their own.
 - **Organized the way work is.** Projects, sessions, nested sessions, worktrees and groups in one sidebar, with search
   across every session.
 - **Review before you trust.** Changes shows every edit with its git context (diffs, history, commits) next to the
@@ -30,8 +31,8 @@ ShanFlow runs Claude Code and Codex with your own sign-in, side by side in one a
 
 ## No ShanFlow server in between
 
-Your code and prompts go only to the provider you chose, Anthropic or OpenAI, exactly as when you run Claude Code or
-Codex yourself. ShanFlow never receives your code, prompts, file names or paths.
+Your code and prompts go only to the provider you chose, Anthropic, OpenAI or Google, exactly as when you run Claude
+Code, Codex or Antigravity yourself. ShanFlow never receives your code, prompts, file names or paths.
 
 ## Licence
 
@@ -45,7 +46,8 @@ licensed under the [PolyForm Strict License 1.0.0](LICENSE.md):
 Some parts keep their own licences; see [LICENSE.md](LICENSE.md) and `build/THIRD-PARTY-NOTICES.txt`. The licence
 grants no rights to the ShanFlow name or logo.
 
-The Claude and Codex logos are trademarks of Anthropic PBC and OpenAI and are not licensed here.
+The Claude, Codex and Antigravity names and logos are trademarks of Anthropic PBC, OpenAI and Google and are not
+licensed here.
 
 ## Feedback and contributions
 
@@ -59,7 +61,7 @@ If ShanFlow is useful to you, a star helps other developers find it.
 
 ## Building
 
-You need Node.js 20.19 or later, and Claude Code or Codex installed and signed in.
+You need Node.js 20.19 or later, and Claude Code, Codex or Google's `agy` (Antigravity) installed and signed in.
 
 ```sh
 npm install

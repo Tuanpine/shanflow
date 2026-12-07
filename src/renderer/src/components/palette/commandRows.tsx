@@ -5,7 +5,7 @@ import { shortcut } from '@shared/shortcuts/registry'
 import type { useStore } from '../../store'
 import type { PaletteScope } from '../../store/slices/shell'
 import type { RosterGlyph } from '../lib/presence'
-import { FS_DEFAULT_PCT, FS_STEPS } from '../../fontScale'
+import { stepZoom } from '../../fontScale'
 import { activateRail, type RailTarget } from '../../rail'
 import { DetailsGlyph, FilesGlyph, GlobeGlyph, TerminalToolGlyph } from '../icons'
 import { chordLabel } from '../lib/chords'
@@ -61,9 +61,7 @@ function command(id: string, label: string, run: () => void, extra: Extra = {}):
 const inSession = (s: AppState): boolean => s.view === 'session' && !!s.activeId
 
 function zoomTo(s: AppState, dir: 1 | -1 | 0): void {
-  const idx = FS_STEPS.indexOf(s.appFontScale)
-  const step = dir === 0 || idx < 0 ? undefined : FS_STEPS[Math.max(0, Math.min(idx + dir, FS_STEPS.length - 1))]
-  s.setAppFontScale(step ?? FS_DEFAULT_PCT)
+  s.setAppFontScale(stepZoom(s.appFontScale, dir))
 }
 
 function schedulePromptHere(s: AppState): void {
@@ -185,9 +183,9 @@ function viewRows(s: AppState): Row[] {
   const compact = s.density === 'compact'
   return [
     command('sidebar', 'Toggle sidebar', () => s.toggleSidebar()),
-    command('zoomIn', 'Bigger text', () => zoomTo(s, 1)),
-    command('zoomOut', 'Smaller text', () => zoomTo(s, -1)),
-    command('zoomReset', 'Actual text size', () => zoomTo(s, 0)),
+    command('zoomIn', 'Zoom in', () => zoomTo(s, 1)),
+    command('zoomOut', 'Zoom out', () => zoomTo(s, -1)),
+    command('zoomReset', 'Actual size', () => zoomTo(s, 0)),
     ...(s.turnNotices.length ? [command('clearNotices', 'Clear notifications', () => s.clearTurnNotices())] : []),
     row('theme', 'Switch light / dark', () => s.toggleTheme(), { words: ['theme'] }),
     row('density', compact ? 'Density: comfortable' : 'Density: compact', () => s.setDensity(compact ? 'comfortable' : 'compact'))

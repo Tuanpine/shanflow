@@ -154,7 +154,7 @@
 }
 .sheet-body code {
   font-family: var(--font-mono);
-  font-size: var(--fs-code);
+  font-size: var(--fs-label);
   color: var(--text);
   overflow-wrap: anywhere;
 }

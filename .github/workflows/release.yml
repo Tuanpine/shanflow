@@ -204,7 +204,10 @@ jobs:
 
   publish:
     needs: [version, mac, win]
-    if: github.ref_type == 'tag' && (github.event_name == 'push' || inputs.publish)
+    # A Mac job that never got a runner is cancelled, not failed: Windows then ships alone, the Mac download unchanged.
+    if: >-
+      always() && needs.version.result == 'success' && needs.win.result == 'success' && needs.mac.result != 'failure' &&
+      github.ref_type == 'tag' && (github.event_name == 'push' || inputs.publish)
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -232,8 +235,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat dist/mac/SHA256.txt dist/win/SHA256.txt > SHA256.txt
+          shopt -s nullglob
+          files=(dist/mac/*.dmg dist/win/*.exe)
+          cat dist/*/SHA256.txt > SHA256.txt
           gh release view "v$VERSION" > /dev/null 2>&1 ||
-            gh release create "v$VERSION" dist/mac/*.dmg dist/win/*.exe SHA256.txt \
+            gh release create "v$VERSION" "${files[@]}" SHA256.txt \
               --title "ShanFlow $VERSION" \
               --notes "Release notes: https://shanflow.dev/changelog/#v${VERSION//./-}"

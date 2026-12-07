@@ -131,7 +131,7 @@
   gap: 8px;
   margin: 0 0 14px;
   padding: 2px 6px;
-  font-size: var(--fs-label, 12px);
+  font-size: var(--fs-label);
   color: var(--text-3);
 }
 .perm-note > :is(.pn-t, .nr-t) {
@@ -258,7 +258,7 @@
 }
 .sys-note .sn-prose b {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text-2);
   font-weight: var(--fw-semibold);
 }
@@ -327,7 +327,7 @@
 }
 .sys-note .sn-mem b {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text-2);
   font-weight: var(--fw-semibold);
   overflow: hidden;

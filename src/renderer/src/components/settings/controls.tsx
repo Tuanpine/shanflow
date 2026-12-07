@@ -204,14 +204,14 @@ export function TsizeSlider({
   step,
   minStep,
   maxStep,
-  px,
+  readout,
   onStep,
   ariaLabel
 }: {
   step: number
   minStep: number
   maxStep: number
-  px: number
+  readout: string
   onStep: (step: number) => void
   ariaLabel: string
 }) {
@@ -227,13 +227,54 @@ export function TsizeSlider({
         step={1}
         value={step}
         aria-label={ariaLabel}
-        aria-valuetext={`${px} px`}
+        aria-valuetext={readout}
         onChange={(e) => onStep(Number(e.target.value))}
       />
       <span className="a lg" aria-hidden="true">
         A
       </span>
-      <span className="px">{px} px</span>
+      <span className="px">{readout}</span>
+    </label>
+  )
+}
+
+export function PxField({
+  value,
+  min,
+  max,
+  onPx,
+  ariaLabel
+}: {
+  value: number
+  min: number
+  max: number
+  onPx: (px: number) => void
+  ariaLabel: string
+}) {
+  return (
+    <label className="px-field">
+      <input
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        step={1}
+        defaultValue={value}
+        aria-label={ariaLabel}
+        onChange={(e) => {
+          const n = Number(e.target.value)
+          if (e.target.value !== '' && Number.isInteger(n) && n >= min && n <= max) onPx(n)
+        }}
+        onBlur={(e) => {
+          const n = Math.round(Number(e.target.value))
+          const next = e.target.value !== '' && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : value
+          e.target.value = String(next)
+          if (next !== value) onPx(next)
+        }}
+      />
+      <span className="unit" aria-hidden="true">
+        px
+      </span>
     </label>
   )
 }

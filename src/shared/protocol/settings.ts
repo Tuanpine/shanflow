@@ -65,7 +65,9 @@ export interface DisplaySettings {
   themePref: ThemePref
   density: Density
   appFontScale: number
-  viewerFontScale: number
+  uiFontSize: number
+  contentFontSize: number
+  codeFontSize: number
   mutedTextContrast: number
   thinkingDisplay: ThinkingDisplay
   workedSections: WorkedSections
@@ -118,6 +120,16 @@ export interface ProviderApi {
   saveProviderSettings(provider: ProviderId, patch: ProviderSettings): Promise<ProviderStatus[]>
 }
 
+export type FontSizeKey = 'uiFontSize' | 'contentFontSize' | 'codeFontSize'
+
+export const FONT_SIZE_KEYS: readonly FontSizeKey[] = ['uiFontSize', 'contentFontSize', 'codeFontSize']
+
+export const FONT_SIZE_RANGE: Record<FontSizeKey, { min: number; max: number }> = {
+  uiFontSize: { min: 12, max: 20 },
+  contentFontSize: { min: 12, max: 24 },
+  codeFontSize: { min: 10, max: 20 }
+}
+
 export const DEFAULT_SETTINGS: AppSettings = {
   themePref: 'system',
   density: 'comfortable',
@@ -141,8 +153,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   reviewDiffIgnore: 'none',
   reviewMdView: 'preview',
   reviewRecapMode: 'brief',
-  appFontScale: 107,
-  viewerFontScale: 100,
+  appFontScale: 100,
+  uiFontSize: 14,
+  contentFontSize: 15,
+  codeFontSize: 12,
   mutedTextContrast: 0,
   providers: {},
   schemaVersion: SCHEMA_VERSION

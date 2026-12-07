@@ -31,7 +31,7 @@
 }
 .plg-modal code {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
 }
 
 .plg-tools {

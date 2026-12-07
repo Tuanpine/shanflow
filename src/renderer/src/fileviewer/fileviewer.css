@@ -257,7 +257,7 @@
   align-items: center;
   gap: 5px;
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-3);
@@ -289,7 +289,7 @@
 }
 .fv-status span {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text-3);
 }
 .fv-status .pos {
@@ -486,7 +486,7 @@
   display: block;
   margin-top: 12px;
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
@@ -528,14 +528,14 @@
 .fv-csv .fv-csv-foot {
   padding: 10px 12px;
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text-3);
 }
 
 .fv-json {
   padding: 14px 18px 24px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--fs-code);
   line-height: 1.6;
 }
 .fv-json .jn-kids {
@@ -683,7 +683,7 @@
 .fv-find-count {
   flex: none;
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   font-variant-numeric: tabular-nums;
   color: var(--text-3);
   padding: 0 4px;
@@ -711,7 +711,7 @@
 
 .fv-code {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--fs-code);
   line-height: 1.62;
   padding: 8px 0;
   color: var(--text);
@@ -761,25 +761,26 @@
 }
 
 .fv-md {
+  font-size: var(--fs-read);
   padding: 22px 26px;
   max-width: none;
   color: var(--text);
 }
 .fv-md h1 {
-  font-size: var(--fs-h2);
+  font-size: var(--fs-read-h2);
   font-weight: 680;
   letter-spacing: -0.3px;
   margin: 4px 0 12px;
 }
 .fv-md h2 {
-  font-size: var(--fs-h3);
+  font-size: var(--fs-read-h3);
   font-weight: 660;
   margin: 22px 0 9px;
   padding-bottom: 5px;
   border-bottom: 1px solid var(--border);
 }
 .fv-md h3 {
-  font-size: var(--fs-h4);
+  font-size: var(--fs-read-h4);
   font-weight: 640;
   margin: 18px 0 7px;
 }

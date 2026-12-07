@@ -42,7 +42,7 @@
 .landing .lead {
   text-align: center;
   color: var(--text-2);
-  font-size: var(--fs-read);
+  font-size: var(--fs-ui);
   line-height: var(--lh-read);
   margin-bottom: 28px;
 }

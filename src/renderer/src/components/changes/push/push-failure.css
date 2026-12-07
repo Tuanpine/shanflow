@@ -75,7 +75,7 @@
 }
 .push-failure code {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: calc(1em * 11 / 12);
   overflow-wrap: anywhere;
 }
 .push-failure .pushf-undo {

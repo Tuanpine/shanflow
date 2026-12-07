@@ -613,7 +613,7 @@ html[data-theme='light'] .from-msg .user-bubble,
 }
 .s-title {
   font-size: var(--fs-label);
-  line-height: 18px;
+  line-height: calc(18px * var(--ui-k, 1));
   font-weight: var(--fw-regular);
   color: color-mix(in srgb, var(--text) 60%, var(--text-2));
   white-space: nowrap;

@@ -349,7 +349,7 @@
 .focused-conv .cm-bubble h1,
 .focused-conv .cm-bubble h2,
 .focused-conv .cm-bubble h3 {
-  font-size: var(--fs-h4);
+  font-size: calc(1em * 14 / 13);
   font-weight: var(--fw-semibold);
   margin: 10px 0 6px;
 }
@@ -380,7 +380,7 @@
   border: 1px solid var(--border);
   border-radius: var(--r-3);
   padding: 11px 13px;
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   line-height: 1.55;
   color: var(--text-2);
   word-break: break-word;
@@ -448,7 +448,7 @@
 }
 .ad-prompt p,
 .ad-prompt li {
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   line-height: 1.55;
   color: inherit;
 }
@@ -485,7 +485,7 @@
 .ad-outfile-open code {
   flex: 1;
   min-width: 0;
-  font-size: var(--fs-code);
+  font-size: var(--fs-label);
   direction: rtl;
   text-align: left;
   white-space: nowrap;
@@ -503,7 +503,7 @@
   gap: var(--sp-3);
 }
 .bt-tail-size {
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text-3);
 }
 .bt-tail-text {
@@ -722,7 +722,7 @@
 }
 .oa-name.wf .oa-log {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;

@@ -335,7 +335,7 @@ html[data-theme='light'] .srun .srun-prose .code-block {
   border: 1px solid var(--border);
   border-radius: var(--r-3);
   padding: 6px 10px;
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   line-height: var(--lh-ui);
   white-space: pre-wrap;
 }
@@ -444,7 +444,7 @@ html[data-theme='light'] .srun .srun-prose .code-block {
   outline: none;
   color: var(--text);
   font: inherit;
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   padding: 7px 0;
 }
 .steer input::placeholder {

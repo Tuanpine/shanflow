@@ -7,7 +7,7 @@ import { fromDomEvent } from '@shared/shortcuts/chord'
 import { escBeforeSurfaces, escToComposer } from './components/lib/composerRecovery'
 import { installEscTail } from './components/lib/overlay/escape'
 import { trace } from './components/lib/trace'
-import { FS_STEPS, FS_DEFAULT_PCT } from './fontScale'
+import { stepZoom } from './fontScale'
 import { RAIL_ORDER, activateRail, type RailTarget } from './rail'
 import { browserBindings, zoomFocusedPage } from './components/browser/browserKeys'
 import { openRecent } from './components/titlebar/recent-roster'
@@ -84,16 +84,10 @@ const railSlot = (n: number): [string, Binding<AppState>] => [
   }
 ]
 
-function stepFontScale(s: AppState, dir: 1 | -1): number {
-  const idx = FS_STEPS.indexOf(s.appFontScale)
-  if (idx < 0) return FS_DEFAULT_PCT
-  return FS_STEPS[Math.max(0, Math.min(idx + dir, FS_STEPS.length - 1))] ?? FS_DEFAULT_PCT
-}
-
 const zoom = (step: BrowserZoomStep): Binding<AppState> => ({
   run: (s) => {
     if (zoomFocusedPage(s, step)) return
-    s.setAppFontScale(step === 'reset' ? FS_DEFAULT_PCT : stepFontScale(s, step === 'in' ? 1 : -1))
+    s.setAppFontScale(stepZoom(s.appFontScale, step === 'reset' ? 0 : step === 'in' ? 1 : -1))
   }
 })
 

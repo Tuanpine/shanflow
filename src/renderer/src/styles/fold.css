@@ -45,7 +45,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  height: 30px;
+  height: max(30px, calc(1lh + 6px));
   border-radius: var(--r-2);
   cursor: pointer;
   color: var(--text-3);

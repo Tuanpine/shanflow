@@ -2,8 +2,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { FileViewerApp } from './fileviewer/FileViewerApp'
-import { applyDocZoom } from './fontScale'
-import { applyMutedContrast } from './mutedContrast'
+import { applyToolWindowSettings } from './toolwindows/windowSettings'
 import { trace } from './components/lib/trace'
 import { loadKeyboardLayout } from './components/lib/chords'
 import { runMenuCommands } from './shortcuts/window-bindings'
@@ -15,45 +14,8 @@ import './fileviewer/fileviewer.css'
 import './review/review.css'
 import './review/reader/reader.css'
 
-async function applyViewerTheme(): Promise<void> {
-  let pref: 'light' | 'dark' | 'system' = 'system'
-  try {
-    pref = (await window.api.getSettings()).themePref ?? 'system'
-  } catch {
-  }
-  const dark =
-    pref === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : pref === 'dark'
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-}
-
-async function applyWindowDensity(): Promise<void> {
-  try {
-    if ((await window.api.getSettings()).density === 'compact')
-      document.documentElement.dataset.density = 'compact'
-  } catch {
-  }
-}
-applyWindowDensity()
-
-async function applyViewerScale(): Promise<void> {
-  try {
-    applyDocZoom((await window.api.getSettings()).viewerFontScale ?? 100)
-  } catch {
-  }
-}
-
-async function applyViewerMutedContrast(): Promise<void> {
-  try {
-    applyMutedContrast((await window.api.getSettings()).mutedTextContrast)
-  } catch {
-  }
-}
-
-applyViewerTheme()
-applyViewerScale()
+void applyToolWindowSettings()
 restoreToolWidths()
-applyViewerMutedContrast()
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyViewerTheme)
 
 trace('app')('boot', { window: 'fileviewer' })
 loadKeyboardLayout()

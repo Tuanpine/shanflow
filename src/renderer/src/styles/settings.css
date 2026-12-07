@@ -27,7 +27,7 @@
   border-bottom: 1px solid var(--border);
 }
 .modal-h h2 {
-  font-size: var(--fs-read);
+  font-size: var(--fs-ui);
   font-weight: var(--fw-semibold);
 }
 .modal-h .x {
@@ -401,7 +401,7 @@
 
 .settings-modal .hook-grp-hd {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text-3);
   letter-spacing: 0;
   padding: var(--sp-3) 0 2px;
@@ -482,12 +482,12 @@
 }
 .settings-modal .set-row .info span code {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
 }
 
 .settings-modal .skill-row .info b {
   font-family: var(--font-mono);
-  font-size: var(--fs-code);
+  font-size: var(--fs-label);
   font-weight: var(--fw-medium);
 }
 .settings-modal .skill-row .info span.sk-use.unused {
@@ -531,7 +531,7 @@
   font-size: var(--fs-label);
 }
 .settings-modal .tsize .a.lg {
-  font-size: 17px;
+  font-size: calc(var(--fs-label) * 17 / 12);
 }
 .settings-modal .tsize .a.dim {
   font-size: var(--fs-label);
@@ -797,7 +797,7 @@
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text);
   background: var(--code-veil);
   border-radius: var(--r-1);
@@ -848,7 +848,7 @@
 }
 .settings-modal .set-row .info span.mono-sub {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text-2);
   max-width: none;
   overflow-wrap: anywhere;
@@ -885,7 +885,7 @@
 }
 .settings-modal .tool-lbl .sub {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text-3);
 }
 .settings-modal .tool-lbl .lnk,
@@ -919,4 +919,31 @@
 
 .settings-modal .sk-search {
   margin-top: var(--sp-5);
+}
+
+.settings-modal .px-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.settings-modal .px-field input {
+  width: 56px;
+  font: inherit;
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text-2);
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: 4px 8px;
+}
+.settings-modal .px-field input:focus {
+  outline: none;
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.settings-modal .px-field .unit {
+  color: var(--text-3);
+  font-size: var(--fs-label);
 }

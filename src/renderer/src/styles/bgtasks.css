@@ -759,7 +759,7 @@
   color: var(--text-3);
 }
 .bt-response-body {
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   line-height: 1.6;
   color: var(--text);
 }
@@ -807,7 +807,7 @@
 .bt-result-body {
   padding: var(--sp-3) var(--sp-4);
   border-top: 1px solid var(--border);
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   line-height: 1.6;
   color: var(--text);
 }

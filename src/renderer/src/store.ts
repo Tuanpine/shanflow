@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import type { State, View } from './store/types'
 import { applyTheme, resolveTheme, applyDensity } from './store/helpers'
 import { createHandleEvent } from './store/events'
-import { applyDocZoom } from './fontScale'
+import { applyDocZoom, applyFontSizes } from './fontScale'
 import { applyMutedContrast } from './mutedContrast'
 import { seedSendTrust } from './store/slices/messaging'
 import { createWorkspaceSlice } from './store/slices/workspace'
@@ -193,6 +193,7 @@ export const useStore = create<State>((set, get, store) => ({
     applyTheme(theme)
     applyDensity(settings.density)
     applyDocZoom(settings.appFontScale)
+    applyFontSizes(settings)
     applyMutedContrast(settings.mutedTextContrast)
 
     const lastActive = [...sessions]

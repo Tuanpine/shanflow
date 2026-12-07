@@ -6,6 +6,7 @@
 }
 .ub-anchor {
   position: relative;
+  font-size: var(--fs-read);
   max-width: min(100%, calc(var(--measure-msg) + 2 * var(--pad-card) + 2px));
 }
 .prompt-acts {
@@ -65,7 +66,7 @@
   gap: 2px;
 }
 .user-bubble.is-answer .q {
-  font-size: var(--fs-label);
+  font-size: var(--fs-read-sm);
   line-height: var(--lh-ui);
   color: var(--text-3);
 }
@@ -81,7 +82,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: var(--fs-label);
+  font-size: var(--fs-read-sm);
   line-height: var(--lh-ui);
   color: var(--text-3);
 }
@@ -522,7 +523,7 @@ html[data-theme='light'] {
 .turn.assist .content > .tf-row {
   display: flex;
   width: 100%;
-  height: var(--row-h);
+  height: max(var(--row-h), calc(1lh + 6px));
   margin: 0 0 4px;
   background: none;
   color: var(--text-2);
@@ -565,7 +566,7 @@ html[data-theme='light'] {
   white-space: nowrap;
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums lining-nums;
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   color: var(--text-3);
   line-height: var(--tail-meta-h);
   opacity: 0;

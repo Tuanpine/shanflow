@@ -774,7 +774,7 @@
   padding: var(--sp-3);
   background: var(--term-bg);
   color: var(--term-text);
-  font: var(--fs-label) / 1.45 var(--font-mono);
+  font: var(--fs-code) / 1.45 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;

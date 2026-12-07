@@ -93,20 +93,26 @@
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono',
     ui-monospace, Menlo, Consolas, monospace;
 
-  --fs-micro: 11px;
+  --fs-micro: calc(11px * var(--ui-k, 1));
 
-  --fs-label: 12px;
-  --fs-ui: 13px;
-  --fs-read: 13px;
-  --fs-h4: 14px;
-  --fs-caption: 12.5px;
-  --fs-body: 14px;
-  --fs-code: 12px;
-  --fs-code-meta: 11px;
-  --fs-h3: 16px;
-  --fs-h2: 20px;
-  --fs-h1: 24px;
-  --fs-display: 32px;
+  --fs-label: calc(12px * var(--ui-k, 1));
+  --fs-ui: calc(13px * var(--ui-k, 1));
+  --fs-h4: calc(14px * var(--ui-k, 1));
+  --fs-caption: calc(12.5px * var(--ui-k, 1));
+  --fs-body: calc(14px * var(--ui-k, 1));
+  --fs-h3: calc(16px * var(--ui-k, 1));
+  --fs-h2: calc(20px * var(--ui-k, 1));
+  --fs-h1: calc(24px * var(--ui-k, 1));
+  --fs-display: calc(32px * var(--ui-k, 1));
+
+  --fs-read: calc(13px * var(--content-k, 1));
+  --fs-read-sm: calc(12px * var(--content-k, 1));
+  --fs-read-h4: calc(14px * var(--content-k, 1));
+  --fs-read-h3: calc(16px * var(--content-k, 1));
+  --fs-read-h2: calc(20px * var(--content-k, 1));
+
+  --fs-code: calc(12px * var(--code-k, 1));
+  --fs-code-meta: calc(11px * var(--code-k, 1));
 
   --fw-regular: 400;
   --fw-medium: 500;

@@ -121,7 +121,7 @@
   flex: none;
 }
 .prail-lbl {
-  font: var(--fw-regular) var(--fs-micro) / var(--lh-flush) var(--font-ui);
+  font: var(--fw-regular) min(var(--fs-micro), 12px) / var(--lh-flush) var(--font-ui);
   white-space: nowrap;
 }
 .prail-btn:hover {

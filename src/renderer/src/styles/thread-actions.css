@@ -243,7 +243,7 @@ html[data-theme='light'] .tool-ic.web {
   align-items: center;
   gap: 7px;
   padding: 3px 0;
-  height: var(--row-h);
+  height: max(var(--row-h), calc(1lh + 6px));
   font-size: var(--fs-read);
   color: var(--text-2);
 }
@@ -275,7 +275,7 @@ html[data-theme='light'] .tool-ic.web {
   font-weight: var(--fw-semibold);
 }
 .act-msg {
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   line-height: var(--lh-ui);
   color: var(--text);
   white-space: pre-wrap;
@@ -747,7 +747,7 @@ html[data-theme='light'] .tool-ic.web {
   height: 20px;
   border-radius: var(--r-1);
   color: var(--text-3);
-  font-size: var(--fs-read);
+  font-size: var(--fs-ui);
   line-height: 1;
 }
 .compose-banner .cb-dismiss:hover {
@@ -928,7 +928,7 @@ html[data-theme='light'] :is(.term-box, .term, .perm-cmd, .code-block) {
 }
 .diff {
   font-family: var(--font-mono);
-  font-size: var(--fs-caption);
+  font-size: var(--fs-code);
   line-height: var(--lh-read);
   border-top: 1px solid var(--border);
   overflow: auto;

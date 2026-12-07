@@ -594,7 +594,7 @@
 }
 .rev-body .commit-done .box code {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: calc(1em * 11 / 13);
   color: var(--text);
 }
 

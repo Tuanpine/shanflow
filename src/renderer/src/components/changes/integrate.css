@@ -88,7 +88,7 @@
 .int-pop .m-row .nm .val {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   font-weight: 400;
   color: var(--text-3);
 }

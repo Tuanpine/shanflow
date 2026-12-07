@@ -6,7 +6,10 @@
 // SITE_TOKEN (site repo: read + run workflows); UPDATE_SIGNING_KEY (Ed25519 private key, PEM) signs the Windows
 // update feed, which is skipped without it.
 // Each dir holds one installer and its SHA256.txt. The mac dir may also hold the update zip, and SIGNED when the build
-// was signed. --dry-run does every read and check, and writes nothing.
+// was signed. With no Mac installer (the Mac build never got a runner), Windows ships alone and the Mac download, feed
+// and manifest entry stay as they are. So does the manifest's version: the update server offers that one version to
+// every OS, and a Mac app told of a version its feed doesn't have would offer an update it can't install.
+// --dry-run does every read and check, and writes nothing.
 import { execFileSync } from 'node:child_process'
 import { createHash, createPrivateKey, createPublicKey, sign, verify } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
@@ -248,10 +251,12 @@ async function main() {
   if (!SITE_TOKEN) die('SITE_TOKEN is not set')
   if (!dry && !(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID)) die('the Cloudflare credentials are not set')
 
-  const mac = installer(macDir, /\.dmg$/)
+  const hasMac = existsSync(macDir) && readdirSync(macDir).some((f) => f.endsWith('.dmg'))
+  const mac = hasMac ? installer(macDir, /\.dmg$/) : null
   const win = installer(winDir, /\.exe$/)
-  const zip = updateZip(macDir)
+  const zip = hasMac ? updateZip(macDir) : undefined
   console.log(`ShanFlow ${VERSION} (${COMMIT})${dry ? ', dry run' : ''}`)
+  if (!mac) console.log('no Mac build: Windows ships alone; the Mac download and update feed stay as they are')
   for (const f of [mac, win, zip].filter(Boolean)) console.log(`  ${f.name}  ${f.bytes} bytes  ${f.sha256}`)
 
   const old = await manifest()
@@ -264,7 +269,7 @@ async function main() {
   console.log(`changelog has ${VERSION}`)
 
   console.log(`\n== Upload to ${DL}/${PREFIX}/`)
-  await putOnce(mac, 'application/x-apple-diskimage')
+  if (mac) await putOnce(mac, 'application/x-apple-diskimage')
   await putOnce(win, 'application/vnd.microsoft.portable-executable')
 
   await publishMacFeed(zip)
@@ -272,9 +277,9 @@ async function main() {
 
   console.log('\n== Release manifest')
   const next = structuredClone(old)
-  for (const [key, f] of [['mac', mac], ['win', win]])
+  for (const [key, f] of [['mac', mac], ['win', win]].filter(([, f]) => f))
     Object.assign(next.files[key], { file: f.name, url: `${DL}/${PREFIX}/${f.name}`, bytes: f.bytes, sha256: f.sha256 })
-  if (next.version !== VERSION)
+  if (mac && next.version !== VERSION)
     Object.assign(next, { version: VERSION, notesAnchor: `v${VERSION.replaceAll('.', '-')}`, date: new Date().toISOString().slice(0, 10) })
   if (JSON.stringify(next) === JSON.stringify(old)) console.log(`the manifest already points at ${PREFIX}`)
   else if (dry) console.log('would write the manifest:\n' + JSON.stringify(next, null, 2))
@@ -293,7 +298,7 @@ async function main() {
 
   console.log('\n== Site')
   const paused = (await siteJson('site/data/site.json')).build?.paused ?? []
-  const want = { mac: await wanted(paused, 'mac', mac), win: await wanted(paused, 'win', win) }
+  const want = { mac: mac ? await wanted(paused, 'mac', mac) : await live('mac'), win: await wanted(paused, 'win', win) }
   const linked = async () => (await live('mac')) === want.mac && (await live('win')) === want.win
   if (await linked()) console.log(`shanflow.dev already links to ${PREFIX}`)
   else if (dry) console.log(`would run site-ci; the links would become ${want.mac} and ${want.win}`)

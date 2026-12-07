@@ -22,7 +22,7 @@ html[data-theme='light'] :is(.code-block, .term-box) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font: var(--fw-medium) var(--fs-code-meta) / var(--lh-flush) var(--font-mono);
+  font: var(--fw-medium) var(--fs-micro) / var(--lh-flush) var(--font-mono);
   color: var(--text-2);
   background: var(--card);
   border: 1px solid var(--border);
@@ -316,13 +316,13 @@ html[data-theme='light'] :is(.code-block, .term-box) {
   margin: 14px 0 7px;
 }
 :is(.assist, .agent-detail-body) h1 {
-  font-size: calc(var(--fs-h2) / var(--fs-read) * 1em);
+  font-size: calc(1em * 20 / 13);
 }
 :is(.assist, .agent-detail-body) h2 {
-  font-size: calc(var(--fs-h3) / var(--fs-read) * 1em);
+  font-size: calc(1em * 16 / 13);
 }
 :is(.assist, .agent-detail-body) h3 {
-  font-size: calc(var(--fs-h4) / var(--fs-read) * 1em);
+  font-size: calc(1em * 14 / 13);
 }
 .assist a,
 .agent-detail-body a {

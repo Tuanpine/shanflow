@@ -112,7 +112,7 @@
 }
 .cghost-key {
   flex: none;
-  font-size: 10px;
+  font-size: calc(10px * var(--ui-k, 1));
   line-height: 1;
   padding: 3px 6px;
   border: 1px solid var(--border-strong);
@@ -1874,7 +1874,7 @@
   font-family: var(--font-mono);
 }
 .ref-peek.term-peek .pk-body {
-  font-size: var(--fs-label);
+  font-size: var(--fs-code);
 }
 .ref-peek.quote {
   max-height: 40vh;
@@ -2271,7 +2271,7 @@
   max-height: 220px;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code-meta);
   line-height: 1.5;
   color: var(--text-2);
   white-space: pre;
@@ -2409,7 +2409,7 @@
 .at-pop .cp-opt .scope {
   flex: none;
   margin-left: auto;
-  font-size: 10px;
+  font-size: calc(10px * var(--ui-k, 1));
   font-weight: var(--fw-semibold);
   padding: 1px 7px;
   border-radius: var(--r-2);

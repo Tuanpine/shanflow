@@ -105,7 +105,7 @@
 }
 .crc-menu .cr-sha {
   margin-right: 7px;
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
 }
 .crc-menu.commits {
   overflow: visible;

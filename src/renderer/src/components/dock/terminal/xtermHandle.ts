@@ -3,7 +3,7 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { WebglAddon } from '@xterm/addon-webgl'
 import { trace } from '../../lib/trace'
-import { docZoom } from '../../../fontScale'
+import { codeFontPx, docZoom } from '../../../fontScale'
 import { platform } from '../../lib/chords'
 import { macTerminalKey, windowsTerminalKey } from './terminalKeys'
 import { appTakes } from './shellKeys'
@@ -41,7 +41,7 @@ function cssVar(name: string, fallback: string): string {
   return v || fallback
 }
 
-const fontPx = (): number => Math.round(12 * docZoom())
+const fontPx = (): number => Math.round(codeFontPx() * docZoom())
 
 export const createPlainXterm: TerminalFactory = () => createXterm({ webgl: false })
 

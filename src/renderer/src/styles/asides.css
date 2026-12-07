@@ -230,7 +230,7 @@
   border: 1px solid var(--border);
   border-radius: var(--r-3);
   padding: 6px 10px;
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   line-height: var(--lh-ui);
   color: var(--text);
   white-space: pre-wrap;
@@ -241,7 +241,7 @@
   margin: 0 0 6px;
   padding: 1px 0 1px 9px;
   border-left: 2px solid var(--border-strong);
-  font-size: var(--fs-label);
+  font-size: var(--fs-read-sm);
   color: var(--text-2);
 }
 .aside-q .quote .q-text {
@@ -439,7 +439,7 @@
   background: transparent;
   resize: none;
   font: inherit;
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   line-height: var(--lh-ui);
   color: var(--text);
   min-height: 22px;

@@ -196,7 +196,7 @@
   background: var(--card);
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
 }
 .si-field::placeholder {
   color: var(--text-3);

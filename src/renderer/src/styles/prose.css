@@ -51,7 +51,7 @@
 
 .mag-content pre {
   padding: 0.85em 1em;
-  font-size: calc(var(--fs-code) / var(--fs-read) * 1em);
+  font-size: calc(1em * 12 / 13);
 }
 
 .assist pre code,

@@ -189,7 +189,7 @@
 }
 .turn-sticky .ts-full-text {
   margin: 0;
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   line-height: var(--lh-read);
   color: var(--text);
   white-space: pre-wrap;

@@ -266,7 +266,7 @@
 }
 .reader .titles .ref {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
   line-height: 16px;
   padding: 0 5px;
   border-radius: var(--r-1);
@@ -327,7 +327,7 @@
   width: max-content;
   min-width: 100%;
   min-height: 100%;
-  font: var(--fs-code) / 20px var(--font-mono);
+  font: var(--fs-code) / calc(20px * var(--code-k, 1)) var(--font-mono);
 }
 .reader .r.tail {
   flex: 1 0 var(--sp-8);
@@ -337,7 +337,7 @@
 }
 .reader .r {
   display: flex;
-  min-height: 20px;
+  min-height: calc(20px * var(--code-k, 1));
 }
 .reader .tx {
   flex: 1 0 auto;

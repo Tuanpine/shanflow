@@ -118,7 +118,7 @@
 }
 .ctx-menu .rail-sub-trigger .rail-chev {
   padding-left: var(--sp-3);
-  font-size: 15px;
+  font-size: calc(var(--fs-body) * 15 / 14);
   line-height: var(--lh-flush);
 }
 .ctx-menu .rail-submenu {
@@ -199,7 +199,7 @@
   outline: none;
   background: transparent;
   font: inherit;
-  font-size: var(--fs-read);
+  font-size: var(--fs-ui);
   color: var(--text);
   padding: var(--sp-4) 200px var(--sp-4) 42px;
 }

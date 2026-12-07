@@ -1,11 +1,12 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useStore } from '../../store'
-import { FS_PX_STEPS, fsPctForStep, fsPxForPct, fsStepForPct } from '../../fontScale'
+import { FONT_SIZE_RANGE } from '@shared/protocol'
+import { FS_STEPS, fsPctForStep, fsStepForPct } from '../../fontScale'
 import { MC_DEFAULT_PCT, MC_MAX_PCT, MC_SLIDER_STEP_PCT } from '../../mutedContrast'
 import { isMacPlatform } from '../lib/keyboard'
 import { trace } from '../lib/trace'
 import { THEMES } from './options'
-import { CascadeNote, ContrastSlider, Seg, SetGroup, SettingRow, Switch, TsizeSlider } from './controls'
+import { CascadeNote, ContrastSlider, PxField, Seg, SetGroup, SettingRow, Switch, TsizeSlider } from './controls'
 
 const log = trace('settings')
 
@@ -15,9 +16,11 @@ export function GeneralPanel() {
   const density = useStore((s) => s.density)
   const setDensity = useStore((s) => s.setDensity)
   const appFontScale = useStore((s) => s.appFontScale)
-  const viewerFontScale = useStore((s) => s.viewerFontScale)
   const setAppFontScale = useStore((s) => s.setAppFontScale)
-  const setViewerFontScale = useStore((s) => s.setViewerFontScale)
+  const uiFontSize = useStore((s) => s.uiFontSize)
+  const contentFontSize = useStore((s) => s.contentFontSize)
+  const codeFontSize = useStore((s) => s.codeFontSize)
+  const setFontSize = useStore((s) => s.setFontSize)
   const mutedTextContrast = useStore((s) => s.mutedTextContrast)
   const setMutedTextContrast = useStore((s) => s.setMutedTextContrast)
   const notifyOnNeedsYou = useStore((s) => s.notifyOnNeedsYou)
@@ -71,31 +74,41 @@ export function GeneralPanel() {
         />
       </SettingRow>
 
-      <SettingRow
-        label="App text size"
-        teach="Scales all text in the main window. A per-machine reading preference — not part of the settings cascade."
-      >
+      <SettingRow label="Zoom" consq="Scales the whole app">
         <TsizeSlider
-          ariaLabel="App text size"
+          ariaLabel="Zoom"
           step={fsStepForPct(appFontScale)}
           minStep={1}
-          maxStep={FS_PX_STEPS.length}
-          px={fsPxForPct(appFontScale)}
+          maxStep={FS_STEPS.length}
+          readout={`${appFontScale}%`}
           onStep={(step) => write('appFontScale', fsPctForStep(step), setAppFontScale)}
         />
       </SettingRow>
 
-      <SettingRow
-        label="Viewer & Review text size"
-        teach="Scales the pop-out file viewer and Review windows — the two read together."
-      >
-        <TsizeSlider
-          ariaLabel="Viewer and Review text size"
-          step={fsStepForPct(viewerFontScale)}
-          minStep={1}
-          maxStep={FS_PX_STEPS.length}
-          px={fsPxForPct(viewerFontScale)}
-          onStep={(step) => write('viewerFontScale', fsPctForStep(step), setViewerFontScale)}
+      <SettingRow label="UI font size" consq="Base size for the app">
+        <PxField
+          ariaLabel="UI font size"
+          value={uiFontSize}
+          {...FONT_SIZE_RANGE.uiFontSize}
+          onPx={(px) => write('uiFontSize', px, (v) => setFontSize('uiFontSize', v))}
+        />
+      </SettingRow>
+
+      <SettingRow label="Content font size" consq="Messages and documents">
+        <PxField
+          ariaLabel="Content font size"
+          value={contentFontSize}
+          {...FONT_SIZE_RANGE.contentFontSize}
+          onPx={(px) => write('contentFontSize', px, (v) => setFontSize('contentFontSize', v))}
+        />
+      </SettingRow>
+
+      <SettingRow label="Code font size" consq="Code, diffs and the terminal">
+        <PxField
+          ariaLabel="Code font size"
+          value={codeFontSize}
+          {...FONT_SIZE_RANGE.codeFontSize}
+          onPx={(px) => write('codeFontSize', px, (v) => setFontSize('codeFontSize', v))}
         />
       </SettingRow>
 

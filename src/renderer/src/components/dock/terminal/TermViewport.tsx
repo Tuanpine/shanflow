@@ -20,10 +20,13 @@ export function TermViewport({
     if (!box) return
     const handle = attachHost(terminalId, box, createTerminal, grid)
     handle.focus()
-    const ro = new ResizeObserver(() => refitHost(terminalId))
+    const refit = (): void => refitHost(terminalId)
+    const ro = new ResizeObserver(refit)
     ro.observe(box)
+    window.addEventListener('resize', refit)
     return () => {
       ro.disconnect()
+      window.removeEventListener('resize', refit)
       detachHost(terminalId, box)
     }
   }, [terminalId, createTerminal])

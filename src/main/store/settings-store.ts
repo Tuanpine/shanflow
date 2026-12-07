@@ -2,6 +2,8 @@
 import { isAbsolute } from 'node:path'
 import {
   DEFAULT_SETTINGS,
+  FONT_SIZE_KEYS,
+  FONT_SIZE_RANGE,
   type AppSettings,
   type ModelId,
   type OptionPatch,
@@ -15,6 +17,7 @@ import type { Persistence } from './store'
 type RawSettings = Partial<AppSettings> & {
   suggestModel?: ModelId
   expandThinking?: boolean
+  viewerFontScale?: number
 }
 
 function migrateLegacyKeys(raw: RawSettings, merged: AppSettings): void {
@@ -69,18 +72,20 @@ function validateScales(merged: AppSettings): void {
     merged.appFontScale = DEFAULT_SETTINGS.appFontScale
   }
   if (
-    !Number.isFinite(merged.viewerFontScale) ||
-    merged.viewerFontScale < 50 ||
-    merged.viewerFontScale > 300
-  ) {
-    merged.viewerFontScale = 100
-  }
-  if (
     !Number.isFinite(merged.mutedTextContrast) ||
     merged.mutedTextContrast < 0 ||
     merged.mutedTextContrast > 100
   ) {
     merged.mutedTextContrast = 0
+  }
+}
+
+function validateFontSizes(merged: AppSettings): void {
+  for (const key of FONT_SIZE_KEYS) {
+    const { min, max } = FONT_SIZE_RANGE[key]
+    const v = merged[key]
+    merged[key] =
+      typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : DEFAULT_SETTINGS[key]
   }
 }
 
@@ -119,12 +124,13 @@ export class SettingsStore {
   }
 
   getSettings(): AppSettings {
-    const raw = this.data.settings as RawSettings
+    const { viewerFontScale: _retired, ...raw } = this.data.settings as RawSettings
     const merged = { ...DEFAULT_SETTINGS, ...raw }
     migrateLegacyKeys(raw, merged)
     validateEnums(merged)
     validateEngineKeys(merged)
     validateScales(merged)
+    validateFontSizes(merged)
     validatePaths(merged)
     return merged
   }

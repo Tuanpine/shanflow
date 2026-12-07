@@ -165,6 +165,7 @@ html[data-theme='light'] .dc-split {
   flex: none;
 }
 .dc-quote {
+  font-size: var(--fs-read);
   border-left: 2px solid var(--border-strong);
   padding-left: 10px;
   white-space: pre-wrap;
@@ -448,7 +449,7 @@ html[data-theme='light'] .dc-btn.primary {
 }
 .dc-facts .mono {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: var(--fs-micro);
 }
 .dc-facts b {
   color: var(--text);
@@ -473,7 +474,7 @@ html[data-theme='light'] .dc-btn.primary {
 }
 .dc .dc-quote code {
   font-family: var(--font-mono);
-  font-size: var(--fs-code-meta);
+  font-size: calc(1em * 11 / 13);
   color: var(--text);
   background: none;
   padding: 0;
@@ -641,6 +642,7 @@ html[data-theme='light'] .dc-btn.primary {
   flex: none;
 }
 .dc-head .dc-ask {
+  font-size: var(--fs-read);
   flex: 1;
   min-width: 0;
   margin-left: 6px;
@@ -688,7 +690,7 @@ html[data-theme='light'] .dc-btn.primary {
 .pl-list .task-row {
   min-height: 24px;
   padding: 3px 0;
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
 }
 .plan-card .task-row > svg,
 .pl-list .task-row > svg {
@@ -713,6 +715,7 @@ html[data-theme='light'] .dc-btn.primary {
   stroke: var(--accent);
 }
 .pl-now {
+  font-size: var(--fs-read);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -774,6 +777,7 @@ html[data-theme='light'] .dc-btn.primary {
   pointer-events: none;
 }
 .dc.next .dc-head {
+  font-size: var(--fs-read);
   font-weight: var(--fw-medium);
 }
 .dc.next .dc-btn.default,

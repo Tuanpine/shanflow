@@ -3,6 +3,7 @@ import type {
   AccountFacts,
   AgentEngine,
   Density,
+  FontSizeKey,
   ModelId,
   OptionOverrides,
   OptionPatch,
@@ -25,7 +26,7 @@ import type { Slice, StoreGet, StoreSet } from './kit'
 import { advertisedWindow } from '../context-window'
 import { effectiveOptions } from '../effective-options'
 import { applyDensity, applyTheme, resolveTheme } from '../helpers'
-import { applyDocZoom } from '../../fontScale'
+import { applyDocZoom, applyFontSizes } from '../../fontScale'
 import { applyMutedContrast } from '../../mutedContrast'
 import { trace } from '../../components/lib/trace'
 import { bestEffort } from '../best-effort'
@@ -83,7 +84,9 @@ export interface SettingsSlice {
   themePref: ThemePref
   density: Density
   appFontScale: number
-  viewerFontScale: number
+  uiFontSize: number
+  contentFontSize: number
+  codeFontSize: number
   mutedTextContrast: number
   model: ModelId
   permissionMode: PermissionMode
@@ -126,7 +129,7 @@ export interface SettingsSlice {
   setThemePref(p: ThemePref): void
   setDensity(d: Density): void
   setAppFontScale(pct: number): void
-  setViewerFontScale(pct: number): void
+  setFontSize(key: FontSizeKey, px: number): void
   setMutedTextContrast(pct: number): void
   setModel(m: ModelId): void
   setPermissionMode(m: PermissionMode): void
@@ -157,7 +160,9 @@ export const createSettingsSlice: Slice<SettingsSlice> = (set, get) => ({
   themePref: 'system',
   density: 'comfortable',
   appFontScale: DEFAULT_SETTINGS.appFontScale,
-  viewerFontScale: 100,
+  uiFontSize: DEFAULT_SETTINGS.uiFontSize,
+  contentFontSize: DEFAULT_SETTINGS.contentFontSize,
+  codeFontSize: DEFAULT_SETTINGS.codeFontSize,
   mutedTextContrast: 0,
   model: DEFAULT_SETTINGS.model,
   permissionMode: DEFAULT_SETTINGS.permissionMode,
@@ -288,9 +293,10 @@ export const createSettingsSlice: Slice<SettingsSlice> = (set, get) => ({
     bestEffort(api.saveSettings({ appFontScale: pct }), 'saveSettings')
   },
 
-  setViewerFontScale: (pct) => {
-    set({ viewerFontScale: pct })
-    bestEffort(api.saveSettings({ viewerFontScale: pct }), 'saveSettings')
+  setFontSize: (key, px) => {
+    set({ [key]: px } as Pick<SettingsSlice, FontSizeKey>)
+    applyFontSizes(get())
+    bestEffort(api.saveSettings({ [key]: px }), 'saveSettings')
   },
 
   setMutedTextContrast: (pct) => {

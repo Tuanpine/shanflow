@@ -67,6 +67,7 @@ import { createToolWindowsSlice } from './store/slices/tool-windows'
 import { createThreadSnapSlice } from './store/slices/thread-snap'
 import { carryFoldDefault } from './store/fold-carry'
 import { seedStatuses } from './store/session-status'
+import { eventIntake } from './store/event-intake'
 
 export type {
   View,
@@ -244,7 +245,7 @@ export const useStore = create<State>((set, get, store) => ({
     mediaCleanup = () => media.removeEventListener('change', onMediaChange)
 
     unsubscribeEvents?.()
-    unsubscribeEvents = api.onEvent((e) => get().handleEvent(e))
+    unsubscribeEvents = api.onEvent(eventIntake((e) => get().handleEvent(e)))
     unsubscribeOpened?.()
     unsubscribeOpened = api.onPtyData((m) => {
       if (m.kind === 'opened') get().addTerminal(m.info)

@@ -132,6 +132,7 @@ export interface EngineApi {
   submitClaudeSignInCode(code: string): Promise<void>
   cancelClaudeSignIn(): Promise<void>
   startClaudeSignInTerminal(grid: { cols: number; rows: number }): Promise<OpenTerminalResult>
+  signInTerminalLink(terminalId: string): Promise<string | null>
   claudeCodeFound(): Promise<boolean>
   startCodexSignIn(start: CodexSignInStart): Promise<CodexSignInStep>
   codexSignInEnd(): Promise<CodexSignInOutcome>

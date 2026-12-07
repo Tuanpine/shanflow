@@ -106,3 +106,38 @@ export interface ReviewVM extends DockHeadVM {
   selectFile: (f: FileChange) => void
   saveRecapMode: (mode: RecapMode) => void
 }
+
+export type CommitVM = Pick<
+  ReviewVM,
+  | 'turnRunning'
+  | 'vcs'
+  | 'pushOpen'
+  | 'push'
+  | 'included'
+  | 'leftOutChanges'
+  | 'dockOpen'
+  | 'newSinceCommitOpen'
+  | 'message'
+  | 'draftBusy'
+  | 'commitBusy'
+  | 'prBusy'
+  | 'prDraftBusy'
+  | 'commitFlash'
+  | 'commitError'
+  | 'lastCommit'
+  | 'branches'
+  | 'participants'
+  | 'workingFiles'
+  | 'selectedPaths'
+  | 'buildNote'
+  | 'setPushOpen'
+  | 'setMessage'
+  | 'openDock'
+  | 'refreshCommitDock'
+  | 'onDraft'
+  | 'onCommit'
+  | 'doCreatePr'
+  | 'loadBranches'
+  | 'loadParticipants'
+  | 'generatePr'
+>

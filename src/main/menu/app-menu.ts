@@ -18,6 +18,7 @@ export interface AppMenuSpec {
   dev?: DevActions | undefined
   workspaces?: ReadonlyArray<{ id: string; name: string }> | undefined
   openWorkspace?(id: string): void
+  checkForUpdates?: (() => void) | undefined
 }
 
 type Item = MenuItemConstructorOptions
@@ -122,6 +123,11 @@ const menu = (name: string, s: AppMenuSpec, submenu: Item[]): Item => ({
   submenu
 })
 
+function updatesItem(s: AppMenuSpec): Item[] {
+  const check = s.checkForUpdates
+  return check ? [{ id: 'checkForUpdates', label: winLabel(s, 'Check for Updates…', 'Check for &Updates…'), click: () => check() }] : []
+}
+
 function appMenu(s: AppMenuSpec): Item {
   return {
     label: 'ShanFlow',
@@ -129,6 +135,7 @@ function appMenu(s: AppMenuSpec): Item {
       { role: 'about' },
       SEP,
       registryItem('settings', s),
+      ...updatesItem(s),
       SEP,
       { role: 'services' },
       SEP,
@@ -212,6 +219,6 @@ export function appMenuTemplate(s: AppMenuSpec): Item[] {
     menu('Go', s, [...items(MENU_LAYOUT.go, s), SEP, workspaceMenu(s)]),
     windowMenu(s),
     ...(s.dev ? [developerMenu(s, s.dev)] : []),
-    menu('Help', s, items(MENU_LAYOUT.help, s))
+    menu('Help', s, [...items(MENU_LAYOUT.help, s), ...(s.platform === 'win' && s.checkForUpdates ? [SEP, ...updatesItem(s)] : [])])
   ]
 }

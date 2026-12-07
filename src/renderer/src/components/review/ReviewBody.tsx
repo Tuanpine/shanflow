@@ -6,24 +6,26 @@ import type { CommitPick } from '../changes/ChangesTreeRows'
 import { RecapRow } from '../changes/RecapRow'
 import { DockHead } from './DockHead'
 import { DiffPane, type ChangePicking } from '../../review/DiffPane'
-import { CommitDock } from '../../review/CommitDock'
+import { CommitFoot } from './CommitFoot'
 import { TimeMachine } from '../../review/tm/TimeMachine'
 import { HistoryBody } from '../../review/history/HistoryBody'
 import type { SideTitle } from '../../review/reader/ReaderBar'
 import { fileSteps } from '../../review/reader/fileSteps'
 import { type ReviewVM } from './reviewVm'
 import { useTextAtRef } from '../../review/useTextAtRef'
-import { leftOutCount, offBranch, supportsChangePick, type CommitReceipt } from './reviewLogic'
+import { offBranch, supportsChangePick, type CommitReceipt } from './reviewLogic'
 
 export function ReviewBody({
   rx,
   dock = false,
   maximized = false,
+  boxBelow = true,
   openRef
 }: {
   rx: ReviewVM
   dock?: boolean
   maximized?: boolean
+  boxBelow?: boolean
   openRef?: MutableRefObject<(() => void) | null> | undefined
 }): React.JSX.Element {
   const {
@@ -46,34 +48,6 @@ export function ReviewBody({
     toggleReaderOpt,
     setMdViewPersist,
     setIgnorePersist,
-    workingFiles,
-    selectedPaths,
-    turnRunning,
-    openDock,
-    message,
-    setMessage,
-    onDraft,
-    onCommit,
-    doCreatePr,
-    loadBranches,
-    loadParticipants,
-    generatePr,
-    branches,
-    participants,
-    draftBusy,
-    commitBusy,
-    prBusy,
-    prDraftBusy,
-    commitFlash,
-    commitError,
-    lastCommit,
-    newSinceCommitOpen,
-    refreshCommitDock,
-    buildNote,
-    pushOpen,
-    setPushOpen,
-    push,
-    saveRecapMode,
     setAllIncluded,
     notice
   } = rx
@@ -91,6 +65,7 @@ export function ReviewBody({
     [commitActive, isOut, toggleChange, perChange]
   )
 
+  const box = !branchScoped && vcs?.git ? <CommitFoot cv={rx} vcs={vcs} /> : null
   const past = pastBody(rx, dock)
   if (past) return past
   const { alone, receipt, blank } = bodyState(rx)
@@ -105,20 +80,7 @@ export function ReviewBody({
           <CommitDone receipt={receipt} />
         ) : (
         <>
-        {!dock && (
-        <aside className="rev-files">
-          <DockHead rx={rx} />
-          <ChangesBrowser
-            files={files}
-            selectedPath={selected?.path}
-            onSelect={selectFile}
-            commit={commitPick(rx)}
-          />
-          {!branchScoped && activeId != null && (
-            <RecapRow sessionId={activeId} onModeChange={saveRecapMode} />
-          )}
-        </aside>
-        )}
+        {!dock && <WindowList rx={rx} box={box} />}
         {activeId != null && (alone ?? (
           <DiffPane
             sessionId={source.sessionId}
@@ -148,45 +110,22 @@ export function ReviewBody({
         </>
         )}
       </div>
-      {!branchScoped && vcs?.git && (
-        <CommitDock
-          fileCount={workingFiles.length}
-          includedCount={selectedPaths.length}
-          leftOut={leftOutCount(leftOutChanges, included)}
-          hasRemote={vcs.remote}
-          gh={vcs.gh}
-          branch={vcs.branch}
-          branches={branches}
-          participants={participants}
-          unpushed={vcs.unpushed}
-          unpushedCount={vcs.unpushed.length}
-          turnRunning={turnRunning}
-          open={dockOpen}
-          setOpen={openDock}
-          message={message}
-          setMessage={setMessage}
-          onDraft={onDraft}
-          onCommit={onCommit}
-          onCreatePr={doCreatePr}
-          onLoadBranches={loadBranches}
-          onLoadParticipants={loadParticipants}
-          onGeneratePr={generatePr}
-          draftBusy={draftBusy}
-          commitBusy={commitBusy}
-          prBusy={prBusy}
-          prDraftBusy={prDraftBusy}
-          flash={commitFlash}
-          error={commitError}
-          lastCommit={lastCommit}
-          newSinceOpen={newSinceCommitOpen}
-          onRefresh={refreshCommitDock}
-          buildNote={buildNote}
-          pushOpen={pushOpen}
-          setPushOpen={setPushOpen}
-          push={push}
-        />
-      )}
+      {}
+      {(dock ? boxBelow : !!receipt) && box}
     </>
+  )
+}
+
+function WindowList({ rx, box }: { rx: ReviewVM; box: React.ReactNode }): React.JSX.Element {
+  return (
+    <aside className="rev-files">
+      <DockHead rx={rx} />
+      <ChangesBrowser files={rx.files} selectedPath={rx.selected?.path} onSelect={rx.selectFile} commit={commitPick(rx)} />
+      {!rx.branchScoped && !rx.dockOpen && rx.activeId != null && (
+        <RecapRow sessionId={rx.activeId} onModeChange={rx.saveRecapMode} />
+      )}
+      {box}
+    </aside>
   )
 }
 

@@ -5,28 +5,9 @@ import type { ModelId } from '@shared/protocol'
 import { resolveClaudeBinary, sdkSpawnEnv } from '../env'
 import { logger } from '../../platform/logger'
 import { resultIndicatesFailure, type SdkMessage, type SdkResultFrame } from '../messages'
-import draftYaml from '../../prompts/draft-commit.yaml'
-import { definePromptFile } from '../../prompts/loader'
+import { buildDraftPrompt, cleanMessage } from '../../prompts/drafts'
 
 const dlog = logger('agent/draft-commit')
-
-const P = definePromptFile(draftYaml, 'draft-commit')
-
-export function buildDraftPrompt(ctx: { diff: string; recentSubjects: string[] }): string {
-  const subjects = ctx.recentSubjects.length
-    ? ctx.recentSubjects.map((s) => `- ${s}`).join('\n')
-    : P.render('no-subjects')
-  const diff = ctx.diff.trim() || P.render('no-diff')
-  return P.render('main', { subjects, diff })
-}
-
-function cleanMessage(text: string): string | null {
-  let out = text.trim()
-  if (!out) return null
-  out = out.replace(/^```[a-z]*\n?/i, '').replace(/\n?```$/i, '').trim()
-  out = out.replace(/^commit message:\s*/i, '').trim()
-  return out || null
-}
 
 export async function draftCommitMessage(
   ctx: { diff: string; recentSubjects: string[] },

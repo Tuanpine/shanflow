@@ -36,6 +36,7 @@ const DEV: DevActions = {
 
 let builtFor: WindowKind | undefined
 let workspaces: () => ReadonlyArray<{ id: string; name: string }> = () => []
+let checkForUpdates: (() => void) | undefined
 
 function setMenuFor(kind: WindowKind): void {
   if (kind === builtFor) return
@@ -46,7 +47,8 @@ function setMenuFor(kind: WindowKind): void {
     run: dispatchMenuCommand,
     dev: app.isPackaged ? undefined : DEV,
     workspaces: workspaces(),
-    openWorkspace: (id) => runInMainWindow('workspace.open', id)
+    openWorkspace: (id) => runInMainWindow('workspace.open', id),
+    checkForUpdates
   })
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
@@ -58,8 +60,9 @@ export function refreshAppMenu(): void {
   setMenuFor(kind)
 }
 
-export function installAppMenu(list: typeof workspaces): void {
+export function installAppMenu(list: typeof workspaces, checkUpdates?: () => void): void {
   workspaces = list
+  checkForUpdates = checkUpdates
   setMenuFor('main')
   app.on('browser-window-focus', (_e, win) => setMenuFor(kindOf(win)))
   app.on('browser-window-created', (_e, win) =>

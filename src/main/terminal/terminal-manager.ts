@@ -10,8 +10,10 @@ import { ShellMarks } from './shell-marks'
 import { TerminalOutput, type TerminalHost } from './terminal-output'
 import { typingAfter } from './typing-guard'
 import { busyShells, type BusyShell } from './busy-shells'
+import type { CommandEnd, TerminalEntry } from './terminal-entry'
 
 export type { TerminalHost }
+export type { TerminalEntry, CommandEnd } from './terminal-entry'
 
 const tlog = logger('terminal')
 
@@ -19,22 +21,6 @@ const MAX_LIVE_PER_SESSION = 3
 const POLL_MS = 1000
 const QUIET_MS = 5000
 const AGENT_GRID = { cols: 120, rows: 30 }
-
-export interface TerminalEntry {
-  readonly pty: PtyProcess
-  readonly out: TerminalOutput
-  readonly screen: ScreenMirror
-  readonly marks: ShellMarks
-  readonly sessionId: string
-  readonly cwd: string
-  readonly openedByAgent: boolean
-  name: string
-  busy: boolean
-  tracked: boolean
-  typing: boolean
-  keyedAt: number
-  exit?: { code: number | null }
-}
 
 export class TerminalManager {
   private readonly terminals = new Map<string, TerminalEntry>()
@@ -57,18 +43,24 @@ export class TerminalManager {
     return res
   }
 
-  public runCommand(owner: string, cwd: string, grid: { cols: number; rows: number }, command: PtyCommand): OpenTerminalResult {
-    return this.spawn(owner, cwd, grid, { command })
+  public runCommand(
+    owner: string,
+    cwd: string,
+    grid: { cols: number; rows: number },
+    run: { command: PtyCommand; onEnd?: (end: CommandEnd) => void }
+  ): OpenTerminalResult {
+    return this.spawn(owner, cwd, grid, { command: run.command, onEnd: run.onEnd })
   }
 
   private spawn(
     sessionId: string,
     cwd: string,
     grid: { cols: number; rows: number },
-    by?: { agent: string | undefined } | { command: PtyCommand }
+    by?: { agent: string | undefined } | { command: PtyCommand; onEnd: ((end: CommandEnd) => void) | undefined }
   ): OpenTerminalResult {
     const agent = by && 'agent' in by ? { name: by.agent } : undefined
     const command = by && 'command' in by ? by.command : undefined
+    const onEnd = by && 'command' in by ? by.onEnd : undefined
     if (!this.pty.available) return { unavailable: true, reason: 'no-pty' }
     if (this.live(sessionId).length >= MAX_LIVE_PER_SESSION) return { unavailable: true, reason: 'limit' }
     let proc: PtyProcess
@@ -99,7 +91,11 @@ export class TerminalManager {
       entry.out.push(data)
       entry.screen.write(data)
     })
-    proc.onExit((code) => this.exited(terminalId, entry, code))
+    proc.onExit((code) => {
+      const closed = this.terminals.get(terminalId) !== entry
+      this.exited(terminalId, entry, code)
+      onEnd?.({ code, closed })
+    })
     this.startPolling()
     this.host.roster?.(sessionId)
     return { terminalId }
@@ -201,6 +197,11 @@ export class TerminalManager {
 
   public attach(terminalId: string): TerminalBacklog | null {
     return this.terminals.get(terminalId)?.out.attach() ?? null
+  }
+
+  public lastLink(terminalId: string): string | null {
+    const lines = this.terminals.get(terminalId)?.screen.lines({ row: 0, col: 0 }) ?? []
+    return lines.map((l) => l.text).join('\n').match(/https:\/\/[^\s'"<>]+/g)?.at(-1) ?? null
   }
 
   public snapshot(terminalId: string): TerminalSnapshot | null {

@@ -6,13 +6,18 @@ import { UpdateCheck } from "../updates/update-check";
 import { SelfUpdate, updatesItself, type Updater } from "../updates/self-update";
 import { electronMacUpdater } from "../updates/electron-mac-updater";
 import { electronWinUpdater } from "../updates/electron-win-updater";
+import { checkOutcome, type CheckOutcome } from "../updates/update-dialog";
+import { logger } from "../platform/logger";
 import { appChannel } from "./app-channel";
+
+const log = logger("updates");
 
 export interface AppUpdates {
   current(): AvailableUpdate | null;
   restart(): void;
   quitDismissed(): void;
   installOnQuit(): boolean;
+  checkNow(): Promise<CheckOutcome>;
 }
 
 const platformUpdater = (): Updater =>
@@ -48,7 +53,17 @@ export function wireUpdates(
       if (updatesItself(process.platform, channel))
         selfUpdate = new SelfUpdate(platformUpdater(), announce);
     });
+  const checkNow = async (): Promise<CheckOutcome> => {
+    if (selfUpdate?.current()) return checkOutcome(null, selfUpdate);
+    try {
+      return checkOutcome(await check.checkNow(), selfUpdate);
+    } catch (err) {
+      log.info("the update check asked from the menu failed", err);
+      return { kind: "failed" };
+    }
+  };
   return {
+    checkNow,
     current: () => selfUpdate?.current() ?? check.current(),
     restart: () => selfUpdate?.restart(() => app.quit()),
     quitDismissed: () => selfUpdate?.quitDismissed(),

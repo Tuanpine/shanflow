@@ -1150,7 +1150,8 @@
   .rw-commit .commit-fit .commit-actions > .cmt-btn {
     width: auto;
   }
-  .rw-commit .commit-actions > .build-note {
+  .rw-commit .commit-actions > .build-note,
+  .rw-commit .commit-saved {
     align-self: stretch;
   }
 }
@@ -1167,6 +1168,7 @@
   position: relative;
 }
 .rw-commit .push-wrap .ahead {
+  margin-left: 5px;
   font-family: var(--font-mono);
   color: var(--text-3);
   font-weight: 500;

@@ -39,6 +39,7 @@ export interface ReviewVcs {
   commitBaseline: Set<string>
   newSinceCommitOpen: number
   commitOpen: boolean
+  session: string | null
   message: string
   draftBusy: boolean
   commitBusy: boolean
@@ -68,7 +69,7 @@ export interface ReviewVcsSlice {
   setReviewIgnore(ignore: DiffIgnore): void
   saveReviewRecapMode(mode: RecapMode): void
 
-  resetReviewVcs(): void
+  claimReviewVcs(sessionId: string | null): void
   probeReviewVcs(sessionId: string): Promise<void>
   loadBranchChanges(sessionId: string, base: string, workingSig?: string, branch?: string): Promise<void>
   clearBranchChanges(): void
@@ -104,6 +105,7 @@ const freshReviewVcs = (): ReviewVcs => ({
   commitBaseline: new Set(),
   newSinceCommitOpen: 0,
   commitOpen: false,
+  session: null,
   message: '',
   draftBusy: false,
   commitBusy: false,
@@ -173,7 +175,10 @@ export const createReviewVcsSlice: Slice<ReviewVcsSlice> = (set, get) => {
     readerOpts: { wrap: false, syncScroll: true, collapse: true },
     toggleReaderOpt: (k) => set((s) => ({ readerOpts: { ...s.readerOpts, [k]: !s.readerOpts[k] } })),
 
-    watchSessionChanges: (sid) => void api.watchChanges(sid),
+    watchSessionChanges: (sid) => {
+      void api.watchChanges(sid)
+      void get().loadChanges(sid)
+    },
     unwatchSessionChanges: (sid) => void api.unwatchChanges(sid),
 
     loadReviewPrefs: async (): Promise<void> => {
@@ -195,7 +200,9 @@ export const createReviewVcsSlice: Slice<ReviewVcsSlice> = (set, get) => {
     },
     saveReviewRecapMode: (mode) => void api.saveReviewViewPrefs({ recapMode: mode }),
 
-    resetReviewVcs: () => patch(clearedReviewVcs()),
+    claimReviewVcs: (sid) => {
+      if (get().reviewVcs.session !== sid) patch({ ...clearedReviewVcs(), session: sid })
+    },
 
     probeReviewVcs: async (sid): Promise<void> => {
       try {

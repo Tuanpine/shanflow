@@ -22,26 +22,33 @@ export class SelfUpdate {
   private ready: AvailableUpdate | null = null;
   private restartAsked = false;
   private installing = false;
+  private failed = false;
 
   public constructor(
     private readonly updater: Updater,
     private readonly onReady: (update: AvailableUpdate) => void,
   ) {
     updater.onReady((version) => this.readied(version));
-    updater.onError((err) =>
-      log.info("the update could not be downloaded; the link stays", err),
-    );
+    updater.onError((err) => {
+      this.failed = true;
+      log.info("the update could not be downloaded; the link stays", err);
+    });
   }
 
   public found(update: AvailableUpdate): void {
     this.latest = update;
     this.ready = null;
     this.restartAsked = false;
+    this.failed = false;
     void this.updater.download().catch(() => undefined);
   }
 
   public current(): AvailableUpdate | null {
     return this.ready;
+  }
+
+  public downloading(): boolean {
+    return this.latest !== null && this.ready === null && !this.failed;
   }
 
   public restart(quit: () => void): void {

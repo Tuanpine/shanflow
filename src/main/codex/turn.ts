@@ -106,6 +106,7 @@ export class CodexRun implements AgentRun {
     this.parts.requests.cancelAll('kill')
     this.parts.steer.returnUnfolded()
     if (this.deps.disposing()) {
+      this.keepPartial()
       this.latchStop()
       this.ended = true
       this.finish()
@@ -183,8 +184,10 @@ export class CodexRun implements AgentRun {
     this.parts.frames.serverLost()
     this.parts.requests.cancelAll('lost')
     if (this.ended || this.latched) return
-    if (this.deps.disposing()) this.silent = true
-    else {
+    if (this.deps.disposing()) {
+      this.silent = true
+      this.keepPartial()
+    } else {
       this.returned = this.parts.steer.returnUnfolded()
       this.parts.subAgents.settleStopped()
       this.reported = this.parts.outcomes.fail(SERVER_LOST)
@@ -201,6 +204,11 @@ export class CodexRun implements AgentRun {
     this.parts.subAgents.settleStopped()
     this.reported = this.parts.outcomes.turnEnded(turn, work)
     this.end()
+  }
+
+  private keepPartial(): void {
+    const partial = this.parts.normalizer.streamingPartial()
+    if (partial?.text.trim()) this.params.onInterruptedPartial?.(partial.itemId, partial.text)
   }
 
   private abandon(): void {

@@ -43,7 +43,9 @@ function cssVar(name: string, fallback: string): string {
 
 const fontPx = (): number => Math.round(12 * docZoom())
 
-export function createXterm(): TerminalHandle {
+export const createPlainXterm: TerminalFactory = () => createXterm({ webgl: false })
+
+export function createXterm({ webgl = true }: { webgl?: boolean } = {}): TerminalHandle {
   const term = new Terminal({
     fontFamily: cssVar('--mono', 'ui-monospace, Menlo, monospace'),
     fontSize: fontPx(),
@@ -71,7 +73,7 @@ export function createXterm(): TerminalHandle {
     search,
     mount(el) {
       term.open(el)
-      loadWebgl(term)
+      if (webgl) loadWebgl(term)
       fit.fit()
       log('xterm.mount', { cols: term.cols, rows: term.rows })
     },

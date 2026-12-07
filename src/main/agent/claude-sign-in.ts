@@ -2,10 +2,10 @@
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'child_process'
 import { accessSync, constants } from 'fs'
 import { homedir } from 'os'
-import { delimiter, join } from 'path'
+import { delimiter, dirname, join } from 'path'
 import type { ClaudeSignIn, ClaudeSignInFailure, ClaudeSignInOutcome } from '@shared/protocol'
 import { logger } from '../platform/logger'
-import { signInCommand } from './claude-code-terminal'
+import { signInCommand, signInEndLine } from './claude-code-terminal'
 import { resolveClaudeBinary, sdkSpawnEnv } from './env'
 
 const log = logger('claude-sign-in')
@@ -28,9 +28,16 @@ export function readClaudeSignIn(): Promise<ClaudeSignIn | null> {
 const CLI_NAMES = process.platform === 'win32' ? ['claude.exe', 'claude.cmd'] : ['claude']
 
 export function claudeCodePath(env: NodeJS.ProcessEnv = sdkSpawnEnv()): string | undefined {
-  const path = env.PATH ?? env.Path ?? ''
-  const dirs = [...path.split(delimiter), join(homedir(), '.local', 'bin'), join(homedir(), '.claude', 'local')]
-  return dirs.flatMap((dir) => (dir === '' ? [] : CLI_NAMES.map((name) => join(dir, name)))).find(runnable)
+  const dirs = [...pathDirs(env), join(homedir(), '.local', 'bin'), join(homedir(), '.claude', 'local')]
+  return dirs.flatMap((dir) => CLI_NAMES.map((name) => join(dir, name))).find(runnable)
+}
+
+const pathDirs = (env: NodeJS.ProcessEnv): string[] => (env.PATH ?? env.Path ?? '').split(delimiter).filter(Boolean)
+
+export function claudeTerminalCli(env: NodeJS.ProcessEnv = sdkSpawnEnv()): string | undefined {
+  const found = claudeCodePath(env)
+  if (found && pathDirs(env).includes(dirname(found))) return undefined
+  return found ?? resolveClaudeBinary()
 }
 
 export const claudeCodeInstalled = (env?: NodeJS.ProcessEnv): boolean => claudeCodePath(env) !== undefined
@@ -110,12 +117,14 @@ export class ConsoleSignIn {
 export class ClaudeSignInService {
   private readonly console = new ConsoleSignIn()
   private signedIn: boolean | undefined
+  private email: string | undefined
+  private installing = false
 
   public constructor(private readonly forgetAccount: () => void) {}
 
   public async status(): Promise<ClaudeSignIn | null> {
     const s = await readClaudeSignIn()
-    if (s) this.seen(s.signedIn)
+    if (s) this.seen(s.signedIn, s.email)
     return s
   }
 
@@ -138,15 +147,24 @@ export class ClaudeSignInService {
   }
 
   public terminalCommand(): { file: string; args: string[] } {
-    return signInCommand(claudeCodePath())
+    const found = claudeCodePath()
+    this.installing = found === undefined
+    return signInCommand(found)
+  }
+
+  public terminalEnded(end: { code: number | null; closed: boolean }): void {
+    const line = signInEndLine(end, this.installing, claudeCodeInstalled())
+    if (line) log.warn(line)
   }
 
   public claudeCodeFound(): boolean {
     return claudeCodeInstalled()
   }
 
-  private seen(signedIn: boolean): void {
-    if (signedIn && this.signedIn === false) this.forgetAccount()
+  private seen(signedIn: boolean, email?: string): void {
+    const switched = email !== undefined && this.email !== undefined && email !== this.email
+    if (signedIn && (this.signedIn === false || switched)) this.forgetAccount()
     this.signedIn = signedIn
+    this.email = signedIn ? (email ?? this.email) : undefined
   }
 }

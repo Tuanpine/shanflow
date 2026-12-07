@@ -50,15 +50,22 @@ function openAt(set: StoreSet, get: StoreGet, at: InAppPlacement, intent?: Revie
   log('openReview', { at, intent: intent ? (intent === 'commit' ? 'commit' : 'file') : null })
   s.showSide()
   s.rememberPlacement('changes', at)
+  const inPlace = intent === 'commit'
   set({
-    reviewDocked: at !== 'full',
+    reviewDocked: at !== 'full' && !inPlace,
     reviewFull: at === 'full',
     reviewFloat: at === 'float',
     changesScope: null,
-    pendingReviewOpen: intent ?? null,
+    pendingReviewOpen: inPlace ? null : (intent ?? null),
     ...takeSlot(s, at),
     ...sessionView(s)
   })
+  if (inPlace && at === 'dock') get().revealFacet('changes')
+  if (inPlace && id) {
+    s.claimReviewVcs(id)
+    s.snapshotCommitBaseline(id)
+    s.setReviewCommitOpen(true)
+  }
   return id ? get().loadChanges(id) : Promise.resolve()
 }
 
@@ -103,6 +110,7 @@ export const createChangesPlaceSlice: Slice<ChangesPlaceSlice> = (set, get) => (
     log('hideChanges', { at: changesShownAt(s) })
     if (s.panelFacet === 'changes' && panelOpen(s)) s.toggleDockCollapsed()
     set({ reviewDocked: false, reviewFull: false, reviewFloat: false, pendingReviewOpen: null, gitHistory: null })
+    s.claimReviewVcs(null)
   },
 
   toggleChanges: () => {

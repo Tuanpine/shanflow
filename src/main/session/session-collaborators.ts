@@ -248,6 +248,7 @@ function buildFeatureCoordinators(
   const vcs = new VcsFacade(ports, {
     requireSession: (id) => requireSession(ports, id),
     hasActiveTurn: (id) => engine.isRunning(id),
+    modelOf: (session) => core.config.effectiveOptions(session).model,
     onReviewSignal
   })
   return { watcher, mcp, timeline, rewindFilesCoordinator, asides, worktrees, remoteSync, plans, vcs, projectAdmin }

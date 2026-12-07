@@ -3,13 +3,13 @@ import { trace } from './components/lib/trace'
 
 const log = trace('app')
 
-export const FS_PX_STEPS = [12, 13, 14, 16, 18, 20, 22] as const
+export const FS_PX_STEPS = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] as const
 export const FS_BASE_PX = 14
 
 export const FS_STEPS = FS_PX_STEPS.map((px) => Math.round((px / FS_BASE_PX) * 100))
 
-export const FS_DEFAULT_PCT = 100
-const FS_DEFAULT_STEP = 3
+export const FS_DEFAULT_PCT = 107
+const FS_DEFAULT_STEP = 4
 
 export function fsPctForStep(step: number): number {
   return FS_STEPS[step - 1] ?? FS_DEFAULT_PCT
@@ -32,7 +32,7 @@ export function applyDocZoom(pct: number): void {
   log('scale-applied', { pct })
   const root = document.documentElement.style
   for (const prop of ['zoom', '--doc-zoom'])
-    if (pct === FS_DEFAULT_PCT) root.removeProperty(prop)
+    if (pct === 100) root.removeProperty(prop)
     else root.setProperty(prop, String(pct / 100))
   window.dispatchEvent(new Event('resize'))
 }

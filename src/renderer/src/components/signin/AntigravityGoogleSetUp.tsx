@@ -3,7 +3,7 @@ import type { EngineAuth } from '@shared/protocol'
 import { AGY_INSTALL_CMD } from '@shared/antigravity'
 import { useStore } from '../../store'
 import { isMacPlatform } from '../lib/keyboard'
-import { TermGridProbe, TermViewport } from '../dock/terminal/TermViewport'
+import { SheetTermViewport, TermGridProbe } from '../dock/terminal/TermViewport'
 import { AgyVerifySheet } from './AgyVerifySheet'
 import { AGY_INSTALL_URL, AGY_LOGIN_CMD, BUTTON } from '../engines/engine-copy'
 import { engineReason } from '../engines/engine-words'
@@ -12,6 +12,7 @@ import { Cmd } from './Cmd'
 import { CloseButton, SheetFrame } from './SheetFrame'
 import { useAgySignIn, type AgySignIn, type AgyStep } from './useAgySignIn'
 import { useCloseOnReady } from './useCloseOnReady'
+import { BrowserLink, useTerminalLink } from './BrowserLink'
 
 export function AntigravitySetUpSheet() {
   const target = useStore((s) => s.signIn)
@@ -83,6 +84,7 @@ function TerminalBody({ signIn, missing }: { signIn: AgySignIn; missing: boolean
   const { step } = signIn
   const ended = step.at === 'ended' || step.at === 'install-failed'
   const installing = step.at === 'installing' || (step.at === 'starting' && missing)
+  const link = useTerminalLink(step.at === 'signing-in' ? step.terminalId : null)
   return (
     <>
       {step.at === 'ended' && <p className="si-fail">Still signed out.</p>}
@@ -100,8 +102,9 @@ function TerminalBody({ signIn, missing }: { signIn: AgySignIn; missing: boolean
           {installing ? 'Installing Antigravity’s CLI, then sign in below.' : 'Finish signing in below.'}
         </p>
       )}
+      {link && <BrowserLink link={link} />}
       <div className={`si-term${ended ? ' ended' : ''}`}>
-        {'terminalId' in step ? <TermViewport terminalId={step.terminalId} grid={step.grid} /> : <TermGridProbe onGrid={signIn.run} />}
+        {'terminalId' in step ? <SheetTermViewport terminalId={step.terminalId} grid={step.grid} /> : <TermGridProbe onGrid={signIn.run} />}
       </div>
     </>
   )

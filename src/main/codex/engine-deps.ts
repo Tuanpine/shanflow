@@ -16,6 +16,7 @@ export interface CodexEngineDeps {
   interruptedPartials: (agentSessionId: string) => Record<string, string>
   answeredQuestions?: CodexSidecars['answeredQuestions']
   binarySetting?: (() => string | undefined) | undefined
+  loginStamp?: (() => string) | undefined
   turnWork?: TurnWorkStore | undefined
   limitHistory?: LimitHistoryStore | undefined
   appTools?: AppToolHost | undefined

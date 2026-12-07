@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useStore } from '../../store'
-import { fsPctForStep, fsPxForPct, fsStepForPct } from '../../fontScale'
+import { FS_PX_STEPS, fsPctForStep, fsPxForPct, fsStepForPct } from '../../fontScale'
 import { MC_DEFAULT_PCT, MC_MAX_PCT, MC_SLIDER_STEP_PCT } from '../../mutedContrast'
 import { isMacPlatform } from '../lib/keyboard'
 import { trace } from '../lib/trace'
@@ -79,7 +79,7 @@ export function GeneralPanel() {
           ariaLabel="App text size"
           step={fsStepForPct(appFontScale)}
           minStep={1}
-          maxStep={7}
+          maxStep={FS_PX_STEPS.length}
           px={fsPxForPct(appFontScale)}
           onStep={(step) => write('appFontScale', fsPctForStep(step), setAppFontScale)}
         />
@@ -93,7 +93,7 @@ export function GeneralPanel() {
           ariaLabel="Viewer and Review text size"
           step={fsStepForPct(viewerFontScale)}
           minStep={1}
-          maxStep={7}
+          maxStep={FS_PX_STEPS.length}
           px={fsPxForPct(viewerFontScale)}
           onStep={(step) => write('viewerFontScale', fsPctForStep(step), setViewerFontScale)}
         />

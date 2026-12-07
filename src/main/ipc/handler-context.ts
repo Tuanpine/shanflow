@@ -104,5 +104,6 @@ export interface ClaudeSignInPort {
   submitCode(code: string): void
   cancel(): void
   terminalCommand(): PtyCommand
+  terminalEnded(end: { code: number | null; closed: boolean }): void
   claudeCodeFound(): boolean
 }

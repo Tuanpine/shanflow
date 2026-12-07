@@ -24,7 +24,8 @@
 }
 .composer {
   position: relative;
-  max-width: 828px;
+  box-sizing: content-box;
+  max-width: var(--measure-col);
   margin: 0 auto;
   padding: 0 clamp(var(--sp-4), (100% - 520px) * 999, var(--sp-6));
 }

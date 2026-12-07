@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react'
 import { useStore } from '../../store'
 import { useCopyFeedback } from '../lib/clipboard'
 import { isMacPlatform } from '../lib/keyboard'
+import { BrowserLink, useTerminalLink } from './BrowserLink'
 import { Cmd } from './Cmd'
 import { CloseButton, SheetFrame } from './SheetFrame'
 import { useConsoleSignIn, type ConsoleFailure, type ConsoleSignIn } from './useConsoleSignIn'
@@ -13,7 +14,7 @@ const installCmd = (): string => (isMacPlatform() ? 'curl -fsSL https://claude.a
 
 type Way = 'plan' | 'console'
 
-const TermViewport = lazy(() => import('../dock/terminal/TermViewport').then((m) => ({ default: m.TermViewport })))
+const SheetTermViewport = lazy(() => import('../dock/terminal/TermViewport').then((m) => ({ default: m.SheetTermViewport })))
 const TermGridProbe = lazy(() => import('../dock/terminal/TermViewport').then((m) => ({ default: m.TermGridProbe })))
 
 export function SignInSheet() {
@@ -63,6 +64,7 @@ const OtherWays = () => (
 function PlanBody({ plan }: { plan: PlanTerminal }) {
   const { step } = plan
   const installed = useStore((s) => s.claudeCodeInstalled)
+  const link = useTerminalLink(step.at === 'signing-in' ? step.terminalId : null)
   if (step.at === 'before') return <PlanLead open={plan.manual} toggle={plan.toggleManual} />
   const ended = step.at === 'ended' || step.at === 'install-failed'
   const installing = step.at === 'installing' || (step.at === 'starting' && !installed)
@@ -80,9 +82,10 @@ function PlanBody({ plan }: { plan: PlanTerminal }) {
           {installing ? 'Installing Claude Code…' : 'Finish signing in below.'}
         </p>
       )}
+      {link && <BrowserLink link={link} />}
       <div className={`si-term${ended ? ' ended' : ''}`}>
         <Suspense fallback={null}>
-          {'terminalId' in step ? <TermViewport terminalId={step.terminalId} grid={step.grid} /> : <TermGridProbe onGrid={plan.run} />}
+          {'terminalId' in step ? <SheetTermViewport terminalId={step.terminalId} grid={step.grid} /> : <TermGridProbe onGrid={plan.run} />}
         </Suspense>
       </div>
     </>

@@ -27,10 +27,11 @@ export interface SignInSlice {
   closeSignIn(): void
 }
 
-const signedIn = (set: StoreSet, get: StoreGet): void => {
+const signedIn = (set: StoreSet, get: StoreGet, email?: string): void => {
   const was = get().claudeSignedIn
+  const shown = get().account.claude?.email
   set((s) => ({ claudeSignedIn: true, authError: null, signIn: s.signIn?.engine === 'claude' ? null : s.signIn }))
-  if (was !== false) return
+  if (was !== false && !(email && shown && email !== shown)) return
   void get().refreshAccount()
   api
     .getSupportedModels()
@@ -56,7 +57,7 @@ export const createSignInSlice: Slice<SignInSlice> = (set, get) => ({
       .then((r) => {
         if (!r) return null
         set({ claudeCodeInstalled: r.claudeCode })
-        if (r.signedIn) signedIn(set, get)
+        if (r.signedIn) signedIn(set, get, r.email)
         else set({ claudeSignedIn: false })
         return r.signedIn
       })
@@ -88,14 +89,21 @@ const REREAD: ReadonlySet<EngineState | undefined> = new Set(['signed-out', 'rej
 
 let unwatch: (() => void) | null = null
 
+const SIGNED_IN_RECHECK_MS = 60_000
+
 export function watchSignIn(get: StoreGet): void {
   unwatch?.()
   void get().checkClaudeSignIn()
+  let checkedAt = Date.now()
   const onFocus = (): void => {
-    if (get().claudeSignedIn !== true) void get().checkClaudeSignIn()
+    if (get().claudeSignedIn !== true || Date.now() - checkedAt >= SIGNED_IN_RECHECK_MS) {
+      checkedAt = Date.now()
+      void get().checkClaudeSignIn()
+    }
     const { antigravity } = get().engineAuth
     if (antigravity && REREAD.has(antigravity.state)) void get().loadEngineAuth(undefined, 'antigravity')
     if (EXTERNAL_ENGINES.some((e) => REREAD.has(get().engineAuth[e]?.state))) void get().loadEngineAuth('read')
+    else if (get().engineAuth.codex?.state === 'ready') void get().loadEngineAuth('read', 'codex')
   }
   window.addEventListener('focus', onFocus)
   unwatch = () => window.removeEventListener('focus', onFocus)

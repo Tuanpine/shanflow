@@ -20,7 +20,7 @@ export {
   forgetClaudeAccount,
   isSupportedModel
 } from './agent/models'
-export { ClaudeSignInService } from './agent/claude-sign-in'
+export { ClaudeSignInService, claudeTerminalCli } from './agent/claude-sign-in'
 
 export { PlanUsageMemory } from './agent/plan-usage'
 

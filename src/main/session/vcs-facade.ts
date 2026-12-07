@@ -8,6 +8,7 @@ import type {
   FileVsBranch,
   GitLogPage,
   HistoryItem,
+  ModelId,
   PrDraft,
   PrParticipant,
   PushFixRequest,
@@ -20,8 +21,13 @@ import type {
   VcsState
 } from '@shared/protocol'
 import { isAbsolute, relative, resolve, sep } from 'path'
+import { tmpdir } from 'os'
+import { randomUUID } from 'crypto'
 import { sessionRoot } from '@shared/protocol'
 import { isCommitSha, isSafeBranchName } from '@shared/nesting'
+import { sessionEngine } from '@shared/engines'
+import { parseProviderModel } from '@shared/providers'
+import { buildDraftPrPrompt, buildDraftPrompt, cleanMessage, parsePr } from '../prompts/drafts'
 import type { Ports } from '../ports'
 import { isFilesRoot } from './files-root'
 
@@ -29,14 +35,17 @@ const MAX_RECAP_FILES = 80
 
 type VcsFacadePorts = Pick<
   Ports,
-  'changes' | 'vcs' | 'agent' | 'sessionStore' | 'projectStore' | 'transcripts' | 'settings' | 'urlOpener'
+  'changes' | 'vcs' | 'agent' | 'sessionStore' | 'projectStore' | 'transcripts' | 'settings' | 'urlOpener' | 'crossAgents'
 >
+
+const DRAFT_TIMEOUT_MS = 60_000
 
 type Refused = Extract<VcsActionResult, { kind: 'refused' }>
 
 export interface VcsFacadeHost {
   requireSession(sessionId: string): Session
   hasActiveTurn(sessionId: string): boolean
+  modelOf(session: Session): ModelId
   onReviewSignal?: ((sessionId: string, phase: 'start' | 'recompute') => void) | undefined
 }
 
@@ -155,7 +164,11 @@ export class VcsFacade {
     const session = this.ports.sessionStore.getSession(sessionId)
     if (!session) return null
     const ctx = await this.ports.vcs.draftContext(sessionRoot(session), paths)
-    return this.ports.agent.draftCommitMessage(ctx, this.ports.settings.getSettings().helperModel)
+    const model = this.draftModel(session)
+    if (sessionEngine(session) === 'claude') return this.ports.agent.draftCommitMessage(ctx, model)
+    const text = await this.draftOnEngine(session, buildDraftPrompt(ctx), model)
+    const message = text == null ? null : cleanMessage(text)
+    return message ? { message, costUsd: 0 } : null
   }
 
   async draftPr(
@@ -165,7 +178,33 @@ export class VcsFacade {
     const session = this.ports.sessionStore.getSession(sessionId)
     if (!session) return null
     const ctx = await this.ports.vcs.prDraftContext(sessionRoot(session), base)
-    return this.ports.agent.draftPr(ctx, this.ports.settings.getSettings().helperModel)
+    const model = this.draftModel(session)
+    if (sessionEngine(session) === 'claude') return this.ports.agent.draftPr(ctx, model)
+    const text = await this.draftOnEngine(session, buildDraftPrPrompt(ctx), model)
+    const pr = text == null ? null : parsePr(text)
+    return pr ? { ...pr, costUsd: 0 } : null
+  }
+
+  private draftModel(session: Session): ModelId {
+    const model = this.host.modelOf(session)
+    return parseProviderModel(model).provider ? this.ports.settings.getSettings().helperModel : model
+  }
+
+  private async draftOnEngine(session: Session, prompt: string, model: ModelId): Promise<string | null> {
+    const runner = this.ports.crossAgents?.[sessionEngine(session)]
+    if (!runner) return null
+    const spec = {
+      parentSessionId: session.id,
+      taskId: `draft-${randomUUID()}`,
+      cwd: tmpdir(),
+      prompt,
+      model,
+      effort: 'low' as const,
+      signal: AbortSignal.timeout(DRAFT_TIMEOUT_MS)
+    }
+    const quiet = { emit: (): void => undefined, progress: (): void => undefined }
+    const out = await runner.runCrossAgent(spec, quiet).catch(() => null)
+    return out?.status === 'completed' ? out.text : null
   }
 
   public async listPrParticipants(sessionId: string): Promise<PrParticipant[]> {

@@ -66,7 +66,7 @@ function validateEnums(merged: AppSettings): void {
 
 function validateScales(merged: AppSettings): void {
   if (!Number.isFinite(merged.appFontScale) || merged.appFontScale < 50 || merged.appFontScale > 300) {
-    merged.appFontScale = 100
+    merged.appFontScale = DEFAULT_SETTINGS.appFontScale
   }
   if (
     !Number.isFinite(merged.viewerFontScale) ||

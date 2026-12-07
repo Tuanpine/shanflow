@@ -220,43 +220,45 @@ function ShipStep({
   const prDisabled = prReason != null || prBusy
   const files = `${receipt.count} file${receipt.count === 1 ? '' : 's'}`
   return (
-    <div className="commit-row">
-      <div className="commit-saved" role="status">
-        <svg className="cs-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M3 8.5L6.5 12 13 4.5" />
-        </svg>
-        <span>
-          Committed <b>{files}</b>
-          {receipt.sha && (
-            <>
-              <FactDot />
-              <span className="cs-sha">{receipt.sha}</span>
-            </>
-          )}{' '}
-          — ship it?
-        </span>
-      </div>
-      <div className="commit-actions">
-        <PushControl
-          unpushed={unpushed}
-          unpushedCount={unpushedCount}
-          branch={branch}
-          reason={pushReason}
-          gh={gh}
-          pushOpen={pushOpen}
-          setPushOpen={setPushOpen}
-          push={push}
-        />
-        <div className="pr-wrap">
-          <button
-            className="cmt-btn"
-            disabled={prDisabled}
-            aria-disabled={prDisabled}
-            data-tip={prReason ?? undefined}
-            onClick={onOpenPr}
-          >
-            {prBusy ? 'Opening PR…' : 'Open a pull request'}
-          </button>
+    <div className="commit-fit">
+      <div className="commit-row">
+        <div className="commit-saved" role="status">
+          <svg className="cs-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 8.5L6.5 12 13 4.5" />
+          </svg>
+          <span>
+            Committed <b>{files}</b>
+            {receipt.sha && (
+              <>
+                <FactDot />
+                <span className="cs-sha">{receipt.sha}</span>
+              </>
+            )}{' '}
+            — ship it?
+          </span>
+        </div>
+        <div className="commit-actions">
+          <PushControl
+            unpushed={unpushed}
+            unpushedCount={unpushedCount}
+            branch={branch}
+            reason={pushReason}
+            gh={gh}
+            pushOpen={pushOpen}
+            setPushOpen={setPushOpen}
+            push={push}
+          />
+          <div className="pr-wrap">
+            <button
+              className="cmt-btn"
+              disabled={prDisabled}
+              aria-disabled={prDisabled}
+              data-tip={prReason ?? undefined}
+              onClick={onOpenPr}
+            >
+              {prBusy ? 'Opening PR…' : 'Open a pull request'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

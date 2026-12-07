@@ -5,39 +5,9 @@ import type { ModelId } from '@shared/protocol'
 import { resolveClaudeBinary, sdkSpawnEnv } from '../env'
 import { logger } from '../../platform/logger'
 import { resultIndicatesFailure, type SdkMessage, type SdkResultFrame } from '../messages'
-import draftPrYaml from '../../prompts/draft-pr.yaml'
-import { definePromptFile } from '../../prompts/loader'
+import { buildDraftPrPrompt, cleanTitle, parsePr } from '../../prompts/drafts'
 
 const dlog = logger('agent/draft-pr')
-
-const P = definePromptFile(draftPrYaml, 'draft-pr')
-
-export function buildDraftPrPrompt(ctx: { diff: string; recentSubjects: string[] }): string {
-  const subjects = ctx.recentSubjects.length
-    ? ctx.recentSubjects.map((s) => `- ${s}`).join('\n')
-    : P.render('no-subjects')
-  const diff = ctx.diff.trim() || P.render('no-diff')
-  return P.render('main', { subjects, diff })
-}
-
-function cleanTitle(line: string): string {
-  return line
-    .trim()
-    .replace(/^#+\s*/, '')
-    .replace(/^title:\s*/i, '')
-    .replace(/^["']|["']$/g, '')
-    .trim()
-}
-
-function parsePr(text: string): { title: string; body: string } | null {
-  let out = text.trim()
-  if (!out) return null
-  out = out.replace(/^```[a-z]*\n?/i, '').replace(/\n?```$/i, '').trim()
-  const nl = out.indexOf('\n')
-  const title = cleanTitle(nl === -1 ? out : out.slice(0, nl))
-  const body = nl === -1 ? '' : out.slice(nl + 1).trim()
-  return title ? { title, body } : null
-}
 
 const PR_SCHEMA: Record<string, unknown> = {
   type: 'object',

@@ -3,22 +3,12 @@ import { useEffect } from 'react'
 import { useStore } from '../../store'
 
 export function usePendingReviewIntents(
-  activeId: string | null,
-  set: {
-    setDockOpen: (open: boolean) => void
-    openOnFile: (path: string, change?: number) => void
-  }
+  openOnFile: (path: string, change?: number) => void
 ): void {
-  const { setDockOpen, openOnFile } = set
-
   const pendingOpen = useStore((s) => s.pendingReviewOpen)
   useEffect(() => {
     if (pendingOpen == null) return
-    if (pendingOpen === 'commit' && activeId) {
-      useStore.getState().snapshotCommitBaseline(activeId)
-      setDockOpen(true)
-      document.querySelector<HTMLElement>('.rw-commit textarea')?.focus()
-    } else if (typeof pendingOpen === 'object') openOnFile(pendingOpen.file, pendingOpen.change)
+    if (typeof pendingOpen === 'object') openOnFile(pendingOpen.file, pendingOpen.change)
     useStore.setState({ pendingReviewOpen: null })
-  }, [pendingOpen, activeId, setDockOpen, openOnFile])
+  }, [pendingOpen, openOnFile])
 }

@@ -50,7 +50,7 @@ export function engineDefaults(
   }
 }
 
-export const NEW_OPTS: OptionOverrides = { model: 'opus', thinking: 'medium', permissionMode: 'auto' }
+export const NEW_OPTS: OptionOverrides = { model: 'opus', thinking: 'medium' }
 
 export function newViewOptions(engine: AgentEngine, picks: OptionOverrides): OptionOverrides {
   const keys = ENGINES[engine].settingsKeys

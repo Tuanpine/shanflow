@@ -13,6 +13,7 @@ import {
 } from './flavor'
 import { adoptUserDataDir } from './user-data-dir'
 import { loadDotenv } from './load-dotenv'
+import { loadModule, ptyHelperPath, runPtyHelper } from './pty-helper'
 import { registerDemoScheme } from '../file-viewer/demo-protocol'
 import { logger } from '../platform/logger'
 
@@ -47,7 +48,9 @@ if (!app.commandLine.hasSwitch('user-data-dir')) {
   }
 }
 
-if (!app.requestSingleInstanceLock()) app.exit(0)
+const ptyHelper = ptyHelperPath(process.argv)
+if (ptyHelper) runPtyHelper(ptyHelper, loadModule, (code) => app.exit(code))
+else if (!app.requestSingleInstanceLock()) app.exit(0)
 
 const applied = loadDotenv(join(app.getPath('userData'), '.env'))
 if (applied.length) console.log(`[bootstrap] .env applied: ${applied.join(', ')}`)

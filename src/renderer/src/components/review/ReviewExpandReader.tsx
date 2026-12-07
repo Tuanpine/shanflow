@@ -45,7 +45,7 @@ export function ReviewExpandReader(): React.JSX.Element {
       ) : rx.tmOn ? (
         <TmReaderPane maximized={maximized} />
       ) : (
-        <ReviewBody rx={rx} dock maximized={maximized} openRef={head.openRef} />
+        <ReviewBody rx={rx} dock maximized={maximized} boxBelow={false} openRef={head.openRef} />
       )}
     </div>
   )

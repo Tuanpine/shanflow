@@ -12,6 +12,8 @@ import { ClaudeTools } from './ClaudeTools'
 import { EngineHead, useClaudeAccount } from './EngineStatus'
 import { OutputStyleRow } from './OutputStyleRow'
 import { FactDot } from '../lib/FactDot'
+import { claudeLogoutCmd, signOutLine } from '../engines/engine-copy'
+import { Row } from './CodexRows'
 
 const log = trace('settings')
 
@@ -28,6 +30,7 @@ function AccountRows() {
   const signedOut = useStore(claudeSignedOut)
   const setUp = useStore(claudeNeedsSetUp)
   const openSignIn = useStore((s) => s.openSignIn)
+  const logout = claudeLogoutCmd(claude?.terminalCli)
   return (
     <>
       {signedOut ? (
@@ -40,12 +43,13 @@ function AccountRows() {
           </button>
         </SettingRow>
       ) : (
-        <SettingRow
+        <Row
           label="Account"
-          teach="Your Anthropic account — the plan behind the Claude models. Manage it at claude.ai."
-        >
-          <span className="prov-state">{claude?.email ?? '—'}</span>
-        </SettingRow>
+          teach="Your Anthropic account — the plan behind the Claude models. Claude Code keeps the login, so signing out signs out every Claude Code tool. Manage it at claude.ai."
+          lines={[claude?.email && signOutLine(logout.shown)]}
+          lineTip={logout.cmd === logout.shown ? undefined : logout.cmd}
+          ctl={<span className="prov-state">{claude?.email ?? '—'}</span>}
+        />
       )}
       <SettingRow label="Version" teach="Claude’s engine ships inside ShanFlow and stays in sync with it.">
         <span className="prov-state">

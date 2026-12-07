@@ -44,6 +44,7 @@ export class CodexAuthCheck implements AuthMonitor, AccountObserver {
   private listedAccount: string | undefined
   private binaryEpoch = 0
   private launchedEpoch = 0
+  private launchedLogin: string | undefined
 
   public constructor(
     private readonly deps: AuthCheckDeps,
@@ -62,7 +63,7 @@ export class CodexAuthCheck implements AuthMonitor, AccountObserver {
     if (recheck === undefined) return this.availability.checked() ? Promise.resolve(this.snapshot()) : this.first()
     switch (PLANS[recheck][this.snapshot().state]) {
       case 'snapshot':
-        return Promise.resolve(this.snapshot())
+        return this.loginChanged() ? this.restart() : Promise.resolve(this.snapshot())
       case 'reread':
         return this.reread()
       case 'rebind':
@@ -82,6 +83,7 @@ export class CodexAuthCheck implements AuthMonitor, AccountObserver {
 
   public launchBinary(): string | undefined {
     this.launchedEpoch = this.binaryEpoch
+    this.launchedLogin = this.deps.loginStamp()
     return this.deps.binarySetting()
   }
 
@@ -122,6 +124,13 @@ export class CodexAuthCheck implements AuthMonitor, AccountObserver {
 
   public serverExited(generation: number): void {
     if (generation === this.generation) this.availability.restartPending(false)
+  }
+
+  private loginChanged(): boolean {
+    const stamp = this.deps.loginStamp()
+    if (!this.deps.current() || stamp === this.launchedLogin) return false
+    log.info('codex login file changed since the server started: restarting it at idle')
+    return true
   }
 
   private first(): Promise<EngineAuth> {

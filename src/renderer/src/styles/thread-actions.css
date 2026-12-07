@@ -615,7 +615,6 @@ html[data-theme='light'] .tool-ic.web {
   opacity: 0.8;
 }
 .think-text {
-  max-width: var(--measure-read);
   font-size: var(--fs-read);
   line-height: var(--lh-read);
   color: var(--text-2);

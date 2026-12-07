@@ -56,6 +56,7 @@ export interface AuthCheckDeps {
   relistCatalog(handle: CodexServerHandle): Promise<number>
   idle(): boolean
   binarySetting(): string | undefined
+  loginStamp(): string | undefined
 }
 
 export type AccountRead =

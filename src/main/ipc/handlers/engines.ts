@@ -24,6 +24,7 @@ type EngineCommand =
   | 'submitClaudeSignInCode'
   | 'cancelClaudeSignIn'
   | 'startClaudeSignInTerminal'
+  | 'signInTerminalLink'
   | 'claudeCodeFound'
   | 'startCodexSignIn'
   | 'codexSignInEnd'
@@ -39,6 +40,7 @@ type EngineCommand =
   | 'getClaudeReleaseNotes'
 
 const elog = logger('ipc/engines')
+const SIGN_IN_TERMINAL = new RegExp(`^(${CLAUDE_SIGN_IN_TERMINAL}|${AGY_SIGN_IN_TERMINAL})-`)
 
 function rootThreadId(ctx: HandlerContext, sessionId: string): string | undefined {
   const session = ctx.sessionStore.getSession(sessionId)
@@ -55,7 +57,7 @@ function setBinary(ctx: HandlerContext, codexBinaryPath: string | undefined): Pr
 function agySignInTerminal(ctx: HandlerContext, grid: { cols: number; rows: number }, run: AgyTerminalRun | undefined): OpenTerminalResult {
   const command = requireExternalEngine(ctx, 'antigravity').signInCommand?.(run)
   if (!command) return { unavailable: true, reason: 'spawn-failed' }
-  return ctx.terminalManager.runCommand(AGY_SIGN_IN_TERMINAL, command.cwd ?? homedir(), grid, command)
+  return ctx.terminalManager.runCommand(AGY_SIGN_IN_TERMINAL, command.cwd ?? homedir(), grid, { command })
 }
 
 export function engineHandlers(ctx: HandlerContext): HandlersFor<EngineCommand | PluginCommand> {
@@ -69,7 +71,11 @@ export function engineHandlers(ctx: HandlerContext): HandlersFor<EngineCommand |
     submitClaudeSignInCode: async (code) => ctx.claudeSignIn.submitCode(code),
     cancelClaudeSignIn: async () => ctx.claudeSignIn.cancel(),
     startClaudeSignInTerminal: async (grid) =>
-      ctx.terminalManager.runCommand(CLAUDE_SIGN_IN_TERMINAL, homedir(), grid, ctx.claudeSignIn.terminalCommand()),
+      ctx.terminalManager.runCommand(CLAUDE_SIGN_IN_TERMINAL, homedir(), grid, {
+        command: ctx.claudeSignIn.terminalCommand(),
+        onEnd: (end) => ctx.claudeSignIn.terminalEnded(end)
+      }),
+    signInTerminalLink: async (terminalId) => (SIGN_IN_TERMINAL.test(terminalId) ? ctx.terminalManager.lastLink(terminalId) : null),
     claudeCodeFound: async () => ctx.claudeSignIn.claudeCodeFound(),
     startCodexSignIn: (start) => ctx.codexEngine.signIn.start(start),
     codexSignInEnd: () => ctx.codexEngine.signIn.ended(),

@@ -8,6 +8,8 @@ import { SessionManager } from './session/session-manager'
 import { wireTerminals } from './boot/terminal-wiring'
 import { SmartRunManager } from './smart-run/smart-run-manager'
 import { wireUpdates } from './boot/update-wiring'
+import { checkForUpdates } from './boot/update-menu'
+import { appChannel } from './boot/app-channel'
 import { claudeSignInCounter, wireAnalytics } from './boot/analytics-wiring'
 import { UsageEventTap } from './analytics/usage-event-tap'
 import { signedInOnce } from './analytics/signed-in'
@@ -24,6 +26,7 @@ import {
   claudeAccount,
   claudeLogin,
   ClaudeSignInService,
+  claudeTerminalCli,
   forgetClaudeAccount,
   diagnoseSmartRunFailure,
   getSupportedModels,
@@ -191,7 +194,10 @@ const ctx: HandlerContext = {
   getMainWindow,
   readImageData,
   readReviewFile,
-  detectAccount: async () => ({ claude: claudeAccount() }),
+  detectAccount: async () => {
+    const cli = claudeTerminalCli()
+    return { claude: { ...claudeAccount(), ...(cli ? { terminalCli: cli } : {}) } }
+  },
   claudeSignIn: new ClaudeSignInService(forgetClaudeAccount),
   reconcileLocalHistory,
   providers: ports.providers,
@@ -221,7 +227,8 @@ if (!app.isPackaged && process.env['CCUI_DEBUG_PORT']) {
   app.commandLine.appendSwitch('remote-debugging-port', process.env['CCUI_DEBUG_PORT'])
 }
 
-void app.whenReady().then(() => installAppMenu(() => ports.workspaceStore.listWorkspaces())).then(followThemeOnTitleBars)
+const checkUpdates = appChannel() === 'dev' ? undefined : (): void => void checkForUpdates(updates)
+void app.whenReady().then(() => installAppMenu(() => ports.workspaceStore.listWorkspaces(), checkUpdates)).then(followThemeOnTitleBars)
 
 const lifecycle = registerAppLifecycle({
   quit: quitGate,

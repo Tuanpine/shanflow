@@ -20,7 +20,8 @@ import {
   CodexMcpSignIn,
   CodexPalette,
   CodexPlugins,
-  CodexSessionImport
+  CodexSessionImport,
+  codexLoginStamp
 } from './codex-adapter'
 import { AntigravityEngine } from './antigravity-adapter'
 import { codexTurnWorkStore } from './codex-turn-work'
@@ -64,6 +65,7 @@ export function wireEngines(deps: EngineWiringDeps): { turns: AgentTurns; ports:
     interruptedPartials: getInterruptedPartials,
     answeredQuestions: getAnsweredQuestions,
     binarySetting: () => stores.settings.getSettings().codexBinaryPath,
+    loginStamp: codexLoginStamp,
     downloads: new CodexDownloads({ root: join(app.getPath('userData'), 'codex-engine'), fetch: (url, init) => net.fetch(url, init) }),
     turnWork: codexTurnWorkStore,
     limitHistory: stores.engineLimitHistory,

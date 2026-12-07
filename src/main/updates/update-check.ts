@@ -83,17 +83,35 @@ export class UpdateCheck {
     return this.found;
   }
 
+  public async checkNow(): Promise<AvailableUpdate | null> {
+    try {
+      return await this.latest();
+    } finally {
+      this.schedule();
+    }
+  }
+
   private async check(): Promise<void> {
     try {
-      const update = updateOf(await this.ask(), this.config.appVersion);
-      if (update && update.version !== this.found?.version) {
-        this.found = update;
-        log.info(`a newer version is out: ${update.version}`);
-        this.onFound(update);
-      }
+      await this.latest();
     } catch (err) {
       log.info("the update check failed; trying again later", err);
     }
+    this.schedule();
+  }
+
+  private async latest(): Promise<AvailableUpdate | null> {
+    const update = updateOf(await this.ask(), this.config.appVersion);
+    if (update && update.version !== this.found?.version) {
+      this.found = update;
+      log.info(`a newer version is out: ${update.version}`);
+      this.onFound(update);
+    }
+    return update;
+  }
+
+  private schedule(): void {
+    this.cancel();
     this.cancel = this.clock.after(
       UPDATE_POLICY.checkEveryMs,
       () => void this.check(),
@@ -115,6 +133,7 @@ export class UpdateCheck {
         signal: AbortSignal.timeout(UPDATE_POLICY.timeoutMs),
       },
     );
-    return reply.ok ? reply.json() : null;
+    if (!reply.ok) throw new Error(`the update server answered ${reply.status}`);
+    return reply.json();
   }
 }

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useRef } from 'react'
 import '@xterm/xterm/css/xterm.css'
-import { createXterm, type TerminalFactory } from './xtermHandle'
+import { createPlainXterm, createXterm, type TerminalFactory } from './xtermHandle'
 import { attachHost, detachHost, refitHost, type TermGrid } from './termHosts'
 
 export function TermViewport({
@@ -31,9 +31,13 @@ export function TermViewport({
   return <div ref={boxRef} className="term-view" />
 }
 
+export function SheetTermViewport({ terminalId, grid }: { terminalId: string; grid: TermGrid }): React.JSX.Element {
+  return <TermViewport terminalId={terminalId} grid={grid} createTerminal={createPlainXterm} />
+}
+
 export function TermGridProbe({
   onGrid,
-  createTerminal = createXterm
+  createTerminal = createPlainXterm
 }: {
   onGrid: (grid: TermGrid) => void
   createTerminal?: TerminalFactory

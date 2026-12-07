@@ -17,7 +17,7 @@
   flex-direction: column;
   padding: 0 0 18px;
   align-self: center;
-  width: min(100% - 2 * clamp(0px, (100% - 520px) * 999, 8px), 844px + 2 * 10px + 2 * 6px);
+  width: min(100% - 2 * clamp(0px, (100% - 520px) * 999, 8px), var(--measure-col) + 2 * 10px + 2 * 6px);
   scrollbar-gutter: stable both-edges;
   border-color: transparent;
   transition: border-color var(--t-slow) var(--ease);

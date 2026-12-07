@@ -21,6 +21,8 @@ import { sessionRoot, type RecapMode, type VcsState } from '@shared/protocol'
 import { CodeReviewDoor } from './changes/CodeReviewDoor'
 import { useLatestFindings, type LatestFindings } from './review/findings/useFindingsView'
 import { shownDiff } from '../review/history/historyModel'
+import { useCommitDock } from './review/useCommitDock'
+import { CommitFoot } from './review/CommitFoot'
 
 function PanelHead({ rx }: { rx: DockHeadVM }): React.JSX.Element | null {
   return rx.changes?.isGit || rx.worktree != null ? <DockHead rx={rx} /> : null
@@ -31,7 +33,7 @@ function useFacetCommitPick(
   branchScoped: boolean,
   vcs: VcsState | null
 ): CommitPick | null {
-  const commitOpen = useStore((s) => s.reviewFull && s.reviewVcs.commitOpen)
+  const commitOpen = useStore((s) => s.reviewVcs.commitOpen)
   const included = useStore((s) => s.reviewVcs.included)
   const leftOutChanges = useStore((s) => s.reviewVcs.leftOutChanges)
   const toggle = useStore((s) => s.toggleReviewInclude)
@@ -128,6 +130,11 @@ function PanelFoot(props: {
   )
 }
 
+function ListCommitFoot({ activeId }: { activeId: string | null }): React.JSX.Element | null {
+  const cv = useCommitDock(activeId)
+  return cv.vcs?.git ? <CommitFoot cv={cv} vcs={cv.vcs} /> : null
+}
+
 function ListFoot(props: {
   sessionId: string | null
   findings: LatestFindings | null
@@ -153,7 +160,7 @@ export function ChangesPanel(): React.JSX.Element {
   const saveRecapMode = useStore((s) => s.saveReviewRecapMode)
   const watchSessionChanges = useStore((s) => s.watchSessionChanges)
   const unwatchSessionChanges = useStore((s) => s.unwatchSessionChanges)
-  const commitOpen = useStore((s) => s.reviewFull && s.reviewVcs.commitOpen)
+  const commitOpen = useStore((s) => s.reviewVcs.commitOpen)
   const readingPath = useStore((s) => (s.reviewFull ? s.reviewReadingPath : null))
   const tmOn = useStore((s) => s.tmOn)
   const full = useStore((s) => s.reviewFull)
@@ -263,14 +270,20 @@ export function ChangesPanel(): React.JSX.Element {
           +{hiddenByScope} more changed this session — show all
         </button>
       )}
-      <ListFoot
-        sessionId={activeId}
-        findings={findings}
-        listed={files.length > 0}
-        recap={!branchScoped && files.length > 0}
-        onModeChange={saveRecapMode}
-      />
-      {!commitBoxOpen && <PanelFoot dock={dock} activeId={activeId} listed={files.length > 0} onCommit={commitNow} />}
+      {commitBoxOpen ? (
+        <ListCommitFoot activeId={activeId} />
+      ) : (
+        <>
+          <ListFoot
+            sessionId={activeId}
+            findings={findings}
+            listed={files.length > 0}
+            recap={!branchScoped && files.length > 0}
+            onModeChange={saveRecapMode}
+          />
+          <PanelFoot dock={dock} activeId={activeId} listed={files.length > 0} onCommit={commitNow} />
+        </>
+      )}
       {pushAsk}
     </>
   )

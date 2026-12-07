@@ -28,3 +28,9 @@ function windowsCommand(claudeCode: string | undefined): { file: string; args: s
   lines.push(`Write-Host '> claude auth login'`, '& $c auth login', 'exit $LASTEXITCODE')
   return { file: 'powershell.exe', args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', lines.join('; ')] }
 }
+
+export function signInEndLine(end: { code: number | null; closed: boolean }, installing: boolean, installed: boolean): string | undefined {
+  if (!end.closed && end.code === 0) return undefined
+  const step = end.code === INSTALL_FAILED || (installing && !installed) ? 'install' : 'sign-in'
+  return end.closed ? `sign-in terminal closed during the ${step} step` : `sign-in terminal ended in the ${step} step, exit ${end.code}`
+}

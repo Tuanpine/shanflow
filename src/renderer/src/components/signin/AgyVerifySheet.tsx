@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store'
-import { TermGridProbe, TermViewport } from '../dock/terminal/TermViewport'
+import { SheetTermViewport, TermGridProbe } from '../dock/terminal/TermViewport'
 import { disposeHost, type TermGrid } from '../dock/terminal/termHosts'
 import { Cmd } from './Cmd'
 import { SheetFrame } from './SheetFrame'
@@ -25,7 +25,7 @@ export function AgyVerifySheet() {
         )}
         {term !== 'manual' && (
           <div className="si-term">
-            {term ? <TermViewport terminalId={term.terminalId} grid={term.grid} /> : <TermGridProbe onGrid={run} />}
+            {term ? <SheetTermViewport terminalId={term.terminalId} grid={term.grid} /> : <TermGridProbe onGrid={run} />}
           </div>
         )}
       </div>

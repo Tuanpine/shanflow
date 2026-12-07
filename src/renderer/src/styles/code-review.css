@@ -264,7 +264,6 @@
 }
 
 .cr-list.cr-rp {
-  max-width: var(--measure-read);
   margin: 2px 0 0 5.5px;
   padding: 0 0 2px 18.5px;
   border-left: 2px solid var(--border-strong);

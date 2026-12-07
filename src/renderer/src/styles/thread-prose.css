@@ -275,7 +275,6 @@ html[data-theme='light'] :is(.code-block, .term-box) {
 }
 .assist p,
 .agent-detail-body p {
-  max-width: var(--measure-read);
   margin-bottom: 11px;
 }
 .assist p:last-child,
@@ -342,7 +341,6 @@ html[data-theme='light'] :is(.code-block, .term-box) {
 }
 :is(.assist, .agent-detail-body, .plan-doc) .md-table {
   overflow-x: auto;
-  max-width: var(--measure-read);
   margin: var(--sp-3) 0;
 }
 :is(.assist, .agent-detail-body, .plan-doc) table {

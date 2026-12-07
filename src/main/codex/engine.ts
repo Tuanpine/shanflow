@@ -100,6 +100,7 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
       relistCatalog: (handle) => this.warmup.relist(handle),
       idle: () => this.registry.idle(),
       binarySetting: () => deps.binarySetting?.(),
+      loginStamp: () => deps.loginStamp?.(),
       limitHistory: deps.limitHistory,
       download: deps.downloads?.pkg
     })

@@ -7,6 +7,7 @@
   --sidebar-sel: #2b3542;
   --panel: #12161c;
   --card: #1b222b;
+  --composer-fill: #181e26;
   --card-2: #171d25;
   --border: #242c37;
   --border-strong: #33404f;
@@ -116,7 +117,7 @@
   --lh-tight: 1.2;
   --lh-ui: 1.45;
   --lh-read: 1.65;
-  --measure-col: 780px;
+  --measure-col: 690px;
   --measure-msg: 48ch;
 
   --track-display: -0.015em;
@@ -146,6 +147,7 @@
   --r-2: 6px;
   --r-3: 8px;
   --r-4: 12px;
+  --r-5: 16px;
   --r-pill: 999px;
 
   --control-h: 28px;
@@ -200,6 +202,7 @@ html[data-theme='light'] {
   --sidebar-sel: #e8e7e1;
   --panel: #fcfcfa;
   --card: #ffffff;
+  --composer-fill: #ffffff;
   --card-2: #f6f5f1;
   --border: #e2e0d8;
   --border-strong: #bfbcae;

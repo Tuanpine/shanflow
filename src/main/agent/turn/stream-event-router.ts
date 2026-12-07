@@ -19,6 +19,7 @@ export interface StreamDeps {
   actions: Pick<ActionTracker, 'onToolStart' | 'onToolInput'>
   markFirstToken: () => void
   isLive: () => boolean
+  reopen: () => void
 }
 
 export class StreamEventRouter {
@@ -62,7 +63,7 @@ export class StreamEventRouter {
 
   private markHeadStreamedOnFirstFrame(ev: SdkStreamEvent): void {
     if (ev.type !== 'message_start' && ev.type !== 'content_block_start' && ev.type !== 'content_block_delta') return
-    this.deps.generations.adoptSelfStartedTurn(ev.type === 'message_start', this.deps.isLive())
+    if (this.deps.generations.adoptSelfStartedTurn(ev.type === 'message_start', this.deps.isLive())) this.deps.reopen()
     const folded = this.deps.generations.markHeadStreamed()
     if (folded) this.deps.emit(steerFolded(this.deps.sessionId, folded))
   }

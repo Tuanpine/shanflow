@@ -89,7 +89,8 @@ export class MessageRouter {
       meter: deps.meter,
       actions: deps.actions,
       markFirstToken: deps.markFirstToken,
-      isLive: () => this.live
+      isLive: () => this.live,
+      reopen: () => this.resume()
     })
   }
 

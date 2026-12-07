@@ -26,7 +26,7 @@ export function FilesMaster({ placement }: { placement: InAppPlacement }): React
   const showFileCommit = useStore((s) => s.showFileCommit)
   const hideFiles = useStore((s) => s.hideFiles)
   const onPlacement = useFilesPlacement()
-  const ownHead = placement !== 'full' || filePath == null
+  const ownHead = placement !== 'full'
 
   const rel =
     filePath && projectPath && filePath.startsWith(`${projectPath}/`) ? filePath.slice(projectPath.length + 1) : undefined

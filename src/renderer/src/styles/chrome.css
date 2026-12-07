@@ -789,7 +789,7 @@
 .pill.skill-pill.is-narrowed .skill-pill-count {
   color: var(--warn);
   border-color: color-mix(in srgb, var(--warn) 38%, var(--border));
-  background: color-mix(in srgb, var(--warn) 10%, var(--card));
+  background: color-mix(in srgb, var(--warn) 10%, var(--composer-fill));
 }
 .sk-seg {
   display: flex;

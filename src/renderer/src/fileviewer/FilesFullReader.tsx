@@ -4,8 +4,10 @@ import { useStore, filesFullShown } from '../store'
 import { escHeldElsewhere } from '../components/review/reviewEsc'
 import { isComposing } from '../components/lib/keyboard'
 import { trace } from '../components/lib/trace'
+import { SurfaceHead } from '../components/lib/placement/SurfaceHead'
 import { FilesFileReader } from './FilesPane'
 import { FilesPick } from './FilesPick'
+import { FILES_RUNGS, useFilesPlacement } from './filesPlacement'
 
 const log = trace('fileviewer')
 
@@ -17,6 +19,8 @@ export function FilesFullReader(): React.JSX.Element {
     if (file) last.current = file
   })
   const shown = file ?? (inFull ? null : last.current)
+  const hideFiles = useStore((s) => s.hideFiles)
+  const onPlacement = useFilesPlacement()
   const [maximized, setMaximized] = useState(false)
   useEffect(() => setMaximized(false), [shown?.path])
   useFullEscape(maximized ? () => setMaximized(false) : null)
@@ -24,7 +28,20 @@ export function FilesFullReader(): React.JSX.Element {
     return (
       <FilesFileReader placement="full" file={shown} maximized={maximized} onToggleMaximize={() => setMaximized((m) => !m)} />
     )
-  return <FilesPick />
+  return (
+    <>
+      <SurfaceHead
+        title={null}
+        placement="full"
+        allowedModes={FILES_RUNGS}
+        onPlacement={onPlacement}
+        switcherLabel="Files placement"
+        onClose={hideFiles}
+        closeTitle="Close Files"
+      />
+      <FilesPick />
+    </>
+  )
 }
 
 function useFullEscape(restore: (() => void) | null): void {

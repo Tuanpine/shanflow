@@ -38,11 +38,15 @@
   margin: 0;
   padding: 0;
 }
+.composer-wrap.in-landing .ctext {
+  min-height: 52px;
+}
 .cbox {
   position: relative;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-4);
-  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-5);
+  background: var(--composer-fill);
+  box-shadow: var(--shadow-1);
   overflow: visible;
 }
 .ctext:focus-visible {
@@ -58,7 +62,7 @@
   font-size: var(--fs-read);
   -webkit-font-smoothing: auto;
   color: var(--text);
-  min-height: 52px;
+  min-height: 46px;
   max-height: 280px;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -114,7 +118,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--r-1);
   color: var(--text-3);
-  background: var(--card);
+  background: var(--composer-fill);
 }
 .ctext::-webkit-scrollbar {
   width: 6px;
@@ -152,7 +156,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  padding: 7px 9px 9px;
+  padding: 7px 9px 7px;
   flex-wrap: wrap;
   container: cbar / inline-size;
 }
@@ -426,7 +430,7 @@
   padding: 9px var(--sp-2) 4px;
   margin-top: 4px;
   border-top: 1px solid var(--border);
-  background: var(--card);
+  background: var(--composer-fill);
 }
 .prov-seg {
   display: flex;
@@ -1117,7 +1121,7 @@
 .pill.mcp-pill.is-narrowed .mcp-pill-count {
   color: var(--warn);
   border-color: color-mix(in srgb, var(--warn) 38%, var(--border));
-  background: color-mix(in srgb, var(--warn) 10%, var(--card));
+  background: color-mix(in srgb, var(--warn) 10%, var(--composer-fill));
 }
 
 .setting-toggle {
@@ -1600,13 +1604,13 @@
 }
 .action-btn.stopping svg {
   stroke: none;
-  fill: var(--card);
+  fill: var(--composer-fill);
 }
 .action-btn.stopping .esc {
   font-size: var(--fs-micro);
   font-weight: var(--fw-semibold);
   line-height: 1;
-  color: var(--card);
+  color: var(--composer-fill);
 }
 
 .cmeta {
@@ -1713,7 +1717,7 @@
   display: grid;
   place-items: center;
   cursor: pointer;
-  border: 2px solid var(--card);
+  border: 2px solid var(--composer-fill);
 }
 .thumb .nm {
   position: absolute;
@@ -2042,7 +2046,7 @@
   padding: 0 5px 0 12px;
   border: 0;
   border-radius: 0 var(--r-1) var(--r-1) 0;
-  background: linear-gradient(to right, transparent, var(--card) 10px);
+  background: linear-gradient(to right, transparent, var(--composer-fill) 10px);
   color: var(--text-3);
   cursor: pointer;
 }

@@ -295,13 +295,10 @@
   right: 0;
   bottom: 0;
   transform: translateX(100%);
-  transition:
-    transform var(--t-med) var(--ease),
-    box-shadow var(--t-med) var(--ease);
+  transition: transform var(--t-med) var(--ease);
 }
 .window.rail-auto .prail.out {
   transform: none;
-  box-shadow: var(--shadow-2);
   transition-duration: var(--t-fast);
 }
 .window:is(.rail-auto, .rail-held) .main .thread {

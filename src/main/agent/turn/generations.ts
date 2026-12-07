@@ -132,19 +132,20 @@ export class GenerationTracker {
     this.wakes.push(wake)
   }
 
-  public adoptSelfStartedTurn(messageStart: boolean, live: boolean): void {
+  public adoptSelfStartedTurn(messageStart: boolean, live: boolean): boolean {
     const wokeAhead = this.wakes.length > 0 && this.queuedHeadUuid() !== undefined
     if (this.head && !wokeAhead) {
       if (messageStart) this.wakes.length = 0
-      return
+      return false
     }
     const wake = this.wakes.splice(0)
-    if (!live) return
+    if (!live && (this.head || !messageStart)) return false
     const gen = generation(randomUUID())
     this.pending.unshift(gen)
     const { sessionId } = this.deps
     this.deps.emit({ type: 'turn.started', sessionId, turnId: gen.tid, ...(wake.length ? { wake } : {}) })
     this.deps.status.turnAnnounced('self-started')
+    return !live
   }
 
   public dropHeadPendingTurn(): void {

@@ -8,7 +8,7 @@ import { CLAUDE_CHROME_GUIDANCE } from '../../prompts/browser-guidance'
 import { CLAUDE_TERMINAL_GUIDANCE } from '../../prompts/terminal-guidance'
 import { NEXT_STEP_GUIDANCE } from '../../prompts/next-step-guidance'
 import { CLAUDE_PLAN_GUIDANCE } from '../../prompts/plan-guidance'
-import { BROWSER_SERVER, DIAGRAM_SERVER, MESSAGE_BUS_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
+import { BROWSER_SERVER, COMPUTER_SERVER, DIAGRAM_SERVER, MESSAGE_BUS_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
 import { resolveClaudeBinary } from '../env'
 import type { createMessageBus } from '../message-bus'
 
@@ -32,6 +32,7 @@ export interface CachePrefixInputs {
   diagram?: McpSdkServerConfigWithInstance | undefined
   browser?: McpSdkServerConfigWithInstance | undefined
   terminal?: McpSdkServerConfigWithInstance | undefined
+  computer?: McpSdkServerConfigWithInstance | undefined
   disallowedTools?: string[] | undefined
   skills?: string[] | undefined
   chrome?: boolean | undefined
@@ -74,7 +75,8 @@ export function cachePrefixOptions(inputs: CachePrefixInputs): CachePrefixOption
       [MESSAGE_BUS_SERVER]: inputs.messageBus,
       ...(inputs.diagram ? { [DIAGRAM_SERVER]: inputs.diagram } : {}),
       ...(inputs.browser ? { [BROWSER_SERVER]: inputs.browser } : {}),
-      ...(inputs.terminal ? { [TERMINAL_SERVER]: inputs.terminal } : {})
+      ...(inputs.terminal ? { [TERMINAL_SERVER]: inputs.terminal } : {}),
+      ...(inputs.computer ? { [COMPUTER_SERVER]: inputs.computer } : {})
     },
     pathToClaudeCodeExecutable: resolveClaudeBinary(),
     tools: SESSION_TOOLS,

@@ -56,6 +56,8 @@ export * from './browser-menu'
 export * from './browser-history'
 export * from './browser-annotate'
 export * from './terminals'
+export * from './computer'
+export * from './computer-host'
 export * from './bash-rules'
 export * from './machine-identity'
 export * from './usage-store'
@@ -109,6 +111,8 @@ import type { BrowserPort } from './browser'
 import type { SavedSites } from './saved-sites'
 import type { ScheduleStore } from './schedule-store'
 import type { TerminalsPort } from './terminals'
+import type { ComputerDesktop } from './computer'
+import type { ComputerHost } from './computer-host'
 import type { BashRules } from './bash-rules'
 import type { TurnNotices } from './turn-notices'
 import type { EngineCarry } from './engine-carry'
@@ -161,6 +165,8 @@ export interface Ports {
   schedules?: ScheduleStore
   terminals?: TerminalsPort
   bashRules?: BashRules
+  computer?: ComputerDesktop
+  computerHost?: ComputerHost
   turnNotices?: TurnNotices
   carry?: EngineCarry
   usage?: UsageCounter

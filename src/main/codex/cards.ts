@@ -11,7 +11,7 @@ import { busCard, busCompletion, codeReviewCard, isBusCodeReview, isBusSend, isB
 import { imageGenCard, imageGenCompletion } from './image-gen-cards'
 import { imageViewCard, imageViewCompletion } from './image-view-cards'
 import { imageParts, textParts } from './mcp/mcp-content'
-import { isTerminalCall, terminalCard } from './mcp/terminal-cards'
+import { computerCard, isTerminalCall, terminalCard } from './mcp/terminal-cards'
 import { persistedOutput } from './persisted-output'
 import { dropUnknown, isKnownItem } from './server/known-wire'
 import type { CommandAction } from './server/protocol/v2/CommandAction'
@@ -167,7 +167,7 @@ function mcpItemCard(item: McpItem): ActionCard {
   if (isBusWrapUp(item)) return wrapUpCard(item)
   if (isBusCodeReview(item)) return codeReviewCard(item)
   if (isBrowserCall(item)) return browserCard(item)
-  return isTerminalCall(item) ? terminalCard(item) : mcpCard(item)
+  return isTerminalCall(item) ? terminalCard(item) : (computerCard(item) ?? mcpCard(item))
 }
 
 function mcpCard(item: McpItem): ActionCard {

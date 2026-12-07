@@ -21,6 +21,7 @@ import { sdkSpawnEnv, makeClaudeSpawn } from '../env'
 import { CHECK_MERMAID_TOOL, createDiagramServer } from '../diagram-tool'
 import { BROWSER_TOOL_RULE, CHROME_TOOL_RULE } from '../browser-tools'
 import { TERMINAL_TOOL_RULE } from '../terminal-tools'
+import { COMPUTER_SUBAGENT_GUARD, COMPUTER_TOOL_RULE } from '../computer-tools'
 import type { createMessageBus } from '../message-bus'
 import type { StartTurnParams } from '../types'
 import { cachePrefixOptions } from './cache-prefix'
@@ -36,6 +37,7 @@ export interface TurnOptionDeps {
   messageBus: ReturnType<typeof createMessageBus>
   browser?: McpSdkServerConfigWithInstance | undefined
   terminal?: McpSdkServerConfigWithInstance | undefined
+  computer?: McpSdkServerConfigWithInstance | undefined
   abort: AbortController
   onStderr: (chunk: string) => void
   onCompactSummary: (summary: string) => void
@@ -63,7 +65,9 @@ function elicitation(params: StartTurnParams): { onElicitation?: OnElicitation }
   return { onElicitation }
 }
 
-function allowRules(servers: { diagram: boolean; browser: boolean; terminal: boolean; chrome: boolean }): string[] {
+type AppServers = Record<'diagram' | 'browser' | 'terminal' | 'computer' | 'chrome', boolean>
+
+function allowRules(servers: AppServers): string[] {
   return [
     START_SESSION_TOOL,
     LIST_SCHEDULES_TOOL,
@@ -76,6 +80,7 @@ function allowRules(servers: { diagram: boolean; browser: boolean; terminal: boo
     ...(servers.diagram ? [CHECK_MERMAID_TOOL] : []),
     ...(servers.browser ? [BROWSER_TOOL_RULE] : []),
     ...(servers.terminal ? [TERMINAL_TOOL_RULE] : []),
+    ...(servers.computer ? [COMPUTER_TOOL_RULE] : []),
     ...(servers.chrome ? [CHROME_TOOL_RULE] : [])
   ]
 }
@@ -101,7 +106,7 @@ function flagSettings(params: StartTurnParams): NonNullable<Options['settings']>
 }
 
 export function buildTurnOptions(params: StartTurnParams, deps: TurnOptionDeps): Options {
-  const { bypass, sdkModel, canUseTool, messageBus, browser, terminal, abort, onStderr } = deps
+  const { bypass, sdkModel, canUseTool, messageBus, browser, terminal, computer, abort, onStderr } = deps
   const check = params.checkDiagram
   return {
     ...cachePrefixOptions({
@@ -111,6 +116,7 @@ export function buildTurnOptions(params: StartTurnParams, deps: TurnOptionDeps):
       diagram: check && createDiagramServer(check),
       browser,
       terminal,
+      computer,
       disallowedTools: params.disallowedMcpTools,
       skills: params.skills,
       chrome: !!params.chrome,
@@ -120,7 +126,7 @@ export function buildTurnOptions(params: StartTurnParams, deps: TurnOptionDeps):
     permissionMode: (bypass ? 'bypassPermissions' : params.permissionMode) as NonNullable<Options['permissionMode']>,
     canUseTool,
     ...elicitation(params),
-    allowedTools: allowRules({ diagram: !!check, browser: !!browser, terminal: !!terminal, chrome: !!params.chrome }),
+    allowedTools: allowRules({ diagram: !!check, browser: !!browser, terminal: !!terminal, computer: !!computer, chrome: !!params.chrome }),
     includePartialMessages: true,
     agentProgressSummaries: true,
     abortController: abort,
@@ -141,7 +147,8 @@ export function buildTurnOptions(params: StartTurnParams, deps: TurnOptionDeps):
           ]
         }
       ],
-      ...(check ? { Stop: [diagramRepairHook({ sessionId: params.sessionId, check, abort })] } : {})
+      ...(check ? { Stop: [diagramRepairHook({ sessionId: params.sessionId, check, abort })] } : {}),
+      ...(computer ? { PreToolUse: [COMPUTER_SUBAGENT_GUARD] } : {})
     },
     ...(params.additionalDirectories?.length ? { additionalDirectories: params.additionalDirectories } : {}),
     ...(bypass ? { allowDangerouslySkipPermissions: true } : {}),

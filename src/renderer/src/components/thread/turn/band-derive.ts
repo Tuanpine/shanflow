@@ -4,6 +4,7 @@ import { fmtDuration, fmtTokens } from '../../lib/format'
 import { rosterRowKey } from '../../../tasks/roster-agents'
 import { userTurnCount } from '../../../tasks/task-fold'
 import { cardAsk } from '../../lib/presence'
+import { isComputerCard } from '../gates/computer-copy'
 import { sameScope } from '../../../store/tool-scope'
 import { sessionStatus } from '../../../store/session-status'
 import type { SessionTask, ThreadItem } from '../../../store'
@@ -60,6 +61,7 @@ export function pendingGateWhy(items: readonly ThreadItem[] | undefined): string
   const gate = items?.find((it) => it.role === 'permission' && it.status === 'pending')
   if (gate?.role !== 'permission') return cardAsk(items)
   if (gate.request.kind === 'plan') return 'a plan to approve'
+  if (isComputerCard(gate.request)) return 'computer use'
   const command = gate.request.detail.split('\n')[0]?.trim()
   return command ? `permission: ${command}` : undefined
 }

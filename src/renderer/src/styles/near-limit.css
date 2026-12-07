@@ -145,7 +145,7 @@
   white-space: nowrap;
 }
 .nl-sess .btn {
-  height: 24px;
+  height: calc(24px * var(--ui-k, 1));
   padding: 0 10px;
 }
 .nl-sess .res {

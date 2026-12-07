@@ -31,6 +31,7 @@ import { smartRunHandlers } from './smart-run'
 import { remoteSyncHandlers } from './remote-sync'
 import { engineHandlers } from './engines'
 import { browserHandlers } from './browser'
+import { computerHandlers } from './computer'
 import { scheduleHandlers } from './schedules'
 import { menuHandlers } from './menu'
 import { toolWindowHandlers } from './tool-windows'
@@ -68,6 +69,7 @@ export {
   remoteSyncHandlers,
   engineHandlers,
   browserHandlers,
+  computerHandlers,
   scheduleHandlers,
   menuHandlers,
   toolWindowHandlers,
@@ -106,6 +108,7 @@ export const HANDLER_FACTORIES: ((ctx: HandlerContext) => Partial<HandlerMap>)[]
   remoteSyncHandlers,
   engineHandlers,
   browserHandlers,
+  computerHandlers,
   scheduleHandlers,
   menuHandlers,
   toolWindowHandlers,
@@ -145,6 +148,7 @@ export function allHandlers(ctx: HandlerContext): HandlerMap {
     ...remoteSyncHandlers(ctx),
     ...engineHandlers(ctx),
     ...browserHandlers(ctx),
+    ...computerHandlers(ctx),
     ...scheduleHandlers(ctx),
     ...menuHandlers(),
     ...toolWindowHandlers(ctx),

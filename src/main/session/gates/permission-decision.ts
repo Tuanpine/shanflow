@@ -21,6 +21,7 @@ const SITE_SCOPES: Partial<Record<PermissionDecision, PermissionScope>> = {
 
 export function outcomeFor(decision: PermissionDecision, engine: boolean, site = false): PermissionOutcome {
   if (decision === 'deny') return { decision: 'deny', classification: 'user_reject' }
+  if (decision === 'turn-off') return { decision: 'deny', classification: 'user_reject', turnedOff: true }
   if (!engine) return { decision: 'allow', classification: 'user_temporary' }
   return { decision: 'allow', classification: 'user_temporary', scope: (site && SITE_SCOPES[decision]) || 'once' }
 }
@@ -30,11 +31,13 @@ const DECISIONS = new Set<PermissionDecision>([
   'allow-turn',
   'allow-session',
   'allow-all-commands',
-  'deny'
+  'deny',
+  'turn-off'
 ])
 
 export function validated(decision: PermissionDecision, request: PermissionRequest): PermissionDecision {
   if (!DECISIONS.has(decision)) return 'deny'
+  if (decision === 'turn-off') return request.approvalKind === 'computerEnable' ? 'turn-off' : 'deny'
   if (decision === 'deny' || needsConfirm(request.danger)) return decision === 'deny' ? 'deny' : 'allow-once'
   let d = decision
   if (d === 'allow-all-commands' && !isCommandTool(request.toolName)) d = 'allow-session'

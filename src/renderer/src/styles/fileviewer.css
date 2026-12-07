@@ -197,7 +197,7 @@
 }
 .glance-reader.docked .glance-path {
   flex: 1 1 0;
-  line-height: 28px;
+  line-height: calc(28px * var(--ui-k, 1));
 }
 .glance-reader.docked .seg {
   margin-left: auto;
@@ -253,7 +253,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  height: calc(24px * var(--ui-k, 1));
   padding: 0 8px;
   border: 0;
   border-radius: var(--r-2);
@@ -667,7 +667,7 @@ mark.fm.cur .sy-punct {
   display: flex;
   align-items: center;
   gap: 3px;
-  height: 23px;
+  height: calc(23px * var(--ui-k, 1));
   cursor: pointer;
   padding: 0 var(--sp-2);
   padding-left: calc(var(--sp-2) + var(--d, 0) * 14px);
@@ -709,7 +709,7 @@ mark.fm.cur .sy-punct {
   display: flex;
   align-items: center;
   gap: 7px;
-  height: 22px;
+  height: calc(22px * var(--ui-k, 1));
   cursor: pointer;
   padding: 0 var(--sp-2);
   padding-left: calc(var(--sp-2) + var(--d, 0) * 14px + 15px);
@@ -1060,11 +1060,11 @@ mark.fm.cur .sy-punct {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 26px;
+  height: calc(26px * var(--ui-k, 1));
   padding: 0 var(--sp-2);
   border-radius: var(--r-1);
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
+  font-size: var(--fs-code);
   color: var(--text);
   white-space: nowrap;
   cursor: pointer;
@@ -1139,7 +1139,7 @@ mark.fm.cur .sy-punct {
 }
 .cmp-title .vs code {
   font-family: var(--font-mono);
-  font-size: 0.95em;
+  font-size: var(--fs-code);
 }
 .cmp-body-wrap {
   position: relative;

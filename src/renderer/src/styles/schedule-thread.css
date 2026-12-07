@@ -75,7 +75,7 @@
 }
 .sch-rec code {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text-2);
 }
 .sch-rec .act {
@@ -111,7 +111,7 @@
 .at-preview .ap-ex {
   margin-top: 6px;
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;

@@ -407,7 +407,7 @@
   padding: 1px 5px;
 }
 .mbox-prev {
-  font-size: var(--fs-label);
+  font-size: var(--fs-read);
   color: var(--text-3);
   line-height: 1.45;
   white-space: nowrap;

@@ -6,6 +6,7 @@ import { buildUserMessage, logImageTurn } from '../messages'
 import { createMessageBus } from '../message-bus'
 import { createBrowserServer } from '../browser-tools'
 import { createTerminalServer } from '../terminal-tools'
+import { createComputerServer } from '../computer-tools'
 import { logger } from '../../platform/logger'
 import type { StartTurnParams } from '../types'
 import { buildTurnOptions } from './options'
@@ -184,6 +185,7 @@ function buildOptions(seed: CollaboratorSeed, settings: LiveSettings, router: Me
     messageBus: createMessageBus(params.appTools, params.sessionId),
     browser: createBrowserServer(params.appTools, params.sessionId),
     terminal: createTerminalServer(params.appTools, params.sessionId),
+    computer: createComputerServer(params.appTools, params.sessionId),
     abort: seed.abort,
     onStderr: seed.onStderr,
     onCompactSummary: (summary) => router.onCompactSummary(summary)

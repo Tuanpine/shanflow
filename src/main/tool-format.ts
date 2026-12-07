@@ -5,6 +5,7 @@ import { bashTitle } from './bash-title'
 import { messageParts, sendOutcome } from './message-card'
 import { browserSubtitle, isBrowserTool, isChromeTool } from './browser/tool-rows'
 import { isTerminalTool, terminalDetail, terminalSubtitle } from './terminal/tool-rows'
+import { computerLabel, computerSubtitle } from './computer/tool-rows'
 import { parseWorkflowMeta } from './transcript/workflow-meta'
 import { cardForm } from './card-form'
 
@@ -55,7 +56,7 @@ export function label(toolName: string): string {
   if (isBrowserTool(toolName)) return 'Browser'
   if (isChromeTool(toolName)) return 'Chrome'
   if (isTerminalTool(toolName)) return 'Terminal'
-  return LABEL_BY_TOOL[toolName] ?? toolName
+  return LABEL_BY_TOOL[toolName] ?? computerLabel(toolName) ?? toolName
 }
 
 export function pickPath(input: Record<string, unknown> | undefined): string | undefined {
@@ -183,7 +184,7 @@ export function summarize(
     case 'Skill':
       return typeof i.skill === 'string' ? i.skill : 'skill'
     default:
-      return browserSubtitle(toolName, i) ?? terminalSubtitle(toolName, i) ?? unknownToolTitle(toolName)
+      return browserSubtitle(toolName, i) ?? terminalSubtitle(toolName, i) ?? computerSubtitle(toolName, i) ?? unknownToolTitle(toolName)
   }
 }
 

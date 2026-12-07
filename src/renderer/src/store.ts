@@ -55,6 +55,7 @@ import { createDenialApproveSlice } from './store/slices/denial-approve'
 import { createElicitationSlice } from './store/slices/elicitation'
 import { createNestingSlice } from './store/slices/nesting'
 import { createBrowserSlice } from './store/slices/browser'
+import { createComputerUseSlice } from './store/slices/computer-use'
 import { createBrowserPagesSlice } from './components/browser/state/pages'
 import { createBrowserMenuSlice } from './components/browser/state/menu'
 import { createBrowserAnnotateSlice } from './components/browser/state/annotate'
@@ -168,6 +169,7 @@ export const useStore = create<State>((set, get, store) => ({
   ...createElicitationSlice(set, get, store),
   ...createNestingSlice(set, get, store),
   ...createBrowserSlice(set, get, store),
+  ...createComputerUseSlice(set, get, store),
   ...createBrowserPagesSlice(set, get),
   ...createBrowserMenuSlice(set, get),
   ...createBrowserAnnotateSlice(set, get),

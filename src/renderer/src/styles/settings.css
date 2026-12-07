@@ -120,7 +120,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 30px;
+  height: calc(30px * var(--ui-k, 1));
   flex: none;
   padding: 0 var(--sp-2);
   border-radius: var(--r-2);
@@ -297,13 +297,14 @@
   display: inline;
 }
 .settings-modal .set-row .info .info-i {
-  width: 15px;
-  height: 15px;
+  width: calc(18px * var(--ui-k, 1));
+  height: calc(18px * var(--ui-k, 1));
   border-radius: 50%;
   border: 1px solid var(--border-strong);
   color: var(--text-3);
   font-size: var(--fs-micro);
   font-family: var(--font-mono);
+  line-height: 1;
   font-style: normal;
   display: inline-grid;
   place-items: center;
@@ -401,7 +402,7 @@
 
 .settings-modal .hook-grp-hd {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text-3);
   letter-spacing: 0;
   padding: var(--sp-3) 0 2px;
@@ -482,12 +483,12 @@
 }
 .settings-modal .set-row .info span code {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
 }
 
 .settings-modal .skill-row .info b {
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
+  font-size: var(--fs-code);
   font-weight: var(--fw-medium);
 }
 .settings-modal .skill-row .info span.sk-use.unused {
@@ -526,18 +527,12 @@
   color: var(--text-3);
   flex: none;
   font-weight: var(--fw-semibold);
-}
-.settings-modal .tsize .a.sm {
-  font-size: var(--fs-label);
+  font-size: var(--fs-body);
 }
 .settings-modal .tsize .a.lg {
-  font-size: calc(var(--fs-label) * 17 / 12);
-}
-.settings-modal .tsize .a.dim {
-  font-size: var(--fs-label);
+  font-size: calc(var(--fs-body) * 17 / 12);
 }
 .settings-modal .tsize .a.lit {
-  font-size: var(--fs-label);
   color: var(--text);
 }
 .settings-modal .tsize input[type='range'] {
@@ -797,7 +792,7 @@
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text);
   background: var(--code-veil);
   border-radius: var(--r-1);
@@ -834,7 +829,7 @@
 }
 
 .settings-modal .btn.sm {
-  height: 26px;
+  height: calc(26px * var(--ui-k, 1));
   padding: 0 10px;
   font-size: var(--fs-label);
 }
@@ -848,7 +843,7 @@
 }
 .settings-modal .set-row .info span.mono-sub {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text-2);
   max-width: none;
   overflow-wrap: anywhere;
@@ -885,7 +880,7 @@
 }
 .settings-modal .tool-lbl .sub {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text-3);
 }
 .settings-modal .tool-lbl .lnk,

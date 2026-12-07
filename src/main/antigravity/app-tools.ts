@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { BROWSER_SERVER, CODEX_BUS_SERVER, DIAGRAM_APP_SERVER, OWN_BUS_SERVER, TERMINAL_SERVER } from '../app-mcp-names'
+import { BROWSER_SERVER, CODEX_BUS_SERVER, COMPUTER_SERVER, DIAGRAM_APP_SERVER, OWN_BUS_SERVER, TERMINAL_SERVER } from '../app-mcp-names'
 import { logger } from '../platform/logger'
 import type { AppToolEndpoint, AppToolHost, AppToolLease } from '../ports'
 import type { McpServerSpec } from './step-types'
@@ -22,7 +22,8 @@ export class AgyAppTools {
       ...(reachesSessions ? named(CODEX_BUS_SERVER, lease.endpoint) : named(OWN_BUS_SERVER, lease.endpointFor(OWN_BUS_SERVER))),
       ...named(BROWSER_SERVER, lease.endpointFor(BROWSER_SERVER)),
       ...named(TERMINAL_SERVER, lease.endpointFor(TERMINAL_SERVER)),
-      ...named(DIAGRAM_APP_SERVER, lease.endpointFor(DIAGRAM_APP_SERVER))
+      ...named(DIAGRAM_APP_SERVER, lease.endpointFor(DIAGRAM_APP_SERVER)),
+      ...named(COMPUTER_SERVER, lease.endpointFor(COMPUTER_SERVER))
     ]
   }
 

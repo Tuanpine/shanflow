@@ -46,7 +46,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text-3);
 }
 
@@ -106,7 +106,7 @@
 }
 .wt-form .fld {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
 }
 .wt-form .fld:focus {
   outline: none;
@@ -139,7 +139,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
 }
 .wt-form .pick .m {
   margin-left: auto;
@@ -197,7 +197,7 @@
 .wt-br-pop .wbp-list .nm,
 .wt-br-pop button .nm code {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
 }
 .wt-br-pop button.kb {
   background: var(--surface-hover);

@@ -2,13 +2,13 @@
 import { basename, dirname, isAbsolute, relative } from 'node:path'
 import type { ActionCard, ActionStatus, ChangeType, FileChange, SentMark } from '@shared/protocol'
 import { lineDiff } from '@shared/line-diff'
-import { appToolName, browserCard, busCard, codeReviewCard, isBrowserCall, isBusCodeReview, isBusSend, isBusWrapUp, isTerminalCall, terminalCard, wrapUpCard, type AppMcpCall } from '../app-mcp-cards'
-import { BROWSER_SERVER, CODEX_BUS_SERVER, DIAGRAM_APP_SERVER, OWN_BUS_SERVER, TERMINAL_SERVER } from '../app-mcp-names'
+import { appToolName, browserCard, busCard, codeReviewCard, computerCard, isBrowserCall, isBusCodeReview, isBusSend, isBusWrapUp, isComputerCall, isTerminalCall, terminalCard, wrapUpCard, type AppMcpCall } from '../app-mcp-cards'
+import { BROWSER_SERVER, CODEX_BUS_SERVER, COMPUTER_SERVER, DIAGRAM_APP_SERVER, OWN_BUS_SERVER, TERMINAL_SERVER } from '../app-mcp-names'
 import { classify, label, summarize } from '../tool-format'
 import { isShellEgress, needsConfirm, shellDanger } from '../tool-danger'
 import type { ToolRef } from './step-types'
 
-const APP_SERVERS: ReadonlySet<string> = new Set([CODEX_BUS_SERVER, OWN_BUS_SERVER, BROWSER_SERVER, TERMINAL_SERVER, DIAGRAM_APP_SERVER])
+const APP_SERVERS: ReadonlySet<string> = new Set([CODEX_BUS_SERVER, OWN_BUS_SERVER, BROWSER_SERVER, TERMINAL_SERVER, DIAGRAM_APP_SERVER, COMPUTER_SERVER])
 const PROMPT_CHARS = 160
 
 export interface ToolOutcome {
@@ -19,6 +19,7 @@ export interface ToolOutcome {
   diff?: FileChange | undefined
   imagePath?: string | undefined
   sent?: SentMark | undefined
+  images?: string[] | undefined
 }
 
 const ARG_KEYS: Record<string, readonly string[]> = {
@@ -115,6 +116,7 @@ function mcpCard(id: string, tool: ToolRef): ActionCard {
   if (isBusCodeReview(call)) return codeReviewCard(call)
   if (isBrowserCall(call)) return browserCard(call)
   if (isTerminalCall(call)) return terminalCard(call)
+  if (isComputerCall(call)) return computerCard(call)
   if (server === DIAGRAM_APP_SERVER) return named(id, `mcp__diagram__${tool.name}`, 'mermaid')
   const name = APP_SERVERS.has(server) ? appToolName(call) : `mcp__${server}__${tool.name}`
   return { id, kind: 'other', name: tool.name, tool: name, subtitle: `${server} · ${tool.name}`, destructive: false, status: 'running' }

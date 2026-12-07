@@ -40,6 +40,7 @@ export const UPDATE_PLAN_TOOL = 'mcp__message-bus__update_plan'
 export const REPORT_CODE_REVIEW_TOOL = 'mcp__message-bus__report_code_review'
 export const BROWSER_TOOL_PREFIX = 'mcp__shanflow-browser__'
 export const TERMINAL_TOOL_PREFIX = 'mcp__shanflow-terminal__'
+export const COMPUTER_TOOL_PREFIX = 'mcp__shanflow-computer__'
 export const CHROME_TOOL_PREFIX = 'mcp__claude-in-chrome__'
 
 export function isSessionSend(toolName: string | undefined): boolean {

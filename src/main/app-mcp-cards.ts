@@ -12,7 +12,7 @@ import {
   isSessionSend,
   isWrapUp
 } from '@shared/tool-kind'
-import { BROWSER_SERVER, CODEX_BUS_SERVER, OWN_BUS_SERVER, TERMINAL_SERVER } from './app-mcp-names'
+import { BROWSER_SERVER, CODEX_BUS_SERVER, COMPUTER_SERVER, OWN_BUS_SERVER, TERMINAL_SERVER } from './app-mcp-names'
 import { sentOnTrust, sentRelation } from './message-card'
 import { cardDetail, classify, label, resultLabel, summarize } from './tool-format'
 
@@ -88,6 +88,10 @@ export const isTerminalCall = (call: Pick<AppMcpCall, 'server'>): boolean => cal
 export const browserCard = (call: AppMcpCall): ActionCard => claudeNamedCard(call, BROWSER_SERVER)
 
 export const terminalCard = (call: AppMcpCall): ActionCard => claudeNamedCard(call, TERMINAL_SERVER)
+
+export const isComputerCall = (call: Pick<AppMcpCall, 'server'>): boolean => call.server === COMPUTER_SERVER
+
+export const computerCard = (call: AppMcpCall): ActionCard => claudeNamedCard(call, COMPUTER_SERVER)
 
 function claudeNamedCard({ id, tool: name, args }: AppMcpCall, server: string): ActionCard {
   const tool = `mcp__${server}__${name}`

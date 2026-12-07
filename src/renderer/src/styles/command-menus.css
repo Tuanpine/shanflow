@@ -118,7 +118,7 @@
 }
 .ctx-menu .rail-sub-trigger .rail-chev {
   padding-left: var(--sp-3);
-  font-size: calc(var(--fs-body) * 15 / 14);
+  font-size: var(--fs-body);
   line-height: var(--lh-flush);
 }
 .ctx-menu .rail-submenu {
@@ -217,7 +217,7 @@
   display: flex;
 }
 .kb-scopes button {
-  height: 22px;
+  min-height: 22px;
   padding: 0 var(--sp-2);
   border: 0;
   border-radius: var(--r-pill);
@@ -247,7 +247,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 32px;
+  min-height: 32px;
   margin: 0 6px;
   padding: 0 10px;
   border-radius: var(--r-2);

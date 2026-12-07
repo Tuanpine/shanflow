@@ -2,6 +2,7 @@
 import type { FileChange } from './changes'
 import type { BaseEvent } from './domain'
 import type { PermissionMode } from './models'
+import type { ComputerCardFacts } from './computer-use'
 
 export interface PlanStep {
   id: string
@@ -20,6 +21,9 @@ export type ApprovalKind =
   | 'browserScript'
   | 'browserUpload'
   | 'terminal'
+  | 'computerEnable'
+  | 'computerApps'
+  | 'computerAccess'
 
 export type DangerKind =
   | 'egress'
@@ -64,6 +68,7 @@ export interface ApprovalFacts {
   network?: { host: string; protocol: NetworkProtocol }
   access?: RequestedAccess
   mcp?: McpCallFacts
+  computer?: ComputerCardFacts
 }
 
 export interface PermissionRequest extends ApprovalFacts {
@@ -80,7 +85,7 @@ export interface PermissionRequest extends ApprovalFacts {
   approvalKind?: ApprovalKind
 }
 
-export type PermissionDecision = 'allow-once' | 'allow-turn' | 'allow-session' | 'allow-all-commands' | 'deny'
+export type PermissionDecision = 'allow-once' | 'allow-turn' | 'allow-session' | 'allow-all-commands' | 'deny' | 'turn-off'
 
 export type GateCancelReason = 'turn-ended' | 'resolved' | 'expired' | 'replied'
 

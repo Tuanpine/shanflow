@@ -222,7 +222,7 @@
   padding: 6px 8px;
   color: var(--text);
   font: inherit;
-  font-size: var(--fs-label);
+  font-size: var(--fs-read);
   outline: none;
 }
 .pr-form .pf-in:focus {
@@ -237,7 +237,7 @@
 .pr-form .pf-rendered {
   min-height: 92px;
   color: var(--text-2);
-  font-size: var(--fs-label);
+  font-size: var(--fs-read);
   line-height: 1.55;
 }
 .pr-form .pf-rendered .pf-empty {
@@ -1044,7 +1044,7 @@
   background: transparent;
   resize: none;
   font-family: var(--font-mono);
-  font-size: calc(var(--fs-code) * 13 / 12);
+  font-size: var(--fs-code);
   line-height: 1.55;
   color: var(--text);
   min-height: 60px;
@@ -1393,7 +1393,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
+  height: calc(26px * var(--ui-k, 1));
   padding: 0 8px 0 7px;
   border: 0;
   border-radius: var(--r-2);
@@ -1426,7 +1426,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  height: calc(24px * var(--ui-k, 1));
   border: 1px solid var(--border);
   border-radius: var(--r-pill);
   background: var(--card);
@@ -1656,7 +1656,7 @@
 .tp-row .gloss {
   margin-top: 2px;
   padding-left: 18px;
-  font-size: var(--fs-label);
+  font-size: var(--fs-read);
   color: var(--text-2);
   line-height: var(--lh-ui);
 }
@@ -1854,7 +1854,7 @@
 .tp-row .tp-body {
   margin: 3px 0 0;
   padding-left: 18px;
-  font-size: var(--fs-label);
+  font-size: var(--fs-read);
   color: var(--text-2);
   line-height: var(--lh-read);
 }
@@ -1874,7 +1874,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 22px;
+  height: calc(22px * var(--ui-k, 1));
   padding: 0 6px;
   border: 0;
   border-radius: var(--r-2);
@@ -2050,7 +2050,7 @@
 }
 .rw-commit .build-note code {
   font-family: var(--font-mono);
-  font-size: calc(1em * 11 / 12);
+  font-size: var(--fs-code);
   color: var(--text);
 }
 
@@ -2096,7 +2096,7 @@
 }
 .scope-btn .sc-label code {
   font-family: var(--font-mono);
-  font-size: calc(1em * 11 / 12);
+  font-size: var(--fs-code);
   font-weight: var(--fw-medium);
 }
 
@@ -2149,7 +2149,7 @@
   min-width: 0;
 }
 .cp .cp-row .s {
-  font-size: var(--fs-label);
+  font-size: var(--fs-read);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -2175,7 +2175,7 @@
 }
 .cp .cp-row .m code {
   font-family: var(--font-mono);
-  font-size: calc(1em * 11 / 12);
+  font-size: var(--fs-code);
   line-height: 1.6;
 }
 .cp .cp-none {
@@ -2194,7 +2194,7 @@
   border-bottom: 1px solid var(--border);
 }
 .commit-block .cb-subj {
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   font-weight: var(--fw-medium);
   color: var(--text);
   line-height: var(--lh-ui);
@@ -2249,7 +2249,7 @@
 .commit-block .cb-copied {
   display: inline-flex;
   align-items: center;
-  height: 22px;
+  height: calc(22px * var(--ui-k, 1));
   padding: 0 4px;
   color: var(--text);
 }
@@ -2259,7 +2259,7 @@
   -webkit-line-clamp: 2;
   margin: 6px 0 0;
   overflow: hidden;
-  font-size: var(--fs-label);
+  font-size: var(--fs-read);
   color: var(--text-2);
   line-height: var(--lh-read, 1.55);
   white-space: pre-wrap;

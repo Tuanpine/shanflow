@@ -1,11 +1,13 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { PermissionRequest } from '@shared/protocol'
+import type { ApprovalKind, PermissionRequest } from '@shared/protocol'
 import { commandPrefix } from '../../command-prefix'
 import { SANDBOX_NETWORK } from './claude-card'
 
 export type GrantScope = 'turn' | 'session'
 
 export const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
+
+const UNGRANTED: ReadonlySet<ApprovalKind | undefined> = new Set<ApprovalKind>(['computerEnable', 'computerApps', 'computerAccess'])
 
 const COMMAND_TOOLS = new Set(['Bash', 'codex:command'])
 
@@ -64,6 +66,7 @@ export class CardGrants {
   private readonly session = new Map<string, Set<string>>()
 
   public grant(sessionId: string, scope: GrantScope, request: PermissionRequest): void {
+    if (UNGRANTED.has(request.approvalKind)) return
     this.add(scope, sessionId, grantKeys(request))
   }
 

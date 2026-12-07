@@ -190,7 +190,7 @@
 }
 .mcp-input.mono input {
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
+  font-size: var(--fs-code);
 }
 .mcp-foptional {
   font-weight: var(--fw-medium);
@@ -206,7 +206,7 @@
 }
 .mcp-fhint code {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text-2);
 }
 .mcp-seg button.active {
@@ -287,7 +287,7 @@
 }
 .mcp-warn code {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text);
 }
 .mcp-form-foot {
@@ -542,7 +542,7 @@
   align-items: center;
   justify-content: center;
   min-width: 22px;
-  height: 21px;
+  min-height: 21px;
   padding: 0 6px;
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
@@ -561,7 +561,7 @@
   min-height: 24px;
 }
 .path-copy code {
-  font-size: var(--fs-label);
+  font-size: var(--fs-code);
   color: var(--text-2);
   word-break: break-all;
   user-select: text;
@@ -624,7 +624,7 @@
   color: var(--text-2);
 }
 .claudemd-header .path {
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text-3);
   font-family: var(--font-mono);
 }

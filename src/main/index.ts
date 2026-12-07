@@ -189,6 +189,7 @@ const ctx: HandlerContext = {
   codexEngine: ports.codexEngine!,
   antigravityEngine: ports.antigravityEngine,
   browser: ports.browser,
+  computer: ports.computer,
   toolWindows,
   emit,
   getMainWindow,

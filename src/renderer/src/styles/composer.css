@@ -71,6 +71,7 @@
 }
 .ctext:empty:before {
   content: attr(data-placeholder);
+  font-size: var(--fs-body);
   color: var(--text-3);
   pointer-events: none;
 }
@@ -112,7 +113,7 @@
 }
 .cghost-key {
   flex: none;
-  font-size: calc(10px * var(--ui-k, 1));
+  font-size: var(--fs-body);
   line-height: 1;
   padding: 3px 6px;
   border: 1px solid var(--border-strong);
@@ -169,7 +170,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  min-height: 24px;
   padding: 0 9px;
   border: 1px solid var(--border);
   border-radius: var(--r-pill);
@@ -446,7 +447,7 @@
 }
 .pseg {
   flex: none;
-  height: 22px;
+  min-height: 22px;
   padding: 0 9px;
   border: 0;
   border-radius: var(--r-1);
@@ -1116,7 +1117,7 @@
   border: 1px solid var(--border);
   border-radius: var(--r-2);
   padding: 0 5px;
-  line-height: 16px;
+  line-height: calc(16px * var(--ui-k, 1));
 }
 .pill.mcp-pill.is-narrowed .mcp-pill-count {
   color: var(--warn);
@@ -1243,7 +1244,7 @@
   height: 13px;
 }
 .sf-text {
-  font-size: var(--fs-label);
+  font-size: var(--fs-read);
   color: var(--text);
   line-height: var(--lh-ui);
   max-width: 306px;
@@ -1390,7 +1391,7 @@
 }
 .qt-text {
   min-width: 0;
-  font-size: var(--fs-label);
+  font-size: var(--fs-read);
   color: var(--text-2);
   white-space: nowrap;
   overflow: hidden;
@@ -2409,7 +2410,7 @@
 .at-pop .cp-opt .scope {
   flex: none;
   margin-left: auto;
-  font-size: calc(10px * var(--ui-k, 1));
+  font-size: var(--fs-body);
   font-weight: var(--fw-semibold);
   padding: 1px 7px;
   border-radius: var(--r-2);
@@ -2477,7 +2478,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 30px;
+  min-height: 30px;
   padding: 0 4px 0 var(--sp-2);
   border-radius: var(--r-2);
   font-size: var(--fs-label);

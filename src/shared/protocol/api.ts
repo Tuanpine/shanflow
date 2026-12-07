@@ -4,6 +4,7 @@ import type { AgentsApi } from './agents'
 import type { AnalyticsApi } from './analytics'
 import type { AsidesApi } from './asides'
 import type { BrowserApi } from './browser'
+import type { ComputerUseApi } from './computer-use'
 import type { BrowserAnnotateApi } from './browser-annotate'
 import type { BrowserMenuApi } from './browser-menu'
 import type { ChangesApi, ReviewApi, VcsApi } from './changes'
@@ -93,6 +94,7 @@ export interface Api
     NearLimitApi,
     EngineApi,
     BrowserApi,
+    ComputerUseApi,
     BrowserMenuApi,
     BrowserAnnotateApi,
     ToolWindowsApi,

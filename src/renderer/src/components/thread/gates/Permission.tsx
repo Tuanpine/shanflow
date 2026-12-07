@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { ThreadItem } from '../../../store'
 import { FactDot } from '../../lib/FactDot'
+import { ComputerApproval } from './ComputerApproval'
+import { isComputerCard } from './computer-copy'
 import { EngineApproval } from './EngineApproval'
 import { noteDetail, noteFor } from './approval-copy'
 import { DcRecord } from './DecisionCard'
@@ -39,5 +41,6 @@ function PermNote({ item }: { item: PermItem }) {
 export function Permission({ item }: { item: PermItem }) {
   const { request, status } = item
   if (request.kind === 'plan') return status === 'pending' ? <PlanFork request={request} /> : null
-  return status === 'pending' ? <EngineApproval item={item} /> : <PermNote item={item} />
+  if (status !== 'pending') return <PermNote item={item} />
+  return isComputerCard(request) ? <ComputerApproval item={item} /> : <EngineApproval item={item} />
 }

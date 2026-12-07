@@ -83,6 +83,7 @@ export interface AppSettings extends EngineSettings, DisplaySettings {
   suggestNextSteps?: boolean
   notifyOnNeedsYou: boolean
   notifyOnTurnEnd: boolean
+  computerUse?: 'on' | 'off'
   sessionSort: SessionSort
   helperModel: ModelId
   autoCompactIdle: boolean

@@ -48,6 +48,7 @@ import type { DenialApproveSlice } from './slices/denial-approve'
 import type { ElicitationSlice } from './slices/elicitation'
 import type { NestingSlice } from './slices/nesting'
 import type { BrowserSlice } from './slices/browser'
+import type { ComputerUseSlice } from './slices/computer-use'
 import type { BrowserOwn } from '../components/browser/state/kit'
 import type { DetailsSlice } from './slices/details'
 import type { SchedulesSlice } from './slices/schedules'
@@ -132,6 +133,7 @@ export interface State
     ElicitationSlice,
     NestingSlice,
     BrowserSlice,
+    ComputerUseSlice,
     BrowserOwn,
     DetailsSlice,
     SchedulesSlice,

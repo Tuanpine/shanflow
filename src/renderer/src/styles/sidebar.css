@@ -85,7 +85,7 @@
   color: color-mix(in srgb, var(--text) 60%, var(--text-2));
   font: inherit;
   font-size: var(--fs-label);
-  line-height: 19px;
+  line-height: calc(19px * var(--ui-k, 1));
   text-align: left;
   text-decoration: none;
   background: transparent;
@@ -127,13 +127,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 16px;
-  height: 16px;
+  min-width: calc(16px * var(--ui-k, 1));
+  height: calc(16px * var(--ui-k, 1));
   padding: 0 4px;
   border-radius: var(--r-3);
   background: var(--msg);
   color: #fff;
   font-size: var(--fs-micro);
+  line-height: 1;
   font-weight: var(--fw-bold);
   flex: none;
 }
@@ -774,7 +775,7 @@ html[data-theme='light'] .from-msg .user-bubble,
 }
 .group-h .gname {
   font-size: var(--fs-label);
-  line-height: 18px;
+  line-height: calc(18px * var(--ui-k, 1));
   font-weight: var(--fw-regular);
   color: var(--text-2);
   letter-spacing: 0.1px;
@@ -942,7 +943,7 @@ html[data-theme='light'] .from-msg .user-bubble,
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 18px;
+  height: calc(18px * var(--ui-k, 1));
 }
 .limits-cap {
   flex: 1;
@@ -1057,7 +1058,7 @@ html[data-theme='light'] .from-msg .user-bubble,
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 18px;
+  height: calc(18px * var(--ui-k, 1));
   white-space: nowrap;
   font: var(--fw-medium) var(--fs-label) / var(--lh-flush) var(--font-ui);
 }
@@ -1175,7 +1176,7 @@ html[data-theme='light'] .from-msg .user-bubble,
   grid-template-columns: subgrid;
   align-items: center;
   column-gap: 6px;
-  height: 18px;
+  height: calc(18px * var(--ui-k, 1));
   white-space: nowrap;
   cursor: pointer;
   font: var(--fw-medium) var(--fs-label) / var(--lh-flush) var(--font-ui);

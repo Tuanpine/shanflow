@@ -133,11 +133,11 @@
 
 .eng-copy code {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text);
 }
 .eng-path {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   overflow-wrap: anywhere;
 }

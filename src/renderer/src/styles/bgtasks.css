@@ -350,7 +350,7 @@
   grid-column: 2;
   grid-row: 1;
   min-width: 0;
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   color: var(--text);
   font-weight: var(--fw-regular);
   overflow-x: clip;
@@ -360,6 +360,7 @@
 .bt-what b.mono,
 .bt-what > span .mono {
   font-family: var(--font-mono);
+  font-size: var(--fs-code);
   font-weight: var(--fw-medium);
 }
 .bt-what > span {
@@ -534,7 +535,7 @@
 
 .bt-title {
   min-width: 0;
-  font-size: var(--fs-h4);
+  font-size: var(--fs-read);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-tight);
   color: var(--text);

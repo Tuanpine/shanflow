@@ -4,8 +4,9 @@ import { busCompletion, isBusSend } from '../app-mcp-cards'
 import type { ToolOutcome } from './step-cards'
 import type { ToolRef } from './step-types'
 
-export function updatedEvent(sessionId: string, actionId: string, o: Pick<ToolOutcome, 'status' | 'resultLabel'>): AgentEvent {
-  return { type: 'action.updated', sessionId, actionId, status: o.status, ...(o.resultLabel !== undefined ? { resultLabel: o.resultLabel } : {}) }
+export function updatedEvent(sessionId: string, actionId: string, o: Pick<ToolOutcome, 'status' | 'resultLabel' | 'images'>): AgentEvent {
+  const extra = { ...(o.resultLabel !== undefined ? { resultLabel: o.resultLabel } : {}), ...(o.images ? { images: o.images } : {}) }
+  return { type: 'action.updated', sessionId, actionId, status: o.status, ...extra }
 }
 
 export function completionEvents(

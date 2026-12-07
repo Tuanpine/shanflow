@@ -97,6 +97,7 @@ function validateEngineKeys(merged: AppSettings): void {
   if (merged.antigravityThinking !== undefined && !SAVED_EFFORTS.includes(merged.antigravityThinking)) delete merged.antigravityThinking
   if (merged.newSessionEngine !== undefined && !ENGINE_IDS.includes(merged.newSessionEngine)) delete merged.newSessionEngine
   if (merged.outputStyle !== undefined && typeof merged.outputStyle !== 'string') delete merged.outputStyle
+  if (merged.computerUse !== undefined && merged.computerUse !== 'on' && merged.computerUse !== 'off') delete merged.computerUse
 }
 
 function withoutWorkflowTiers(partial: Partial<AppSettings>): Partial<AppSettings> {

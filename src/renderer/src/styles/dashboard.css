@@ -485,7 +485,7 @@
 .ad-outfile-open code {
   flex: 1;
   min-width: 0;
-  font-size: var(--fs-label);
+  font-size: var(--fs-code);
   direction: rtl;
   text-align: left;
   white-space: nowrap;
@@ -722,7 +722,7 @@
 }
 .oa-name.wf .oa-log {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-code);
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;

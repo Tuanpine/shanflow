@@ -44,4 +44,5 @@ export interface TurnSeams {
   messaging: AgentMessaging
   events: TurnEvents
   status: StatusFacts
+  stopTurn?(sessionId: string): Promise<void>
 }

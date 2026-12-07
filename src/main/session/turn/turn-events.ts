@@ -44,6 +44,7 @@ export interface TurnEventMap {
   turnEnded: [sessionId: string, facts: TurnFacts, finish: TurnFinish]
   parkedReplyEnded: [sessionId: string]
   stopRequested: [sessionId: string]
+  runDetached: [sessionId: string]
   stopHoldChanged: [sessionId: string]
   steerRecovered: [sessionId: string, steer: RecoveredSteer]
   steerTakenBack: [sessionId: string, clientMsgId: string]
@@ -66,6 +67,7 @@ export class TurnEvents {
     turnEnded: [],
     parkedReplyEnded: [],
     stopRequested: [],
+    runDetached: [],
     stopHoldChanged: [],
     steerRecovered: [],
     steerTakenBack: [],

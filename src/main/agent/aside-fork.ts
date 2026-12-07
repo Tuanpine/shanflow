@@ -23,6 +23,7 @@ import { createMessageBus } from './message-bus'
 import { buildUserMessage } from './messages'
 import { STUCK_MCP_SERVERS, mcpGateNeeded, waitForMcpReady } from './mcp-ready'
 import { createTerminalServer } from './terminal-tools'
+import { createComputerServer } from './computer-tools'
 import { buildTurnOptions, turnSpawnEnv } from './turn/options'
 
 const log = logger('agent/aside-fork')
@@ -70,6 +71,7 @@ export function inertSessionOptions(
       messageBus: createMessageBus(params.appTools, params.sessionId),
       browser: createBrowserServer(params.appTools, params.sessionId),
       terminal: createTerminalServer(params.appTools, params.sessionId),
+      computer: createComputerServer(params.appTools, params.sessionId),
       abort,
       onStderr,
       onCompactSummary: () => undefined

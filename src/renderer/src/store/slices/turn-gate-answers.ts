@@ -32,7 +32,7 @@ const pendingQuestion =
 export const gateAnswers = (set: StoreSet, get: StoreGet): GateAnswers => ({
   answer: async (requestId, decision) => {
     log('answerPermission', { requestId, decision })
-    const status = decision === 'deny' ? 'denied' : 'allowed'
+    const status = decision === 'deny' || decision === 'turn-off' ? 'denied' : 'allowed'
     await answerCard(
       set,
       pendingPermission(requestId),

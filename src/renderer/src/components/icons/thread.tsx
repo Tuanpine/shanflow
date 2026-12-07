@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { ActionKind } from '@shared/protocol'
 import { REPORT_CODE_REVIEW_TOOL, TERMINAL_TOOL_PREFIX } from '@shared/tool-kind'
 import { isBrowserTool, isChromeTool } from '../browser/browserRow'
+import { COMPUTER_GLYPH, isComputerTool } from '../thread/actions/computerRow'
 export function Fork() {
   return (
     <svg
@@ -81,6 +82,20 @@ export function CodeReviewGlyph({ className = 'ic' }: { className?: string }) {
   )
 }
 
+const CRON = (
+  <>
+    <path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9M13.5 8a5.5 5.5 0 0 1-9.4 3.9" />
+    <path d="M12 2v2.6h-2.6M4 14v-2.6h2.6" />
+  </>
+)
+
+const TASK_LIST = (
+  <>
+    <rect x="2.5" y="3" width="11" height="10" rx="1.5" />
+    <path d="M5 6.5h6M5 9h4" />
+  </>
+)
+
 const TOOL_GLYPH_BY_NAME: Record<string, ReactNode> = {
   [REPORT_CODE_REVIEW_TOOL]: CODE_REVIEW,
   RefreshMcpTools: MCP_PLUG,
@@ -100,48 +115,13 @@ const TOOL_GLYPH_BY_NAME: Record<string, ReactNode> = {
       <path d="M8 4.5V8l2.5 1.5" />
     </>
   ),
-  CronCreate: (
-    <>
-      <path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9M13.5 8a5.5 5.5 0 0 1-9.4 3.9" />
-      <path d="M12 2v2.6h-2.6M4 14v-2.6h2.6" />
-    </>
-  ),
-  CronDelete: (
-    <>
-      <path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9M13.5 8a5.5 5.5 0 0 1-9.4 3.9" />
-      <path d="M12 2v2.6h-2.6M4 14v-2.6h2.6" />
-    </>
-  ),
-  CronList: (
-    <>
-      <path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9M13.5 8a5.5 5.5 0 0 1-9.4 3.9" />
-      <path d="M12 2v2.6h-2.6M4 14v-2.6h2.6" />
-    </>
-  ),
-  TaskCreate: (
-    <>
-      <rect x="2.5" y="3" width="11" height="10" rx="1.5" />
-      <path d="M5 6.5h6M5 9h4" />
-    </>
-  ),
-  TaskUpdate: (
-    <>
-      <rect x="2.5" y="3" width="11" height="10" rx="1.5" />
-      <path d="M5 6.5h6M5 9h4" />
-    </>
-  ),
-  TaskGet: (
-    <>
-      <rect x="2.5" y="3" width="11" height="10" rx="1.5" />
-      <path d="M5 6.5h6M5 9h4" />
-    </>
-  ),
-  TaskList: (
-    <>
-      <rect x="2.5" y="3" width="11" height="10" rx="1.5" />
-      <path d="M5 6.5h6M5 9h4" />
-    </>
-  ),
+  CronCreate: CRON,
+  CronDelete: CRON,
+  CronList: CRON,
+  TaskCreate: TASK_LIST,
+  TaskUpdate: TASK_LIST,
+  TaskGet: TASK_LIST,
+  TaskList: TASK_LIST,
   Workflow: (
     <>
       <circle cx="4" cy="8" r="1.6" />
@@ -201,6 +181,7 @@ function glyphByName(tool: string): ReactNode | undefined {
   const own = TOOL_GLYPH_BY_NAME[tool]
   if (own) return own
   if (isBrowserTool(tool) || isChromeTool(tool)) return TOOL_GLYPH.web
+  if (isComputerTool(tool)) return COMPUTER_GLYPH
   return tool.startsWith('mcp__') && !tool.startsWith(TERMINAL_TOOL_PREFIX) ? MCP_PLUG : undefined
 }
 

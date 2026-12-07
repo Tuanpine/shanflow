@@ -57,3 +57,8 @@ export const ZoomFit = (p: SVGProps<SVGSVGElement>) => (
     <path d="M15.3 15.3 21 21M7.5 10.5h6" />
   </H>
 )
+export const Download = (p: SVGProps<SVGSVGElement>) => (
+  <H {...p}>
+    <path d="M12 4.5v10.5M7.5 10.5 12 15l4.5-4.5M5.25 19.5h13.5" />
+  </H>
+)

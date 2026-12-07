@@ -40,8 +40,9 @@ export function useChangesDockVm(activeId: string | null): ChangesDockVM {
     () => (changes?.files ?? []).map((f) => `${f.path}\0${f.additions}\0${f.deletions}`).join('\n'),
     [changes]
   )
+  const known = vcs != null
   useEffect(() => {
-    if (!activeId || turnRunning) return
+    if (!activeId || (turnRunning && known)) return
     let live = true
     window.api
       .probeVcsCapabilities(activeId)
@@ -50,7 +51,7 @@ export function useChangesDockVm(activeId: string | null): ChangesDockVM {
     return () => {
       live = false
     }
-  }, [activeId, turnRunning, workingSig])
+  }, [activeId, turnRunning, workingSig, known])
 
   const branchScoped = revScope.kind === 'branch'
   const readOnly = offBranch(revScope) != null

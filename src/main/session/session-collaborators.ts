@@ -154,7 +154,15 @@ function buildTurnCore(deps: SessionCollaboratorDeps): TurnCore {
     sendOwnPrompt: (id, text, answer) => messages.sendOwnNow(id, text, answer)
   })
   const messages = buildMessageHub(deps, state, gates)
-  const seams = { emit, gates, messaging: messages, events, status: statusAuthority, schedules: deps.scheduleCore }
+  const seams = {
+    emit,
+    gates,
+    messaging: messages,
+    events,
+    status: statusAuthority,
+    schedules: deps.scheduleCore,
+    stopTurn: (id: string) => engine.interrupt(id)
+  }
   const parts = buildTurnEngineCollaborators(state, ports, config, seams)
   const engine = new TurnEngine(ports, state, parts)
   messages.attachTurnStarter(engine)

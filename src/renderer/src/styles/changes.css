@@ -325,6 +325,6 @@
   gap: var(--sp-2);
 }
 .pc-actions .btn {
-  height: 28px;
+  height: calc(28px * var(--ui-k, 1));
 }
 

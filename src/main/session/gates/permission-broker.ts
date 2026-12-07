@@ -185,7 +185,7 @@ export class PermissionBroker {
     if (!h) return undefined
     const valid = validated(decision, h.meta.request)
     plog.info(`[${h.sessionId.slice(0, 8)}] ${h.meta.toolName}: held → ${valid}`)
-    if (valid === 'deny') return undefined
+    if (valid === 'deny' || valid === 'turn-off') return undefined
     this.keep(h.sessionId, valid, h.meta.request)
     addTo(this.granted, h.sessionId, grantKey(h.meta.toolName, h.meta.request.input))
     const asksAgain = needsConfirm(h.meta.request.danger)

@@ -589,7 +589,7 @@ html[data-theme='light'] .dc-btn.primary {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--fs-label);
+  font-size: var(--fs-read);
   color: var(--text-2);
 }
 .dc-it .dc-facts {

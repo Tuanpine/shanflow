@@ -757,7 +757,7 @@ input.rs-cmdedit {
 }
 .second-confirm .sheet-head code {
   font-family: var(--font-mono);
-  font-size: 0.92em;
+  font-size: var(--fs-code);
   font-weight: var(--fw-medium);
 }
 .second-confirm .sheet-body {
@@ -782,7 +782,7 @@ input.rs-cmdedit {
 }
 .second-confirm .ask-q code {
   font-family: var(--font-mono);
-  font-size: 0.92em;
+  font-size: var(--fs-code);
 }
 .second-confirm .ask-fact {
   display: block;
@@ -887,7 +887,7 @@ input.rs-cmdedit {
   padding: 9px 11px;
   color: var(--text);
   font: inherit;
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   outline: none;
 }
 .nr-field input {

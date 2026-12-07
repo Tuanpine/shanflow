@@ -5,6 +5,7 @@ export const CODEX_BUS_SERVER = 'shanflow-bus'
 export const OWN_BUS_SERVER = 'shanflow-own'
 export const BROWSER_SERVER = 'shanflow-browser'
 export const TERMINAL_SERVER = 'shanflow-terminal'
+export const COMPUTER_SERVER = 'shanflow-computer'
 export const DIAGRAM_APP_SERVER = 'shanflow-diagram'
 
 export const APP_MCP_SERVERS: ReadonlySet<string> = new Set([
@@ -14,5 +15,6 @@ export const APP_MCP_SERVERS: ReadonlySet<string> = new Set([
   OWN_BUS_SERVER,
   BROWSER_SERVER,
   TERMINAL_SERVER,
-  DIAGRAM_APP_SERVER
+  DIAGRAM_APP_SERVER,
+  COMPUTER_SERVER
 ])

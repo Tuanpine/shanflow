@@ -261,7 +261,7 @@ export class GateRegistry {
   public async answerPermission(requestId: string, decision: PermissionDecision): Promise<void> {
     const sid = this.broker.answer(requestId, decision)
     const held = sid ? undefined : this.broker.answerHeld(requestId, decision)
-    if (sid || held) this.extras.usage?.count(decision === 'deny' ? 'permission.denied' : 'permission.allowed')
+    if (sid || held) this.extras.usage?.count(decision === 'deny' || decision === 'turn-off' ? 'permission.denied' : 'permission.allowed')
     if (!sid) return this.tellAgent(held)
     this.onGateSettled(sid, requestId)
   }

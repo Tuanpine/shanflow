@@ -53,6 +53,7 @@ export interface PermissionOutcome {
   cancelled?: true | undefined
   timedOut?: true | undefined
   held?: true | undefined
+  turnedOff?: true | undefined
 }
 
 export interface EngineApproval extends ApprovalFacts {

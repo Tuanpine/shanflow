@@ -14,6 +14,7 @@ import {
 import { toolDanger } from '../../tool-danger'
 import { isBrowserTool } from '../../browser/tool-rows'
 import { isTerminalTool } from '../../terminal/tool-rows'
+import { isComputerTool } from '../../computer/tool-rows'
 import { CHECK_MERMAID_TOOL } from '../diagram-tool'
 import { PERMISSION_HELD, UNATTENDED_DENY } from '../../prompts/permission-waits'
 import type { PermissionOutcome, StartTurnParams } from '../types'
@@ -63,7 +64,7 @@ function waitedOutNotice(toolName: string, outcome: Pick<PermissionOutcome, 'tim
 }
 
 function isSelfGated(toolName: string): boolean {
-  return isBrowserTool(toolName) || isTerminalTool(toolName)
+  return isBrowserTool(toolName) || isTerminalTool(toolName) || isComputerTool(toolName)
 }
 
 export function createCanUseTool(params: StartTurnParams, getPermissionMode: () => PermissionMode): CanUseTool {

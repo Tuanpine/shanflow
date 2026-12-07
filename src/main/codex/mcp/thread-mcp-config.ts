@@ -1,15 +1,17 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { BROWSER_SERVER, CODEX_BUS_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
+import { BROWSER_SERVER, CODEX_BUS_SERVER, COMPUTER_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
 import type { AppToolEndpoint, AppToolLease } from '../../ports'
 import type { JsonValue } from '../server/protocol/serde_json/JsonValue'
 
 export function appToolsConfig(lease: AppToolLease, nextStepsOff = false): Record<string, JsonValue> {
   const browser = lease.endpointFor(BROWSER_SERVER)
   const terminal = lease.endpointFor(TERMINAL_SERVER)
+  const computer = lease.endpointFor(COMPUTER_SERVER)
   return {
     ...busServerConfig(lease.endpoint, nextStepsOff),
     ...(browser ? browserServerConfig(browser) : {}),
-    ...(terminal ? terminalServerConfig(terminal) : {})
+    ...(terminal ? terminalServerConfig(terminal) : {}),
+    ...(computer ? computerServerConfig(computer) : {})
   }
 }
 
@@ -43,6 +45,10 @@ export function browserServerConfig(endpoint: AppToolEndpoint): Record<string, J
 
 export function terminalServerConfig(endpoint: AppToolEndpoint): Record<string, JsonValue> {
   return selfGatedServer(TERMINAL_SERVER, endpoint)
+}
+
+export function computerServerConfig(endpoint: AppToolEndpoint): Record<string, JsonValue> {
+  return selfGatedServer(COMPUTER_SERVER, endpoint)
 }
 
 function selfGatedServer(name: string, endpoint: AppToolEndpoint): Record<string, JsonValue> {

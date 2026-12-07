@@ -75,7 +75,8 @@ export const USAGE_COUNTERS = {
   'permission.denied': [],
   'renderer.reloaded': [],
   'engine.startFailed': ['engine'],
-  'project.added': ['via']
+  'project.added': ['via'],
+  'computerUse.started': ['engine']
 } as const satisfies Record<string, readonly UsageDimension[]>
 
 export type UsageCountMetric = keyof typeof USAGE_COUNTERS

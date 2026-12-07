@@ -313,7 +313,7 @@
   border-radius: var(--r-2);
   background: var(--card);
   font: inherit;
-  font-size: var(--fs-ui);
+  font-size: var(--fs-read);
   color: var(--text);
   text-align: left;
   cursor: pointer;
@@ -551,7 +551,7 @@
 .sheet.tf .fld {
   width: 100%;
   box-sizing: border-box;
-  height: 30px;
+  height: calc(30px * var(--ui-k, 1));
   padding: 0 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-2);
@@ -576,7 +576,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 28px;
+  height: calc(28px * var(--ui-k, 1));
   padding: 0 9px;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-2);
@@ -677,8 +677,8 @@
 }
 .sheet.tf .fld.w-time {
   flex: none;
-  width: 88px;
-  height: 28px;
+  width: 6.5em;
+  height: calc(28px * var(--ui-k, 1));
   font-variant-numeric: tabular-nums;
   cursor: text;
 }
@@ -762,7 +762,7 @@
   color: var(--text-3);
 }
 .sheet.tf .pick.rin {
-  height: 30px;
+  height: calc(30px * var(--ui-k, 1));
   padding: 0 10px;
   gap: 8px;
 }

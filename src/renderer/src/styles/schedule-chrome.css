@@ -86,7 +86,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  height: calc(24px * var(--ui-k, 1));
   padding: 0 7px;
   border: 0;
   background: none;
@@ -169,8 +169,8 @@
   margin-top: 8px;
   padding-left: 10px;
   border-left: 2px solid var(--border-strong);
-  font-size: var(--fs-label);
-  line-height: var(--lh-ui);
+  font-size: var(--fs-read);
+  line-height: var(--lh-read);
   color: var(--text-2);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -184,7 +184,7 @@
   margin-top: var(--sp-3);
 }
 .sp-acts .btn {
-  height: 26px;
+  height: calc(26px * var(--ui-k, 1));
   padding: 0 10px;
   font-size: var(--fs-label);
 }

@@ -17,10 +17,11 @@ export function useCommitDock(activeId: string | null): CommitVM {
 
   useEffect(() => useStore.getState().claimReviewVcs(activeId), [activeId])
 
+  const known = rv.vcs != null
   useEffect(() => {
-    if (!activeId || status === 'running') return
+    if (!activeId || (status === 'running' && known)) return
     void useStore.getState().probeReviewVcs(activeId)
-  }, [activeId, status])
+  }, [activeId, status, known])
 
   useEffect(() => {
     useStore.getState().reconcileReviewIncluded((changes?.files ?? []).map((f) => f.path))

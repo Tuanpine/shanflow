@@ -89,6 +89,8 @@ import { listPalette, skillNames, userSkills } from './composer/composer-sources
 import { searchFiles, listDir, filterFiles, invalidateFileCaches } from './composer/composer-files'
 import { createNodePtyAdapter } from './terminal/node-pty-adapter'
 import { SettingsBashRules } from './terminal/tools/bash-rules-adapter'
+import { createComputerDesktop } from './computer/platform'
+import { electronComputerHost } from './computer/electron-host'
 import { createProviderKeys, createProviderManager } from './provider/create-manager'
 import type { ProviderManager } from './provider/manager'
 import { createDiagramValidator } from './diagram/create-validator'
@@ -221,11 +223,19 @@ export function defaultPorts(resolveEnv: () => Promise<NodeJS.ProcessEnv>): AppP
     projectConfig: projectConfigPort({ mcpCli: runClaudeMcpCli, sandbox: readSandboxSources }),
     pty: createNodePtyAdapter({ integrationDir: join(app.getPath('userData'), 'shell-integration') }),
     bashRules: new SettingsBashRules(process.env.CLAUDE_CONFIG_DIR ?? join(app.getPath('home'), '.claude')),
+    ...computerPorts(),
     planUsage,
     providers: createProviderManager(stores.settings, providerKeys),
     machine,
     analytics: analyticsAdapters(app.getPath('userData'), __API_URL__, machine)
   }
+}
+
+function computerPorts(): Pick<Ports, 'computer' | 'computerHost'> {
+  const computer = createComputerDesktop()
+  if (!computer) return {}
+  app.on('will-quit', () => computer.close())
+  return { computer, computerHost: electronComputerHost() }
 }
 
 function browserPorts(stores: Stores): { browser: BrowserPort; browserHost: BrowserEmbedder; savedSites: SavedSites } {

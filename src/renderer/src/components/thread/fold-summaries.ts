@@ -10,6 +10,7 @@ import {
   type GroupSegment
 } from './units'
 import { isBrowserTool, isChromeTool } from '../browser/browserRow'
+import { isComputerTool } from './actions/computerRow'
 import { clip, narrateAction } from '../lib/actionVerb'
 import { fmtTokens } from '../lib/format'
 import { plural } from '../lib/plural'
@@ -29,6 +30,7 @@ function segmentNoun(seg: Exclude<GroupSegment, { kind: 'think' }>): string {
   const server = mcpServer(seg.item.card)
   if (server) {
     if (isBrowserTool(seg.item.card.tool)) return 'browser call'
+    if (isComputerTool(seg.item.card.tool)) return 'computer call'
     return isChromeTool(seg.item.card.tool) ? 'Chrome call' : `${server} call`
   }
   if (seg.item.card.background) return 'background task'

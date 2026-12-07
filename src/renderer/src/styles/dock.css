@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
 :root {
-  --dock-rail-w: 52px;
+  --dock-rail-w: calc(64px * var(--ui-k, 1));
 }
 .window.rail-folded {
   --dock-rail-w: 40px;
@@ -121,7 +121,7 @@
   flex: none;
 }
 .prail-lbl {
-  font: var(--fw-regular) min(var(--fs-micro), 12px) / var(--lh-flush) var(--font-ui);
+  font: var(--fw-regular) var(--fs-body) / var(--lh-flush) var(--font-ui);
   white-space: nowrap;
 }
 .prail-btn:hover {
@@ -137,15 +137,15 @@
   top: 1px;
   right: 2px;
   box-sizing: border-box;
-  min-width: 13px;
-  height: 13px;
+  min-width: calc(16px * var(--ui-k, 1));
+  height: calc(16px * var(--ui-k, 1));
   padding: 0 3.5px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--text) 14%, var(--panel));
   color: var(--text-2);
   font-size: var(--fs-micro);
   font-weight: var(--fw-medium);
-  line-height: 13px;
+  line-height: calc(16px * var(--ui-k, 1));
   text-align: center;
   font-variant-numeric: tabular-nums;
 }

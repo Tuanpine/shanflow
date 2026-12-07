@@ -17,6 +17,8 @@ import { UsageRecorder } from './turn-usage'
 type RunCallbackPorts = Pick<
   Ports,
   | 'browser'
+  | 'computer'
+  | 'computerHost'
   | 'diagramValidator'
   | 'enginePolicy'
   | 'files'
@@ -24,6 +26,7 @@ type RunCallbackPorts = Pick<
   | 'projectStore'
   | 'remoteBridge'
   | 'sessionStore'
+  | 'settings'
   | 'subagents'
   | 'transcripts'
   | 'usage'

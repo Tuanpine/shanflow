@@ -6,3 +6,5 @@ import { appCall, type McpItem } from './bus-cards'
 export const isTerminalCall = (item: McpItem): boolean => app.isTerminalCall(item)
 
 export const terminalCard = (item: McpItem): ActionCard => app.terminalCard(appCall(item))
+
+export const computerCard = (item: McpItem): ActionCard | undefined => (app.isComputerCall(item) ? app.computerCard(appCall(item)) : undefined)

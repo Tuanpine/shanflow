@@ -2,6 +2,7 @@
 import type { ActionEvent } from './actions'
 import type { PlanUsage } from './analytics'
 import type { BrowserEvent } from './browser'
+import type { ComputerUseEvent } from './computer-use'
 import type { ChangesEvent } from './changes'
 import type { CommandsEvent } from './commands'
 import type { AsideEvent } from './asides'
@@ -131,5 +132,6 @@ export type AgentEvent =
   | PluginsEvent
   | RemoteSyncEvent
   | BrowserEvent
+  | ComputerUseEvent
   | ToolWindowsEvent
   | AsideEvent

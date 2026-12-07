@@ -29,7 +29,8 @@ import type {
   StagingService,
   CodexEnginePort,
   ExternalEnginePort,
-  BrowserPort
+  BrowserPort,
+  ComputerDesktop
 } from '../ports'
 import type { TerminalManager } from '../terminal/terminal-manager'
 import type { PtyCommand } from '../ports'
@@ -81,6 +82,7 @@ export interface HandlerContext {
   codexEngine: CodexEnginePort
   antigravityEngine?: ExternalEnginePort | undefined
   browser: BrowserPort
+  computer?: ComputerDesktop | undefined
   toolWindows: ToolWindowRegistry
   providers: ProviderManager
   emit(event: AgentEvent): void

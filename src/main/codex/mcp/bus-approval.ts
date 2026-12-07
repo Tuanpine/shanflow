@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { BROWSER_SERVER, CODEX_BUS_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
+import { BROWSER_SERVER, CODEX_BUS_SERVER, COMPUTER_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
 import { logger } from '../../platform/logger'
 import { isMcpToolApproval } from '../approval-map'
 import { failClosedReply } from '../server-requests'
@@ -9,7 +9,7 @@ import type { ServerRequestReply } from '../server/rpc'
 
 const log = logger('codex/bus-approval')
 
-const APP_SERVERS: ReadonlySet<string> = new Set([CODEX_BUS_SERVER, BROWSER_SERVER, TERMINAL_SERVER])
+const APP_SERVERS: ReadonlySet<string> = new Set([CODEX_BUS_SERVER, BROWSER_SERVER, TERMINAL_SERVER, COMPUTER_SERVER])
 
 const ACCEPT_ONCE: ServerRequestReply = { result: { action: 'accept', content: {}, _meta: null } satisfies McpServerElicitationRequestResponse }
 

@@ -4,6 +4,7 @@ import { useStore } from '../../store'
 import { codexOffered } from '../composer/engine-models'
 import { trace } from '../lib/trace'
 import { CascadeNote, Seg, SetGroup, SettingRow } from './controls'
+import { ComputerUseRow } from './ComputerUseRow'
 
 const log = trace('settings')
 
@@ -42,6 +43,8 @@ export function PermissionsPanel() {
           }}
         />
       </SettingRow>
+
+      <ComputerUseRow />
 
       <SetGroup label="Always true">
         <SettingRow

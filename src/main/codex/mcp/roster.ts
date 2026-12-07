@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { McpRosterRead } from '@shared/protocol'
-import { BROWSER_SERVER, CODEX_BUS_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
+import { BROWSER_SERVER, CODEX_BUS_SERVER, COMPUTER_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
 import { logger } from '../../platform/logger'
 import { isRecord } from '../approval-facts'
 import { classifyRpcError } from '../errors'
@@ -24,7 +24,7 @@ export interface RosterDeps { access: ServerAccess; apps: CodexApps; config: Cod
 interface Snapshot { cwd: string; threadId?: string | undefined; config: ConfigReadResponse; listed: McpServerStatus[]; apps?: CodexAppsState; configOnly?: true; at: number }
 
 const APPS_SERVER = 'codex_apps'
-const HIDDEN: ReadonlySet<string> = new Set([CODEX_BUS_SERVER, BROWSER_SERVER, TERMINAL_SERVER, APPS_SERVER])
+const HIDDEN: ReadonlySet<string> = new Set([CODEX_BUS_SERVER, BROWSER_SERVER, TERMINAL_SERVER, COMPUTER_SERVER, APPS_SERVER])
 const MAX_PAGES = 20
 const log = logger('codex/mcp-roster')
 

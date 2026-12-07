@@ -55,7 +55,7 @@
   align-items: center;
   gap: 2px;
   min-width: 0;
-  height: 26px;
+  height: calc(26px * var(--ui-k, 1));
 }
 .reader .bar {
   container: rbar / inline-size;
@@ -106,7 +106,7 @@
     align-items: center;
     gap: 2px;
     min-width: 0;
-    height: 26px;
+    height: calc(26px * var(--ui-k, 1));
   }
   .reader .bar .g2 > .sep:first-child {
     display: none;
@@ -240,7 +240,7 @@
   display: grid;
   grid-template-columns: var(--cols);
   align-items: center;
-  height: 26px;
+  height: calc(26px * var(--ui-k, 1));
   background: var(--card-2);
   border-bottom: 1px solid var(--border);
   font-size: var(--fs-label);
@@ -266,8 +266,8 @@
 }
 .reader .titles .ref {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  line-height: 16px;
+  font-size: var(--fs-code);
+  line-height: calc(16px * var(--ui-k, 1));
   padding: 0 5px;
   border-radius: var(--r-1);
   background: var(--card);
@@ -552,14 +552,14 @@
 .reader .lo-tag {
   position: absolute;
   z-index: 2;
-  height: 16px;
+  height: calc(16px * var(--ui-k, 1));
   padding: 0 6px;
   border-radius: var(--r-1);
   white-space: nowrap;
   background: var(--card);
   border: 1px solid var(--border);
   color: var(--text-2);
-  font: var(--fw-medium) var(--fs-label) / 14px var(--font-ui);
+  font: var(--fw-medium) var(--fs-label) / calc(14px * var(--ui-k, 1)) var(--font-ui);
 }
 .reader .pl .lo-tag {
   right: calc(100% + 4px);
@@ -574,8 +574,8 @@
 }
 
 .reader .r.fold {
-  height: 24px;
-  min-height: 24px;
+  height: calc(24px * var(--ui-k, 1));
+  min-height: calc(24px * var(--ui-k, 1));
   --band: var(--card-2);
   border-block: 1px solid var(--border);
 }

@@ -77,6 +77,7 @@ export class StopFlow {
     this.seams.gates.dropHeldGates(sessionId)
     this.parts.titles.forgetSession(sessionId)
     this.parts.unsend.forgetSession(sessionId)
+    this.seams.events.publish('runDetached', sessionId)
   }
 
   public detachForMove(sessionId: string): void {

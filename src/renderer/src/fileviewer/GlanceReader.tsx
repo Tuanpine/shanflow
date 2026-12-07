@@ -11,7 +11,7 @@ import { trace } from '../components/lib/trace'
 import { useFileReader } from './useFileReader'
 import { Breadcrumb, ReaderBody, ReaderFaces } from './ReaderParts'
 import { QuickHead } from './QuickHead'
-import { ImageTools } from './ImageTools'
+import { DiagramDownload, ImageTools } from './ImageTools'
 import { useImageZoom } from './useImageZoom'
 import { FILES_RUNGS } from './filesPlacement'
 import { MaximizeButton } from '../components/lib/placement/MaximizeButton'
@@ -56,7 +56,14 @@ function FileGlance({
   const quick = !frame.onPlacement
   const content = reader.content
   const quickActions =
-    content?.kind === 'image' ? <ImageTools content={content} zoom={image} /> : <ReaderFaces reader={reader} />
+    content?.kind === 'image' ? (
+      <ImageTools content={content} zoom={image} />
+    ) : (
+      <>
+        {reader.rk === 'mermaid' && !reader.raw && <DiagramDownload bodyRef={reader.bodyRef} path={frame.path} />}
+        <ReaderFaces reader={reader} />
+      </>
+    )
   return (
     <GlanceFrame
       {...frame}

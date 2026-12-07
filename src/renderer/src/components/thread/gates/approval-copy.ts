@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { ownKeyTip } from '../../lib/keyHint'
 import { siteParts } from './site-copy'
+import { appNames, computerNote, isComputerCard } from './computer-copy'
 import type {
   AutoDenialApproval,
   ChangeType,
@@ -163,7 +164,7 @@ export function cwdMeta(cwd: string): string {
 export const isClaudeEdit = (request: PermissionRequest): boolean =>
   request.approvalKind === undefined && EDIT_TOOLS.has(request.toolName)
 
-const ALLOWED: Record<Exclude<PermissionDecision, 'deny'>, string> = {
+const ALLOWED: Record<Exclude<PermissionDecision, 'deny' | 'turn-off'>, string> = {
   'allow-once': 'Allowed once',
   'allow-turn': 'Allowed for this turn',
   'allow-session': 'Allowed for this session',
@@ -172,7 +173,7 @@ const ALLOWED: Record<Exclude<PermissionDecision, 'deny'>, string> = {
 
 function allowedNote(request: PermissionRequest, decision: PermissionDecision | undefined): string {
   if (decision === 'allow-session' && isClaudeEdit(request)) return 'Switched to Accept edits'
-  return ALLOWED[decision === undefined || decision === 'deny' ? 'allow-once' : decision]
+  return ALLOWED[decision === undefined || decision === 'deny' || decision === 'turn-off' ? 'allow-once' : decision]
 }
 
 const firstLine = (text: string): string => {
@@ -181,6 +182,7 @@ const firstLine = (text: string): string => {
 }
 
 export function noteDetail(request: PermissionRequest): string {
+  if (isComputerCard(request)) return request.approvalKind === 'computerApps' ? appNames(request) : ''
   if (request.approvalKind === 'browserSite') {
     const { site, page } = siteParts(request.detail)
     return site + page
@@ -200,6 +202,7 @@ export function noteFor(
   decision: PermissionDecision | undefined,
   cancelReason: GateCancelReason | undefined
 ): string {
+  if (status !== 'cancelled' && isComputerCard(request)) return computerNote(request, status, decision)
   if (status === 'allowed') return allowedNote(request, decision)
   if (status === 'denied') return 'Denied'
   return cancelledNote(cancelReason)

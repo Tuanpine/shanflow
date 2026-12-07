@@ -193,7 +193,7 @@ function actionItem(card: ActionCard, o: ToolOutcome): HistoryItem {
   return {
     kind: 'action',
     id: card.id,
-    card: { ...card, status: o.status, ...(o.resultLabel !== undefined ? { resultLabel: o.resultLabel } : {}) },
+    card: { ...card, status: o.status, ...(o.resultLabel !== undefined ? { resultLabel: o.resultLabel } : {}), ...(o.images ? { images: o.images } : {}) },
     output: o.output ?? '',
     ...(o.diff ? { diff: o.diff } : {}),
     ...(o.sent ? { sent: o.sent } : {})

@@ -41,6 +41,7 @@ const api: { [K in CommandName]: BridgeFn<K> } & PreloadNonCommand = {
   homeDir: process.env.HOME ?? process.env.USERPROFILE ?? '',
   pathForFile: (file: File) => webUtils.getPathForFile(file),
   rendererReady: command('rendererReady'),
+  openComputerPermission: command('openComputerPermission'),
   ...projectCommands,
   listProjectLinks: command('listProjectLinks'),
   setProjectLinks: command('setProjectLinks'),

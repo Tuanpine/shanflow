@@ -7,6 +7,7 @@ import type { ToolRef } from '../step-types'
 import { arg, fileChangeOf, isAppServer, toolCard, type ToolOutcome } from '../step-cards'
 import type { StepView, ViewCtx } from '../steps'
 import type { AcpPayload, AcpStep, AcpStepUpdate } from './acp-step'
+import { imageDataUrl } from '../images'
 import { diffOf, exitCodeOf, resultText } from './tool-map'
 
 const FILE_OPS: Record<string, string> = { delete_file: 'Delete', move_file: 'Move' }
@@ -54,7 +55,7 @@ function errorOutcome(error: string | undefined, tool: ToolRef, acp: AcpPayload)
 }
 
 function doneOutcome(tool: ToolRef, acp: AcpPayload, cwd: string): ToolOutcome {
-  if (tool.serverName) return generic(acp)
+  if (tool.serverName) return mcpDone(acp)
   switch (tool.name) {
     case 'run_command':
       return commandOutcome(acp)
@@ -71,6 +72,11 @@ function doneOutcome(tool: ToolRef, acp: AcpPayload, cwd: string): ToolOutcome {
     default:
       return generic(acp)
   }
+}
+
+function mcpDone(acp: AcpPayload): ToolOutcome {
+  const images = imageLinks(acp).flatMap((l) => imageDataUrl(l.path, l.mimeType) ?? [])
+  return { status: 'done', output: resultText(acp) || undefined, ...(images.length ? { images } : {}) }
 }
 
 function generic(acp: AcpPayload): ToolOutcome {
@@ -93,11 +99,12 @@ function diffChange(acp: AcpPayload, cwd: string): FileChange | undefined {
   return fileChangeOf(diff.path, cwd, create ? 'A' : 'M', { hunks, additions, deletions, ...(truncated ? { truncated } : {}) })
 }
 
-function imageOf(acp: AcpPayload): string | undefined {
-  for (const c of acp.content) {
-    if (c.type !== 'content' || c.content.type !== 'resource_link') continue
+const imageOf = (acp: AcpPayload): string | undefined => imageLinks(acp)[0]?.path
+
+function imageLinks(acp: AcpPayload): { path: string; mimeType: string }[] {
+  return acp.content.flatMap((c) => {
+    if (c.type !== 'content' || c.content.type !== 'resource_link') return []
     const { uri, mimeType } = c.content
-    if (mimeType?.startsWith('image/') && uri.startsWith('file:')) return fileURLToPath(uri)
-  }
-  return undefined
+    return mimeType?.startsWith('image/') && uri.startsWith('file:') ? [{ path: fileURLToPath(uri), mimeType }] : []
+  })
 }

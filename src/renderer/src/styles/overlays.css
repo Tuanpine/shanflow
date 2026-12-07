@@ -154,7 +154,7 @@
 }
 .sheet-body code {
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
+  font-size: var(--fs-code);
   color: var(--text);
   overflow-wrap: anywhere;
 }
@@ -240,7 +240,7 @@
   white-space: nowrap;
 }
 .q-list .btn {
-  height: 24px;
+  height: calc(24px * var(--ui-k, 1));
   padding: 0 10px;
 }
 .q-list .res {
@@ -282,7 +282,7 @@
 }
 .q-list .proc .cmd {
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
+  font-size: var(--fs-code);
 }
 .q-list .proc .sz {
   font-variant-numeric: normal;

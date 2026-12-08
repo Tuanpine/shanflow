@@ -23,7 +23,7 @@ function persistSide(sideHidden: boolean): { sideHidden: boolean } {
 }
 
 export const createRailSlice: Slice<RailSlice> = (set, get) => ({
-  railFolded: localStorage.getItem('railFolded') === 'true',
+  railFolded: localStorage.getItem('railFolded') !== 'false',
   railAuto: localStorage.getItem('railAuto') !== 'false',
   railKept: false,
   sideHidden: localStorage.getItem('railAuto') === 'false' && localStorage.getItem('sideHidden') === 'true',

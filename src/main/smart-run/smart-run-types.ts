@@ -5,6 +5,7 @@ import type { SmartRunRecord } from './smart-run-store'
 import type { SmartRunStdin } from './smart-run-stdin'
 import type { SmartRunNarrative } from './smart-run-narrative'
 import type { StepProcess, StepSpawner } from './step-process'
+import type { UsageCounter } from '../ports/usage-counter'
 
 export interface LiveRun {
   record: SmartRunRecord
@@ -34,6 +35,7 @@ export interface SmartRunDeps extends SmartRunAdvisor {
   helperModel: () => ModelId
   resolveEnv?: () => Promise<NodeJS.ProcessEnv>
   spawner?: StepSpawner
+  usage?: UsageCounter
 }
 
 export interface SmartRunEngineHost {
@@ -41,6 +43,7 @@ export interface SmartRunEngineHost {
   readonly narrative: SmartRunNarrative
   readonly spawner: StepSpawner
   readonly resolveEnv?: (() => Promise<NodeJS.ProcessEnv>) | undefined
+  readonly usage?: UsageCounter | undefined
   emit(e: AgentEvent): void
   snapshot(projectId: string): void
 }

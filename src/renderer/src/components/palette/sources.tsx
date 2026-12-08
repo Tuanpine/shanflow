@@ -11,6 +11,7 @@ import { chordLabel } from '../lib/chords'
 import { workspaceAt } from '../../session-nav'
 import { PaletteIcon } from './icons'
 import type { Row } from './commandRows'
+import { openRevealed } from '../sidebar/revealSession'
 
 type AppState = ReturnType<typeof useStore.getState>
 
@@ -39,7 +40,7 @@ export function sessionSources(s: AppState, now: number): { waiting: Row[]; rece
       glyph: rosterGlyph(r.status, r.unseen, r.offline),
       also: s.projects.find((p) => p.id === session.projectId)?.name,
       tip: need ? `Needs you — ${need} · ${recentAge(r.since, now)}` : recentTip(r),
-      run: () => void s.openSession(r.id)
+      run: () => openRevealed(r.id)
     }
   }
   const sorted = recentRows(rows)

@@ -12,6 +12,8 @@ export const engineCommands: { [K in keyof EngineApi]: BridgeFn<K> } = {
   submitClaudeSignInCode: command('submitClaudeSignInCode'),
   cancelClaudeSignIn: command('cancelClaudeSignIn'),
   startClaudeSignInTerminal: command('startClaudeSignInTerminal'),
+  signOutClaude: command('signOutClaude'),
+  signOutCodex: command('signOutCodex'),
   signInTerminalLink: command('signInTerminalLink'),
   claudeCodeFound: command('claudeCodeFound'),
   startCodexSignIn: command('startCodexSignIn'),

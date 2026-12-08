@@ -10,8 +10,6 @@ import {
   DOWNLOAD_TEACH,
   canDownload,
   downloadLine,
-  logoutCmd,
-  signOutLine,
   newerThanTestedLine,
   reasonFor
 } from '../engines/engine-copy'
@@ -165,14 +163,19 @@ export function StatusRow({ auth }: { auth: EngineAuth | undefined }) {
 }
 
 export function AccountRow({ auth }: { auth: EngineAuth }) {
-  const { cmd, shown } = logoutCmd(auth)
+  const openSignIn = useStore((s) => s.openSignIn)
   return (
     <Row
       label="Account"
       teach="Your own Codex login, shared with every Codex tool on this computer. Signing out signs them all out. ShanFlow never stores it."
-      lines={[signOutLine(shown)]}
-      lineTip={cmd === shown ? undefined : cmd}
-      ctl={<span className="prov-state">{auth.email ?? planShort(auth)}</span>}
+      ctl={
+        <>
+          <span className="prov-state">{auth.email ?? planShort(auth)}</span>
+          <button type="button" className="btn sm" onClick={() => openSignIn('settings', { engine: 'codex', signOut: true })}>
+            Sign out…
+          </button>
+        </>
+      }
     />
   )
 }

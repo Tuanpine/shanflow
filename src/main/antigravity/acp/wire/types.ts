@@ -89,6 +89,7 @@ export type SessionUpdate =
   | { sessionUpdate: 'usage_update'; used: number; size: number }
   | { sessionUpdate: 'compaction_update'; compactionId: string; status: CompactionStatus; summary?: ContentBlock[] | null; error?: string | null }
   | { sessionUpdate: 'compaction_summary_chunk'; compactionId: string; content: ContentBlock }
+  | { sessionUpdate: 'session_info_update'; title?: string | null; updatedAt?: string | null }
 
 export interface PromptCapabilities {
   image?: boolean

@@ -20,9 +20,8 @@
   display: flex;
   flex-direction: column;
 }
-.tw-detail > .ladder-head {
-  flex: none;
-  border-bottom: 1px solid var(--border);
+.tw-detail > .item-head {
+  padding-top: 6px;
 }
 .tw-detail .term-stage {
   flex: 1;

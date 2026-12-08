@@ -6,7 +6,7 @@ import { agyConversationId, agyCrossEngineOn, agyThoughtLevel, agyWireModel } fr
 import type { AgyTerminalRun, AsideQuestion, EngineAuth, EngineRecheck, SupportedModel } from '@shared/protocol'
 import { logger } from '../platform/logger'
 import { psProcessTable } from '../platform/process-table'
-import type { AgentRun, AsideAnswer, AsideStream, CarriedConversation, CrossAgentOutcome, CrossAgentRunner, CrossAgentSink, CrossAgentSpec, EngineAsideSource, ExternalEnginePort, PtyCommand, StartTurnParams } from '../ports'
+import type { AgentRun, AsideAnswer, AsideStream, CarriedConversation, CrossAgentOutcome, CrossAgentRunner, CrossAgentSink, CrossAgentSpec, EngineAsideSource, ExternalEnginePort, PtyCommand, SignInTerminal, StartTurnParams } from '../ports'
 import type { CarryText } from '../transcript'
 import { AgyAppTools } from './app-tools'
 import { workspacesOf } from './conversation'
@@ -28,6 +28,7 @@ import { acpEnv, spawnAgy, type SpawnAgy } from './acp/process'
 import { AcpRecordStore } from './acp/record'
 import { AcpRun, type AcpRunDeps } from './acp/run'
 import { AcpSessions } from './acp/sessions'
+import { typeSignOut } from './acp/sign-out'
 import { AcpTranscripts } from './acp/transcripts'
 import { AgyUsage } from './acp/usage'
 
@@ -118,7 +119,10 @@ export class AntigravityEngine implements ExternalEnginePort, CrossAgentRunner {
         return this.spawn(argv, acpEnv(deps.env), this.probeDir)
       }
     })
-    this.signIn.onChange((a) => a.state === 'ready' || this.limitFeed.forget())
+    this.signIn.onChange((a) => {
+      if (a.state !== 'ready') this.limitFeed.forget()
+      if (a.state === 'signed-out') this.sessions.dropIdle('signed out')
+    })
     this.crossAgents = new AcpCrossAgents({ spawn: (argv, env, cwd) => this.spawn(argv, env, cwd), env: deps.env, table, clientInfo, profile, where: this.runDeps.where, ladder: over.sessions?.ladder })
   }
 
@@ -143,9 +147,12 @@ export class AntigravityEngine implements ExternalEnginePort, CrossAgentRunner {
   public signInCommand(run: AgyTerminalRun = 'login'): PtyCommand | undefined {
     const located = this.locate()
     if (located.kind !== 'found') return run === 'login' ? agySetupCommand(this.setupInput()) : undefined
-    if (run === 'login') return { file: located.path, args: ['acp', '--login'] }
-    mkdirSync(this.probeDir, { recursive: true })
-    return { file: located.path, args: ['-p', 'Reply with OK'], cwd: this.probeDir }
+    return { file: located.path, args: run === 'login' ? ['acp', '--login'] : run === 'logout' ? [] : ['-p', 'Reply with OK'] }
+  }
+
+  public driveSignInTerminal(run: AgyTerminalRun, term: SignInTerminal): void {
+    if (run !== 'logout') return
+    void typeSignOut(term, async () => (await this.signIn.check('restart')).state).then((outcome) => log.info(`sign out: typed /logout, ${outcome}`))
   }
 
   public askAside(sessionId: string, source: EngineAsideSource, ask: AsideQuestion, stream: AsideStream): Promise<AsideAnswer | null> {

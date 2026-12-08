@@ -18,7 +18,7 @@ const SheetTermViewport = lazy(() => import('../dock/terminal/TermViewport').the
 const TermGridProbe = lazy(() => import('../dock/terminal/TermViewport').then((m) => ({ default: m.TermGridProbe })))
 
 export function SignInSheet() {
-  const open = useStore((s) => s.signIn?.engine === 'claude')
+  const open = useStore((s) => s.signIn?.engine === 'claude' && !s.signIn.signOut)
   return open ? <Sheet /> : null
 }
 

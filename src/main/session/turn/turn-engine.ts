@@ -78,6 +78,11 @@ export class TurnEngine {
     this.warmPark.evict(sessionId)
   }
 
+  public dropIdle(engine: AgentEngine): void {
+    this.spawner.discardWarmNew()
+    for (const id of this.warmPark.parkedSessionIds()) if (this.engineOf(id) === engine) this.warmPark.evict(id)
+  }
+
   public async settleRevive(sessionId: string): Promise<void> {
     await this.spawner.inFlightRevive(sessionId)?.catch(() => null)
   }
@@ -104,7 +109,7 @@ export class TurnEngine {
       ...this.warmPark.parkedSessionIds(),
       ...this.spawner.revivingSessionIds()
     ])
-    return [...ids].filter((id) => this.warmPark.keepsCache(id))
+    return [...ids].filter((id) => this.ports.sessionStore.getSession(id) && this.warmPark.keepsCache(id))
   }
 
   public engineOf(sessionId: string): AgentEngine {

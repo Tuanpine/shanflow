@@ -21,6 +21,7 @@ import { failedEnd, failureOf, verifyEnd } from './run-end'
 import { runListener, type ListenerHost } from './run-listener'
 import { newLive, newNormalizer, openSession, turnClock, type LiveHost } from './run-open'
 import { AcpPrompts, IMAGES_LEFT_OUT } from './run-prompts'
+import { RunTitle } from './run-title'
 import type { AcpSession } from './sessions'
 import { AcpSteering, type SteerHost } from './steering'
 import type { SideUpdate } from './updates'
@@ -46,6 +47,7 @@ export class AcpRun implements AgentRun {
   private readonly changes: TurnChanges
   private readonly streamed = new StreamedTokens()
   private readonly clock = turnClock(log)
+  private readonly title = new RunTitle()
   private readonly releases: Array<() => void> = []
   private readonly startedPromise: Promise<boolean>
   private startedSignal!: (ok: boolean) => void
@@ -63,6 +65,7 @@ export class AcpRun implements AgentRun {
   private silent = false
   private ending = false
   private ended = false
+  public readonly generateSessionTitle = (): Promise<string | null> => this.title.named
 
   public constructor(
     private readonly deps: AcpRunDeps,
@@ -183,6 +186,7 @@ export class AcpRun implements AgentRun {
       this.compaction.usage(update.used)
       for (const e of this.normalizer.usageUpdate(update.used, update.size)) this.emit(e)
     } else if (isCompactionUpdate(update)) this.compaction.accept(update)
+    else if (update.sessionUpdate === 'session_info_update') this.title.heard(update.title)
     else this.deps.side?.(update, { sessionId: this.params.sessionId, cid: () => this.cid, emit: (e) => this.emit(e) })
   }
 
@@ -221,6 +225,7 @@ export class AcpRun implements AgentRun {
     const point = this.silent ? undefined : this.changes.take(this.entry.anchor, this.params.prompt)
     if (point) this.guarded('onChangePoint', () => this.params.onChangePoint?.(point))
     this.guarded('onTurnComplete', () => this.params.onTurnComplete?.({ turnId: this.turnId, ...turnEndOf(end), needsContinue: false, compacted: this.compaction.compacted }))
+    this.title.ended()
     this.endedSignal()
     this.resolveDone({ needsContinue: false, compacted: this.compaction.compacted })
   }
@@ -246,16 +251,8 @@ export class AcpRun implements AgentRun {
   }
 
   private listenerHost(): ListenerHost {
-    return {
-      params: this.params,
-      turnId: this.turnId,
-      normalizer: this.normalizer,
-      signal: this.abort.signal,
-      mode: () => this.mode,
-      accepted: (live) => this.prompts.accepted(live),
-      nextQuestionId: () => `${this.turnId}:${++this.questions}`,
-      lost: (why) => this.lost(why)
-    }
+    const { params, turnId, normalizer } = this
+    return { params, turnId, normalizer, signal: this.abort.signal, mode: () => this.mode, accepted: (live) => this.prompts.accepted(live), nextQuestionId: () => `${turnId}:${++this.questions}`, lost: (why) => this.lost(why) }
   }
 
   private steerHost(): SteerHost {

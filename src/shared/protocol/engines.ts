@@ -121,27 +121,29 @@ export const AGY_INSTALL_FAILED = 3
 export const isSignInTerminal = (terminalId: string): boolean =>
   terminalId.startsWith(CLAUDE_SIGN_IN_TERMINAL) || terminalId.startsWith(AGY_SIGN_IN_TERMINAL)
 export const SIGN_IN_GRID = { cols: 80, rows: 10 } as const
-export type AgyTerminalRun = 'login' | 'verify'
+export type AgyTerminalRun = 'login' | 'verify' | 'logout'
 
 export interface EngineApi {
   getEngineAuth(engine: ExternalEngine, recheck?: EngineRecheck): Promise<EngineAuth>
   getClaudeAuth(): Promise<ClaudeLogin>
   getClaudeSignIn(): Promise<ClaudeSignIn | null>
+  signOutClaude(): Promise<boolean>
   startClaudeConsoleSignIn(): Promise<ClaudeSignInOutcome>
   claudeSignInLink(): Promise<string | null>
   submitClaudeSignInCode(code: string): Promise<void>
   cancelClaudeSignIn(): Promise<void>
-  startClaudeSignInTerminal(grid: { cols: number; rows: number }): Promise<OpenTerminalResult>
+  startClaudeSignInTerminal(grid: { cols: number; rows: number }, projectId?: string): Promise<OpenTerminalResult>
   signInTerminalLink(terminalId: string): Promise<string | null>
   claudeCodeFound(): Promise<boolean>
   startCodexSignIn(start: CodexSignInStart): Promise<CodexSignInStep>
   codexSignInEnd(): Promise<CodexSignInOutcome>
   cancelCodexSignIn(): Promise<void>
+  signOutCodex(): Promise<boolean>
   chooseEngineBinary(engine: ExternalEngine): Promise<EngineAuth>
   clearEngineBinary(engine: ExternalEngine): Promise<EngineAuth>
   downloadEngine(engine: ExternalEngine): Promise<EngineAuth>
   cancelEngineDownload(engine: ExternalEngine): Promise<void>
-  startAgySignInTerminal(grid: { cols: number; rows: number }, run?: AgyTerminalRun): Promise<OpenTerminalResult>
+  startAgySignInTerminal(grid: { cols: number; rows: number }, run?: AgyTerminalRun, projectId?: string): Promise<OpenTerminalResult>
   getEngineLimits(engine: ExternalEngine): Promise<EngineLimits | null>
   getEngineLimitHistory(engine: ExternalEngine): Promise<PlanUsageSample[]>
   approveAutoDenial(sessionId: string, denialId: string): Promise<AutoDenialApproval>

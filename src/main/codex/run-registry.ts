@@ -1,11 +1,18 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { setTimeout as sleep } from 'node:timers/promises'
+import type { AgentEvent } from '@shared/protocol'
 import { logger } from '../platform/logger'
 import type { AgentRun } from '../ports'
 import type { CommandLedger } from './command-ledger'
 import { lateCompletionEvents } from './normalize-events'
 import type { ServerNotification } from './server/protocol/ServerNotification'
-import type { CodexRun, LateSink } from './turn'
+import type { CodexRun } from './turn'
+
+export interface LateSink {
+  sessionId: string
+  cwd: string
+  emit: (e: AgentEvent) => void
+}
 
 export interface RunLifecycle {
   bound(threadId: string): void

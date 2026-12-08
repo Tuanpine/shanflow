@@ -74,7 +74,7 @@ function useRevealArea(away: boolean, out: boolean, railRef: React.RefObject<HTM
   }, [away, out])
 }
 
-export function useRailReveal(away: boolean, peek = false): RailReveal {
+export function useRailReveal(away: boolean, peek = false, guide = false): RailReveal {
   const railRef = useRef<HTMLElement>(null)
   const [out, setOut] = useState(false)
   const kept = useStore((s) => s.railKept)
@@ -114,6 +114,15 @@ export function useRailReveal(away: boolean, peek = false): RailReveal {
     if (away && !peek) setOut((o) => o || engaged(railRef.current))
   }, [peek])
 
+  const guided = useRef(false)
+  useLayoutEffect(() => {
+    const ended = guided.current && !guide
+    guided.current = guide
+    if (!ended || !away) return
+    setOut(true)
+    if (!engaged(railRef.current)) arm()
+  }, [guide])
+
   useEffect(() => () => clearTimeout(grace.current), [])
 
   const own = (e: React.SyntheticEvent): boolean => e.currentTarget.contains(e.target as Node)
@@ -136,5 +145,5 @@ export function useRailReveal(away: boolean, peek = false): RailReveal {
       else (document.activeElement as HTMLElement | null)?.blur()
     }
   }
-  return { out: out || kept || (away && peek), railRef, rail, release: arm }
+  return { out: out || kept || (away && (peek || guide)), railRef, rail, release: arm }
 }

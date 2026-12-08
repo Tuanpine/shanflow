@@ -10,9 +10,9 @@ const api = window.api
 const log = trace('store')
 
 export type SignInTarget =
-  | { engine: 'claude' }
-  | { engine: 'codex'; tab?: 'chatgpt' | 'apiKey' | undefined }
-  | { engine: 'antigravity'; verify?: true | undefined }
+  | { engine: 'claude'; signOut?: true | undefined }
+  | { engine: 'codex'; tab?: 'chatgpt' | 'apiKey' | undefined; signOut?: true | undefined }
+  | { engine: 'antigravity'; verify?: true | undefined; signOut?: true | undefined }
 
 export interface SignInSlice {
   claudeSignedIn: boolean | null
@@ -23,6 +23,7 @@ export interface SignInSlice {
   checkClaudeSignIn(): Promise<boolean | null>
   markClaudeSignedIn(): void
   markCodexSignedIn(): void
+  signOut(engine: 'claude' | 'codex'): Promise<boolean>
   openSignIn(entry: UsageDimValue<'entry'>, target?: SignInTarget): void
   closeSignIn(): void
 }
@@ -74,8 +75,17 @@ export const createSignInSlice: Slice<SignInSlice> = (set, get) => ({
     set({ codexFreshLogin: true, codexKeyRejected: false, signIn: null })
     void get().loadEngineAuth('read')
   },
+  signOut: async (engine) => {
+    const out = await (engine === 'claude' ? api.signOutClaude() : api.signOutCodex()).catch((err: unknown) => {
+      log.warn('signOut-failed', { engine, err: String(err) })
+      return false
+    })
+    if (engine === 'claude' && out) set({ claudeSignedIn: false })
+    if (engine === 'codex') await get().loadEngineAuth('read', 'codex')
+    return out
+  },
   openSignIn: (entry, target = { engine: 'claude' }) => {
-    usage.count('signIn.opened', { engine: target.engine, need: signInNeed(get(), target.engine), entry })
+    if (!('signOut' in target)) usage.count('signIn.opened', { engine: target.engine, need: signInNeed(get(), target.engine), entry })
     set({ signIn: target })
   },
   closeSignIn: () => {

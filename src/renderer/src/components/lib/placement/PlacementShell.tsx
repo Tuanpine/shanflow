@@ -9,25 +9,29 @@ import { useFloatClickAway } from './floatClickAway'
 import { usePopoverMotion, type PopoverMotion } from './popoverMotion'
 import { isComposing } from '../keyboard'
 
-export interface PlacementShellProps extends PopoverMotion {
+export interface PlacementHeadProps {
+  title: ReactNode
+  meta?: ReactNode
+  actions?: ReactNode
+  itemHead?: ReactNode
+  head?: ReactNode
+  focusHint?: ReactNode
+  backLabel?: ReactNode
+  backTitle?: string
+  onBack?: () => void
+}
+
+export interface PlacementShellProps extends PopoverMotion, PlacementHeadProps {
   placement: InWindowPlacement
   allowedModes: PlacementMode[]
   onPlacement: (m: PlacementMode) => void
   label: string
-  title: ReactNode
-  meta?: ReactNode
-  actions?: ReactNode
   waiting?: PlacementWaiting
   widthTool?: string
   floatOpening?: string
-  head?: ReactNode
-  focusHint?: ReactNode
   dockFocusRing?: boolean
   onDockEscape?: () => void
   contentOwnsEscape?: boolean
-  backLabel?: ReactNode
-  backTitle?: string
-  onBack?: () => void
   onClose: () => void
   closeTitle: string
   closeInDock?: boolean
@@ -101,7 +105,12 @@ export function PlacementShell(props: PlacementShellProps): React.JSX.Element {
   }
 
   const back = onBack ? { label: backLabel, title: backTitle, onClick: onBack } : undefined
-  const overlayHead = head ?? <SurfaceHead title={title} meta={meta} back={back} actions={actions} {...switcher} onClose={onClose} closeTitle={closeTitle} />
+  const overlayHead = (
+    <>
+      {head ?? <SurfaceHead title={title} meta={meta} back={back} actions={actions} {...switcher} onClose={onClose} closeTitle={closeTitle} />}
+      {props.itemHead}
+    </>
+  )
 
   if (placement === 'popover')
     return (
@@ -177,6 +186,7 @@ function DockedShell({
         {...switcher}
         {...(closeInDock ? { onClose, closeTitle } : {})}
       />
+      {p.itemHead}
       {meta && <div className="ladder-meta">{meta}</div>}
       <div className="ladder-body">{p.children}</div>
     </>

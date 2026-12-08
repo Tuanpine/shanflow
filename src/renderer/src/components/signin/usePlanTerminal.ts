@@ -4,6 +4,7 @@ import { CLAUDE_INSTALL_FAILED } from '@shared/protocol'
 import { useStore } from '../../store'
 import { disposeHost, onTermExit, type TermGrid } from '../dock/terminal/termHosts'
 import { useSignInAttempt } from './useSignInAttempt'
+import { sheetProjectId } from './useAgyTerminalRun'
 
 export type PlanStep =
   | { at: 'before' }
@@ -75,7 +76,7 @@ export function usePlanTerminal(): PlanTerminal {
     run: (grid) => {
       if (pending.current !== 'probing') return
       pending.current = 'spawning'
-      void window.api.startClaudeSignInTerminal(grid).then((res) => {
+      void window.api.startClaudeSignInTerminal(grid, sheetProjectId()).then((res) => {
         const cancelled = pending.current !== 'spawning'
         pending.current = null
         if (!('terminalId' in res)) {

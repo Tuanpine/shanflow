@@ -7,12 +7,15 @@ import { trace } from '../../lib/trace'
 import { keyTip } from './approval-copy'
 import {
   APP_WARNING,
-  COMPUTER_BUTTONS,
+  PERMISSIONS,
+  PERMISSION_FOR,
   PERMISSION_NAME,
-  REOPEN_NOTE,
+  REOPEN_LINE,
+  computerButtons,
   computerTitle,
   enableLine,
-  type ComputerKind
+  paneTip,
+  type ComputerButton
 } from './computer-copy'
 import { DcHead, DecisionCard } from './DecisionCard'
 import { cardChoice, cardKeys } from './card-keys'
@@ -36,19 +39,42 @@ function WarningLine({ name, text }: { name: string; text: string }) {
   )
 }
 
+function PermissionMark({ on }: { on: boolean }) {
+  return (
+    <svg className="cperm-mark" viewBox="0 0 16 16" aria-hidden="true">
+      {on ? <path d="M3.5 8.4l3 3 6-6.6" /> : <circle cx="8" cy="8" r="6" />}
+    </svg>
+  )
+}
+
 function AccessBody({ request }: { request: PermissionRequest }) {
   const missing = request.computer?.missing ?? []
   return (
-    <>
-      <div className="dc-facts cu-links">
-        {missing.map((p) => (
-          <button key={p} type="button" className="dc-link" onClick={() => void api.openComputerPermission(p)}>
-            Open {PERMISSION_NAME[p]} settings
-          </button>
-        ))}
-      </div>
-      {missing.includes('screen') && <div className="dc-note">{REOPEN_NOTE}</div>}
-    </>
+    <div className="cperm-list">
+      {PERMISSIONS.map((p) => {
+        const on = !missing.includes(p)
+        return (
+          <div key={p} className={on ? 'cperm-row on' : 'cperm-row'}>
+            <PermissionMark on={on} />
+            <div>
+              <div className="cperm-name">{PERMISSION_NAME[p]}</div>
+              <div className="cperm-for">{PERMISSION_FOR[p]}</div>
+              {!on && p === 'screen' && <div className="cperm-then">{REOPEN_LINE}</div>}
+            </div>
+            {on ? (
+              <span className="cperm-on">On</span>
+            ) : (
+              <button type="button" className="cperm-open" data-tip={paneTip(p)} onClick={() => void api.openComputerPermission(p)}>
+                Open settings
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M4.5 2.5H9.5V7.5M9.5 2.5L3 9" />
+                </svg>
+              </button>
+            )}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
@@ -77,21 +103,26 @@ export function ComputerApproval({ item }: { item: PermItem }) {
     log('permission-answer', { id: request.id, decision, kind: request.approvalKind })
     void answerStore(request.id, decision)
   }
-  const buttons = COMPUTER_BUTTONS[request.approvalKind as ComputerKind]
+  const press = (b: ComputerButton): void => {
+    if ('reopen' in b) {
+      log('computer-reopen', { id: request.id })
+      void api.quitAndReopen()
+    } else answer(b.decision)
+  }
   return (
     <DecisionCard className="perm computer" aria-label="Computer use" {...cardKeys()}>
       <DcHead kind="shield">{computerTitle(request)}</DcHead>
       <ComputerBody request={request} engine={ENGINE_NAME[engine]} />
       <UnattendedLine requestId={request.id} safe="Denied" />
       <div className="dc-acts perm-act">
-        {buttons.map((b, i) => (
+        {computerButtons(request).map((b, i) => (
           <button
-            key={b.decision}
+            key={b.label}
             type="button"
             className={b.primary ? 'dc-btn primary' : 'dc-btn'}
             {...keyTip(i + 1, b.tip ?? b.label)}
             {...cardChoice(i + 1, b.safe ? 'safe' : undefined)}
-            onClick={() => answer(b.decision)}
+            onClick={() => press(b)}
           >
             {b.label}
           </button>

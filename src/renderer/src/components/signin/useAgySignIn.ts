@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AGY_INSTALL_FAILED } from '@shared/protocol'
 import { useStore } from '../../store'
 import { disposeHost, onTermExit, type TermGrid } from '../dock/terminal/termHosts'
+import { sheetProjectId } from './useAgyTerminalRun'
 import { useSignInAttempt } from './useSignInAttempt'
 
 export type AgyStep =
@@ -67,7 +68,7 @@ export function useAgySignIn(): AgySignIn {
       if (pending.current !== 'probing') return
       pending.current = 'spawning'
       const installing = useStore.getState().engineAuth.antigravity?.state === 'missing'
-      void window.api.startAgySignInTerminal(grid).then((res) => {
+      void window.api.startAgySignInTerminal(grid, 'login', sheetProjectId()).then((res) => {
         const cancelled = pending.current !== 'spawning'
         pending.current = null
         if (!('terminalId' in res)) {

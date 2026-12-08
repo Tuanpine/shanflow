@@ -11,6 +11,7 @@ import type { GetAccountRateLimitsResponse } from './protocol/v2/GetAccountRateL
 import type { GetAccountResponse } from './protocol/v2/GetAccountResponse'
 import type { CancelLoginAccountResponse } from './protocol/v2/CancelLoginAccountResponse'
 import type { LoginAccountResponse } from './protocol/v2/LoginAccountResponse'
+import type { LogoutAccountResponse } from './protocol/v2/LogoutAccountResponse'
 import type { ListMcpServerStatusResponse } from './protocol/v2/ListMcpServerStatusResponse'
 import type { McpServerOauthLoginResponse } from './protocol/v2/McpServerOauthLoginResponse'
 import type { McpServerRefreshResponse } from './protocol/v2/McpServerRefreshResponse'
@@ -71,6 +72,7 @@ interface AccountResponseMap {
   'account/read': GetAccountResponse
   'account/login/start': LoginAccountResponse
   'account/login/cancel': CancelLoginAccountResponse
+  'account/logout': LogoutAccountResponse
   'account/rateLimits/read': GetAccountRateLimitsResponse
 }
 

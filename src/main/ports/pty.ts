@@ -17,6 +17,11 @@ export interface PtyCommand {
   readonly cwd?: string | undefined
 }
 
+export interface SignInTerminal {
+  shown(): string | null
+  type(data: string): void
+}
+
 export interface Pty {
   readonly available: boolean
   spawn(opts: { cwd: string; cols: number; rows: number; command?: PtyCommand }): PtyProcess

@@ -946,7 +946,6 @@ input.rs-cmdedit {
   height: 9px;
   flex: none;
 }
-.ladder-btn .open-mark,
 .srun-head .btn .open-mark {
   width: 9px;
   height: 9px;
@@ -963,6 +962,9 @@ input.rs-cmdedit {
 }
 .run-state.bad {
   color: var(--accent-ink);
+}
+.run-state .open-mark {
+  margin-left: 3px;
 }
 button.run-state.addr,
 .sr-addr {
@@ -983,23 +985,4 @@ button.run-state.addr:hover,
 }
 .sr-state.ok {
   color: color-mix(in srgb, var(--ok) 80%, var(--text));
-}
-@container (max-width: 640px) {
-  .term-detail.svc-up .ladder-head {
-    flex-wrap: wrap;
-    row-gap: 2px;
-  }
-  .term-detail.svc-up .ladder-head .right {
-    display: contents;
-  }
-  .term-detail.svc-up .ladder-head .nm {
-    flex: 1 1 0;
-  }
-  .term-detail.svc-up .td-fw {
-    display: none;
-  }
-  .term-detail.svc-up .td-proc {
-    order: 1;
-    flex-basis: 100%;
-  }
 }

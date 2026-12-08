@@ -38,6 +38,7 @@ export interface AuthMonitor extends EngineFeed {
   onChange(listener: (auth: EngineAuth) => void): () => void
   check(recheck: EngineRecheck | undefined): Promise<EngineAuth>
   binaryChanged(): Promise<EngineAuth>
+  reread(): Promise<EngineAuth>
   launchBinary(): string | undefined
   serverReady(handle: CodexServerHandle): void
   serverFailed(err: unknown): void

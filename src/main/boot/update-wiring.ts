@@ -45,16 +45,16 @@ export function wireUpdates(
     fetch: (url: string, init: RequestInit) => net.fetch(url, init),
   };
   const check = new UpdateCheck(config, ports, (update) => {
-    announce(update);
-    selfUpdate?.found(update);
+    if (selfUpdate) selfUpdate.found(update);
+    else announce(update);
   });
   if (channel !== "dev")
     void app.whenReady().then(() => {
+      if (updatesItself(process.platform, channel))
+        selfUpdate = new SelfUpdate(platformUpdater(), announce);
       check.start();
       const manifest = `${__UPDATE_FEED_URL__.replace(/\/*$/, "/")}release.json`;
       new UrgentWatch({ manifestUrl: manifest, running: config.appVersion, fetch: ports.fetch }, check).start();
-      if (updatesItself(process.platform, channel))
-        selfUpdate = new SelfUpdate(platformUpdater(), announce);
     });
   const checkNow = async (): Promise<CheckOutcome> => {
     if (selfUpdate?.current()) return checkOutcome(null, selfUpdate);
@@ -67,7 +67,7 @@ export function wireUpdates(
   };
   return {
     checkNow,
-    current: () => selfUpdate?.current() ?? check.current(),
+    current: () => (selfUpdate ? selfUpdate.shown() : check.current()),
     restart: () => selfUpdate?.restart(() => app.quit()),
     quitDismissed: () => selfUpdate?.quitDismissed(),
     installOnQuit: () => selfUpdate?.installOnQuit() ?? false,

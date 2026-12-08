@@ -28,7 +28,12 @@ export function SignInRow({ auth }: { auth: EngineAuth }) {
       lines={[signedIn ? payLong(auth) : undefined]}
       ctl={
         signedIn ? (
-          <span className="prov-state">signed in</span>
+          <>
+            <span className="prov-state">signed in</span>
+            <button type="button" className="btn sm" onClick={() => openSignIn('settings', { engine: 'antigravity', signOut: true })}>
+              Sign out…
+            </button>
+          </>
         ) : (
           auth.state === 'signed-out' && (
             <button type="button" className="btn sm" onClick={() => openSignIn('settings', { engine: 'antigravity' })}>

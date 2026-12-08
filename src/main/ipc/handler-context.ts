@@ -101,6 +101,7 @@ export interface HandlerContext {
 
 export interface ClaudeSignInPort {
   status(): Promise<ClaudeSignIn | null>
+  signOut(): Promise<boolean>
   startConsole(): Promise<ClaudeSignInOutcome>
   link(): string | null
   submitCode(code: string): void

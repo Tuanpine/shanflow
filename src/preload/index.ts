@@ -42,6 +42,7 @@ const api: { [K in CommandName]: BridgeFn<K> } & PreloadNonCommand = {
   pathForFile: (file: File) => webUtils.getPathForFile(file),
   rendererReady: command('rendererReady'),
   openComputerPermission: command('openComputerPermission'),
+  quitAndReopen: command('quitAndReopen'),
   ...projectCommands,
   listProjectLinks: command('listProjectLinks'),
   setProjectLinks: command('setProjectLinks'),

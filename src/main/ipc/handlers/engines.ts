@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { dialog } from 'electron'
 import { codexThreadId, isCodexSession } from '@shared/codex'
+import { existsSync, mkdirSync } from 'fs'
 import { homedir } from 'os'
+import { playgroundPath, shanflowHomePath } from '@shared/playground'
 import {
   AGY_SIGN_IN_TERMINAL,
   CLAUDE_SIGN_IN_TERMINAL,
@@ -19,6 +21,7 @@ type EngineCommand =
   | 'getEngineAuth'
   | 'getClaudeAuth'
   | 'getClaudeSignIn'
+  | 'signOutClaude'
   | 'startClaudeConsoleSignIn'
   | 'claudeSignInLink'
   | 'submitClaudeSignInCode'
@@ -29,6 +32,7 @@ type EngineCommand =
   | 'startCodexSignIn'
   | 'codexSignInEnd'
   | 'cancelCodexSignIn'
+  | 'signOutCodex'
   | 'cancelEngineDownload'
   | 'chooseEngineBinary'
   | 'clearEngineBinary'
@@ -54,10 +58,28 @@ function setBinary(ctx: HandlerContext, codexBinaryPath: string | undefined): Pr
   return ctx.codexEngine.binaryChanged()
 }
 
-function agySignInTerminal(ctx: HandlerContext, grid: { cols: number; rows: number }, run: AgyTerminalRun | undefined): OpenTerminalResult {
-  const command = requireExternalEngine(ctx, 'antigravity').signInCommand?.(run)
+function sheetFolder(ctx: HandlerContext, projectId: string | undefined): string {
+  const project = projectId === undefined ? undefined : ctx.projectStore.getProject(projectId)?.path
+  if (project && existsSync(project)) return project
+  const playground = playgroundPath(homedir(), process.platform)
+  if (existsSync(playground)) return playground
+  const own = shanflowHomePath(homedir(), process.platform)
+  mkdirSync(own, { recursive: true })
+  return own
+}
+
+function agySignInTerminal(ctx: HandlerContext, grid: { cols: number; rows: number }, run: AgyTerminalRun = 'login', projectId?: string): OpenTerminalResult {
+  const engine = requireExternalEngine(ctx, 'antigravity')
+  const command = engine.signInCommand?.(run)
   if (!command) return { unavailable: true, reason: 'spawn-failed' }
-  return ctx.terminalManager.runCommand(AGY_SIGN_IN_TERMINAL, command.cwd ?? homedir(), grid, { command })
+  const terms = ctx.terminalManager
+  const res = terms.runCommand(AGY_SIGN_IN_TERMINAL, command.cwd ?? sheetFolder(ctx, projectId), grid, { command })
+  if ('terminalId' in res) {
+    const { terminalId } = res
+    const shown = (): string | null => terms.entry(AGY_SIGN_IN_TERMINAL, terminalId)?.screen.read(grid.rows).text ?? null
+    engine.driveSignInTerminal?.(run, { shown, type: (data) => terms.input({ terminalId, kind: 'data', data }) })
+  }
+  return res
 }
 
 export function engineHandlers(ctx: HandlerContext): HandlersFor<EngineCommand | PluginCommand> {
@@ -66,12 +88,13 @@ export function engineHandlers(ctx: HandlerContext): HandlersFor<EngineCommand |
     getEngineAuth: (engine, recheck) => requireExternalEngine(ctx, engine).auth(recheck),
     getClaudeAuth: () => ctx.claudeAuth(),
     getClaudeSignIn: () => ctx.claudeSignIn.status(),
+    signOutClaude: () => ctx.claudeSignIn.signOut(),
     startClaudeConsoleSignIn: () => ctx.claudeSignIn.startConsole(),
     claudeSignInLink: async () => ctx.claudeSignIn.link(),
     submitClaudeSignInCode: async (code) => ctx.claudeSignIn.submitCode(code),
     cancelClaudeSignIn: async () => ctx.claudeSignIn.cancel(),
-    startClaudeSignInTerminal: async (grid) =>
-      ctx.terminalManager.runCommand(CLAUDE_SIGN_IN_TERMINAL, homedir(), grid, {
+    startClaudeSignInTerminal: async (grid, projectId) =>
+      ctx.terminalManager.runCommand(CLAUDE_SIGN_IN_TERMINAL, sheetFolder(ctx, projectId), grid, {
         command: ctx.claudeSignIn.terminalCommand(),
         onEnd: (end) => ctx.claudeSignIn.terminalEnded(end)
       }),
@@ -80,6 +103,7 @@ export function engineHandlers(ctx: HandlerContext): HandlersFor<EngineCommand |
     startCodexSignIn: (start) => ctx.codexEngine.signIn.start(start),
     codexSignInEnd: () => ctx.codexEngine.signIn.ended(),
     cancelCodexSignIn: () => ctx.codexEngine.signIn.cancel(),
+    signOutCodex: () => ctx.codexEngine.signIn.signOut(),
     getClaudeReleaseNotes: fetchClaudeChangelog,
     chooseEngineBinary: async () => {
       const picked = await dialog.showOpenDialog(ctx.getMainWindow()!, {
@@ -95,7 +119,7 @@ export function engineHandlers(ctx: HandlerContext): HandlersFor<EngineCommand |
       return port.install ? port.install() : port.auth()
     },
     cancelEngineDownload: async (engine) => requireExternalEngine(ctx, engine).cancelInstall?.(),
-    startAgySignInTerminal: async (grid, run) => agySignInTerminal(ctx, grid, run),
+    startAgySignInTerminal: async (grid, run, projectId) => agySignInTerminal(ctx, grid, run, projectId),
     getEngineLimits: async (engine) => (await limitFeed(ctx, engine)?.limits()) ?? null,
     getEngineLimitHistory: () => ctx.codexEngine.limitHistory(),
     approveAutoDenial: async (sessionId, denialId) => {

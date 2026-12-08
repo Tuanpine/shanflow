@@ -4,7 +4,7 @@ import type { AsideAnswer } from './agent-run'
 import type { AsideStream } from './aside-fork'
 import type { CarriedConversation } from './engine-carry'
 import type { CarryText } from '../transcript'
-import type { PtyCommand } from './pty'
+import type { PtyCommand, SignInTerminal } from './pty'
 import type { EngineLimitFeed } from './engine-limit-feed'
 
 export interface ExternalEnginePort {
@@ -17,6 +17,7 @@ export interface ExternalEnginePort {
   askAside?(sessionId: string, source: EngineAsideSource, ask: AsideQuestion, stream: AsideStream): Promise<AsideAnswer | null>
   seedCarry?(frame: CarryText, cwd: string): Promise<CarriedConversation>
   signInCommand?(run?: AgyTerminalRun): PtyCommand | undefined
+  driveSignInTerminal?(run: AgyTerminalRun, term: SignInTerminal): void
   readonly limitFeed?: EngineLimitFeed | undefined
   dropSession(sessionId: string): void
   dispose(): Promise<void> | undefined

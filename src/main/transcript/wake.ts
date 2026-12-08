@@ -5,6 +5,7 @@ import { ENGINE_NAME, ENGINE_NAMES_RE, engineByName } from '@shared/engines'
 const ON_ENGINE = new RegExp(`" on (${ENGINE_NAMES_RE}) (?:completed|failed|was stopped)$`)
 
 const QUOTED_TITLE = /"(.+?)"(?=\s|$)/
+const TASK_ID_LIST = /\. Task ids: .*$/
 
 function kindOf(summary: string): WakeKind {
   const lead = summary.split('"', 1)[0]!
@@ -28,7 +29,7 @@ export function wakeTask(f: {
     taskId: f.taskId,
     ...(f.toolUseId ? { toolUseId: f.toolUseId } : {}),
     kind: kindOf(f.summary),
-    title: QUOTED_TITLE.exec(f.summary)?.[1] ?? f.summary,
+    title: QUOTED_TITLE.exec(f.summary)?.[1] ?? f.summary.replace(TASK_ID_LIST, ''),
     status: endStatus(f.status),
     ...(f.durationMs !== undefined ? { durationMs: f.durationMs } : {}),
     ...(f.phases ? { phases: f.phases } : {}),

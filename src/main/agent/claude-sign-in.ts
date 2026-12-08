@@ -2,7 +2,7 @@
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'child_process'
 import { accessSync, constants } from 'fs'
 import { homedir } from 'os'
-import { delimiter, dirname, join } from 'path'
+import { delimiter, join } from 'path'
 import type { ClaudeSignIn, ClaudeSignInFailure, ClaudeSignInOutcome } from '@shared/protocol'
 import { logger } from '../platform/logger'
 import { signInCommand, signInEndLine } from './claude-code-terminal'
@@ -25,6 +25,15 @@ export function readClaudeSignIn(): Promise<ClaudeSignIn | null> {
   })
 }
 
+function runLogout(): Promise<void> {
+  return new Promise((resolve) => {
+    execFile(resolveClaudeBinary(), ['auth', 'logout'], { env: sdkSpawnEnv(), timeout: STATUS_TIMEOUT_MS }, (err) => {
+      if (err) log.warn(`auth logout failed (exit ${err.code ?? 'none'})`)
+      resolve()
+    })
+  })
+}
+
 const CLI_NAMES = process.platform === 'win32' ? ['claude.exe', 'claude.cmd'] : ['claude']
 
 export function claudeCodePath(env: NodeJS.ProcessEnv = sdkSpawnEnv()): string | undefined {
@@ -33,12 +42,6 @@ export function claudeCodePath(env: NodeJS.ProcessEnv = sdkSpawnEnv()): string |
 }
 
 const pathDirs = (env: NodeJS.ProcessEnv): string[] => (env.PATH ?? env.Path ?? '').split(delimiter).filter(Boolean)
-
-export function claudeTerminalCli(env: NodeJS.ProcessEnv = sdkSpawnEnv()): string | undefined {
-  const found = claudeCodePath(env)
-  if (found && pathDirs(env).includes(dirname(found))) return undefined
-  return found ?? resolveClaudeBinary()
-}
 
 export const claudeCodeInstalled = (env?: NodeJS.ProcessEnv): boolean => claudeCodePath(env) !== undefined
 
@@ -120,12 +123,23 @@ export class ClaudeSignInService {
   private email: string | undefined
   private installing = false
 
-  public constructor(private readonly forgetAccount: () => void) {}
+  public constructor(
+    private readonly forgetAccount: () => void,
+    private readonly signedOut: () => void = () => undefined
+  ) {}
 
   public async status(): Promise<ClaudeSignIn | null> {
     const s = await readClaudeSignIn()
     if (s) this.seen(s.signedIn, s.email)
     return s
+  }
+
+  public async signOut(): Promise<boolean> {
+    await runLogout()
+    const out = (await this.status())?.signedIn === false
+    log.info(`sign out: ${out ? 'signed out' : 'still signed in'}`)
+    if (out) this.signedOut()
+    return out
   }
 
   public async startConsole(): Promise<ClaudeSignInOutcome> {
@@ -154,7 +168,7 @@ export class ClaudeSignInService {
 
   public terminalEnded(end: { code: number | null; closed: boolean }): void {
     const line = signInEndLine(end, this.installing, claudeCodeInstalled())
-    if (line) log.warn(line)
+    if (line) (end.closed ? log.info : log.warn)(line)
   }
 
   public claudeCodeFound(): boolean {

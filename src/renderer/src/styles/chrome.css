@@ -580,8 +580,8 @@
   color: var(--text-3);
 }
 .usage-cluster .ctx .bar {
-  width: 28px;
-  height: 3px;
+  width: 40px;
+  height: 4px;
   border-radius: 2px;
   background: var(--border);
   overflow: hidden;

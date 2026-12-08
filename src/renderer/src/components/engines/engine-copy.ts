@@ -26,12 +26,6 @@ export const RESTART_PENDING = 'Applies when the running Codex turns finish.'
 
 export const ENV_NOTE = 'CCUI_CODEX_BIN is set, so it wins over this choice.'
 
-export const signOutLine = (cmd: string): string => `Sign out in a terminal: ${cmd}`
-
-export function claudeLogoutCmd(cli: string | undefined): { cmd: string; shown: string } {
-  if (cli === undefined) return { cmd: 'claude auth logout', shown: 'claude auth logout' }
-  return { cmd: `"${cli}" auth logout`, shown: '…/claude auth logout' }
-}
 
 
 export const DISCLOSURES: readonly string[] = [
@@ -111,13 +105,10 @@ export function downloadLine(d: EngineDownload): string {
   return d.error ?? mb
 }
 
-function codexCmd(auth: EngineAuth, verb: 'login' | 'logout'): { cmd: string; shown: string } {
-  if (auth.binary?.source !== 'managed') return { cmd: `codex ${verb}`, shown: `codex ${verb}` }
-  return { cmd: `"${auth.binary.path}" ${verb}`, shown: `…/codex ${verb}` }
+export function loginCmd(auth: EngineAuth): { cmd: string; shown: string } {
+  if (auth.binary?.source !== 'managed') return { cmd: 'codex login', shown: 'codex login' }
+  return { cmd: `"${auth.binary.path}" login`, shown: '…/codex login' }
 }
-
-export const loginCmd = (auth: EngineAuth): { cmd: string; shown: string } => codexCmd(auth, 'login')
-export const logoutCmd = (auth: EngineAuth): { cmd: string; shown: string } => codexCmd(auth, 'logout')
 
 export interface EngineBanner {
   word: string

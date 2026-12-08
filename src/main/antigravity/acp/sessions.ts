@@ -198,6 +198,10 @@ export class AcpSessions {
     return closing
   }
 
+  public dropIdle(why: string): void {
+    for (const [id, s] of this.live) if (!s.running) void this.drop(id, why)
+  }
+
   public async dispose(): Promise<void> {
     for (const id of [...this.live.keys()]) void this.drop(id, 'dispose')
     await Promise.all([...this.closing])

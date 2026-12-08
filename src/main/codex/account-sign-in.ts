@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { CodexSignInOutcome, CodexSignInStart, CodexSignInStep } from '@shared/protocol'
+import type { CodexSignInOutcome, CodexSignInStart, CodexSignInStep, EngineAuth } from '@shared/protocol'
 import { logger } from '../platform/logger'
 import type { EngineFeed, ServerAccess } from './m3-seams'
 import type { ServerNotification } from './server/protocol/ServerNotification'
@@ -27,8 +27,20 @@ export class CodexAccountSignIn implements EngineFeed {
 
   public constructor(
     private readonly access: ServerAccess,
-    private readonly signedIn: () => void
+    private readonly changed: () => Promise<EngineAuth>
   ) {}
+
+  public async signOut(): Promise<boolean> {
+    try {
+      const { rpc } = await this.access.ensure()
+      await rpc.request('account/logout', undefined)
+    } catch (err) {
+      log.warn(`sign out failed: ${err instanceof Error ? err.message : String(err)}`)
+    }
+    const out = (await this.changed()).state === 'signed-out'
+    log.info(`sign out: ${out ? 'signed out' : 'still signed in'}`)
+    return out
+  }
 
   public async start(start: CodexSignInStart): Promise<CodexSignInStep> {
     const pending = this.begin()
@@ -76,7 +88,7 @@ export class CodexAccountSignIn implements EngineFeed {
     if (!pending || n.params.loginId !== pending.loginId) return
     if (n.params.success) {
       pending.settle({ ok: true })
-      this.signedIn()
+      void this.changed()
     } else pending.settle(pending.cancelled ? { ok: false, cancelled: true } : { ok: false, message: n.params.error ?? 'Login was not completed' })
   }
 

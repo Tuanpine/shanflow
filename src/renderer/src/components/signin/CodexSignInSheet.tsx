@@ -15,7 +15,7 @@ type Tab = 'chatgpt' | 'apiKey'
 
 export function CodexSignInSheet() {
   const target = useStore((s) => s.signIn)
-  return target?.engine === 'codex' ? <Sheet tab={target.tab ?? 'chatgpt'} /> : null
+  return target?.engine === 'codex' && !target.signOut ? <Sheet tab={target.tab ?? 'chatgpt'} /> : null
 }
 
 function Sheet({ tab }: { tab: Tab }) {

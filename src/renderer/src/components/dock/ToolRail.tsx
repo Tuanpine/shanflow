@@ -6,6 +6,7 @@ import type { PanelFacet } from '../../store/types'
 import { RailFoot } from './RailFoot'
 import { RailMore } from './RailMore'
 import { useRailReveal } from './useRailReveal'
+import { RailGuide, useRailGuide } from './RailGuide'
 import { useRailToolbar, type RailToolbar } from './useRailToolbar'
 import { useShellsRunning } from './terminal/termLive'
 import { inFolder, runWorktreeOf } from '../smartrun/runFolder'
@@ -140,7 +141,8 @@ export function ToolRail({ reviewDocked, changesOut, filesOut }: { reviewDocked:
   const termOut = useStore((s) => s.termAt != null)
   const folded = useStore((s) => s.railFolded)
   const peek = useStillHold(view === 'session' ? accelHoldKey() : null, PEEK)
-  const reveal = useRailReveal(useStore(railAway), peek)
+  const guide = useRailGuide()
+  const reveal = useRailReveal(useStore(railAway), peek, guide.up)
   const items = useRailItems()
   const inWindow = useStore(useShallow((s) => RAIL_ORDER.filter((t) => t !== 'details' && toolInWindow(s, t))))
   const flags = { panelFacet, dockCollapsed, reviewDocked, view, browserFull, detailsAway, changesOut, filesOut, termOut }
@@ -159,7 +161,7 @@ export function ToolRail({ reviewDocked, changesOut, filesOut }: { reviewDocked:
   return (
     <nav
       ref={reveal.railRef}
-      className={`prail${reveal.out ? ' out' : ''}${peek ? ' peek' : ''}`}
+      className={`prail${reveal.out ? ' out' : ''}${peek ? ' peek' : ''}${guide.up ? ' guided' : ''}`}
       aria-label="Tool panels"
       {...reveal.rail}
     >
@@ -182,6 +184,7 @@ export function ToolRail({ reviewDocked, changesOut, filesOut }: { reviewDocked:
       </div>
       <RailMore railRef={reveal.railRef} onClosed={reveal.release} />
       <RailFoot railRef={reveal.railRef} onClosed={reveal.release} />
+      {guide.up && <RailGuide railRef={reveal.railRef} onClose={guide.close} />}
     </nav>
   )
 }

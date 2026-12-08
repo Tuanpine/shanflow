@@ -55,3 +55,24 @@ export class CrashLoopTracker {
     return this.hits.length <= this.max
   }
 }
+
+export interface RendererMemory {
+  workingSetKb: number
+  peakKb: number
+  privateKb: number | undefined
+  at: number
+}
+
+type MetricRow = { pid: number; memory: { workingSetSize: number; peakWorkingSetSize: number; privateBytes?: number } }
+
+export function pickRendererMemory(metrics: readonly MetricRow[], pid: number, at: number): RendererMemory | undefined {
+  const m = metrics.find((p) => p.pid === pid)?.memory
+  return m && { workingSetKb: m.workingSetSize, peakKb: m.peakWorkingSetSize, privateKb: m.privateBytes, at }
+}
+
+export function memoryNote(sample: RendererMemory | undefined, now: number): string {
+  if (!sample) return 'mem=unsampled'
+  const mb = (kb: number): number => Math.round(kb / 1024)
+  const priv = sample.privateKb === undefined ? '' : ` private=${mb(sample.privateKb)}MB`
+  return `mem=${mb(sample.workingSetKb)}MB peak=${mb(sample.peakKb)}MB${priv} age=${Math.round((now - sample.at) / 1000)}s`
+}

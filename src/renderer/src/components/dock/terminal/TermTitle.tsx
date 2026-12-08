@@ -6,6 +6,7 @@ import { knowsForeground } from './shellState'
 import { keyText } from '../../lib/chords'
 import { Facts } from '../../lib/FactDot'
 import { WorktreeTag } from './WorktreeTag'
+import { HEAD_MARK, HeadButton } from './ItemHead'
 
 type TermState = 'run' | 'idle' | 'wait'
 const STATE_TITLE: Record<TermState, string> = {
@@ -38,15 +39,15 @@ export function TermTitle({ info, onRename }: { info: TerminalInfo; onRename: (n
   )
 }
 
-export function TermStopButton({ terminalId }: { terminalId: string }): React.JSX.Element {
-  const intr = keyText({ ctrl: true, key: 'c' })
+export function TermStopButton({ terminalId, last }: { terminalId: string; last?: boolean }): React.JSX.Element {
   return (
-    <button
-      className="ladder-btn"
-      data-tip="Interrupt"
+    <HeadButton
+      label="Stop"
+      last={last}
+      keyHint={keyText({ ctrl: true, key: 'c' })}
       onClick={() => window.api.sendPtyInput({ terminalId, kind: 'data', data: '\u0003' })}
     >
-      Stop <span className="key">{intr}</span>
-    </button>
+      {HEAD_MARK.stop}
+    </HeadButton>
   )
 }

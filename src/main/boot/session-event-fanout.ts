@@ -20,10 +20,16 @@ export interface SessionEventTaps {
 export function fanOutSessionEvents(taps: SessionEventTaps): (e: AgentEvent) => void {
   return (e) => {
     if (e.type === 'sessions.refreshed') taps.watchRegistry.repoint()
-    if (e.type === 'turn.error') tlog.warn(`[${e.sessionId.slice(0, 8)}] turn failed (${e.planLimit ? 'plan-limit' : e.failure}): ${e.message}`)
+    if (e.type === 'turn.error') turnFailed(e)
     taps.emit(e)
     taps.nearLimit.tap(e)
     pushToTasksWindow(taps.toolWindows, e)
     taps.usage?.tap(e)
   }
+}
+
+function turnFailed(e: Extract<AgentEvent, { type: 'turn.error' }>): void {
+  const account = e.planLimit === true || e.failure === 'auth' || e.failure === 'billing'
+  const write = account ? tlog.info : tlog.warn
+  write(`[${e.sessionId.slice(0, 8)}] turn failed (${e.planLimit ? 'plan-limit' : e.failure}): ${e.message}`)
 }

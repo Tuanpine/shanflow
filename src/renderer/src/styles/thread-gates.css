@@ -410,6 +410,13 @@
   line-height: var(--lh-read);
   color: var(--text-2);
 }
+.act.sent .sent-msg > :is(.sent-title, .sent-body) {
+  max-width: min(548px, 100% - 32px);
+}
+.dc .sent-msg {
+  margin-left: 6px;
+  padding-left: 14px;
+}
 .sent-title {
   margin-bottom: 2px;
   font-weight: var(--fw-semibold);

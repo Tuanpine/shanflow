@@ -12,6 +12,7 @@ import { trace } from '../lib/trace'
 import { keyTip } from '../lib/chords'
 import { recentRows, setRecentOpener, type RecentRow } from './recent-roster'
 import { RecentList } from './RecentList'
+import { openRevealed } from '../sidebar/revealSession'
 import { usage } from '../../usage'
 
 const log = trace('app')
@@ -19,7 +20,6 @@ const log = trace('app')
 export function AttentionRoster() {
   const { open, ref, close, setOpen } = useAppPopover()
   const [start, setStart] = useState<string | null>(null)
-  const openSession = useStore((s) => s.openSession)
   const clearTurnNotices = useStore((s) => s.clearTurnNotices)
 
   const sessions = useStore((s) => s.sessions)
@@ -86,7 +86,7 @@ export function AttentionRoster() {
     log('roster-jump', { sessionId: id })
     usage.count('recent.opened')
     close()
-    void openSession(id)
+    openRevealed(id)
   }
 
   return (

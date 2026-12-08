@@ -3,6 +3,9 @@ import { CODEX_CREDENTIALS_REJECTED_MESSAGE, CODEX_LOGIN_EXPIRED_MESSAGE, CODEX_
 
 export const CLAUDE_SIGNED_OUT_TITLE = 'Claude is signed out'
 export const NO_CREDITS_TITLE = 'Your API account is out of credits'
+export const PAST_DUE_TITLE = 'Claude can’t use your subscription'
+
+export const subscriptionPastDue = (message: string): boolean => /can[’']t use your Claude subscription/i.test(message)
 
 export type CodexSignInKind = 'signed-out' | 'expired' | 'key'
 

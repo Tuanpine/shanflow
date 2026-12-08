@@ -43,10 +43,11 @@ function cssVar(name: string, fallback: string): string {
 
 const fontPx = (): number => Math.round(codeFontPx() * docZoom())
 
-export const createPlainXterm: TerminalFactory = () => createXterm({ webgl: false })
+export const createPlainXterm: TerminalFactory = () => createXterm({ webgl: false, transparent: true })
 
-export function createXterm({ webgl = true }: { webgl?: boolean } = {}): TerminalHandle {
+export function createXterm({ webgl = true, transparent = false }: { webgl?: boolean; transparent?: boolean } = {}): TerminalHandle {
   const term = new Terminal({
+    allowTransparency: transparent,
     fontFamily: cssVar('--mono', 'ui-monospace, Menlo, monospace'),
     fontSize: fontPx(),
     lineHeight: 1.2,
@@ -54,7 +55,7 @@ export function createXterm({ webgl = true }: { webgl?: boolean } = {}): Termina
     allowProposedApi: true,
     linkHandler,
     theme: {
-      background: cssVar('--term-bg', '#2b2925'),
+      background: transparent ? 'rgba(0, 0, 0, 0)' : cssVar('--term-bg', '#2b2925'),
       foreground: cssVar('--term-text', '#e8e3d8'),
       cursor: cssVar('--term-text', '#e8e3d8'),
       selectionBackground: cssVar('--selection', 'rgba(79, 160, 220, 0.35)'),

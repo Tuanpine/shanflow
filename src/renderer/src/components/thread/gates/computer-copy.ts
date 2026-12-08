@@ -21,10 +21,21 @@ export const APP_WARNING: Record<ComputerAppWarning, string> = {
   passwords: 'can see your passwords'
 }
 
+export const PERMISSIONS: readonly ComputerPermission[] = ['accessibility', 'screen']
+
 export const PERMISSION_NAME: Record<ComputerPermission, string> = {
   accessibility: 'Accessibility',
   screen: 'Screen Recording'
 }
+
+export const PERMISSION_FOR: Record<ComputerPermission, string> = {
+  accessibility: 'Lets it click and type',
+  screen: 'Lets it see the screen'
+}
+
+export const paneTip = (p: ComputerPermission): string => `Opens System Settings › Privacy & Security › ${PERMISSION_NAME[p]}`
+
+export const REOPEN_LINE = 'After you turn it on, quit and reopen ShanFlow.'
 
 export const appNames = (request: PermissionRequest): string =>
   (request.computer?.apps ?? []).map((a) => a.name).join(', ')
@@ -34,7 +45,7 @@ export function computerTitle(request: PermissionRequest): string {
     case 'computerApps':
       return `Allow ${appNames(request)} for this session`
     case 'computerAccess':
-      return `ShanFlow needs ${(request.computer?.missing ?? []).map((p) => PERMISSION_NAME[p]).join(' and ')} permission`
+      return 'Computer use needs two macOS permissions'
     default:
       return 'Turn on computer use?'
   }
@@ -43,17 +54,18 @@ export function computerTitle(request: PermissionRequest): string {
 export const enableLine = (engine: string): string =>
   `Lets ${engine} see your screen and use the mouse and keyboard in apps you allow.`
 
-export const REOPEN_NOTE = 'macOS may ask you to reopen ShanFlow after Screen Recording.'
-
-export interface ComputerButton {
+export type ComputerButton = {
   label: string
-  decision: PermissionDecision
   primary?: true
   safe?: true
   tip?: string
-}
+} & ({ decision: PermissionDecision } | { reopen: true })
 
-export const COMPUTER_BUTTONS: Record<ComputerKind, ComputerButton[]> = {
+const TRY_AGAIN: ComputerButton = { label: 'Try again', decision: 'allow-once', primary: true, tip: 'Check again' }
+const REOPEN: ComputerButton = { label: 'Quit and reopen', reopen: true, primary: true, tip: 'ShanFlow reopens with Screen Recording on' }
+const CANCEL: ComputerButton = { label: 'Cancel', decision: 'deny', safe: true }
+
+const COMPUTER_BUTTONS: Record<Exclude<ComputerKind, 'computerAccess'>, ComputerButton[]> = {
   computerEnable: [
     { label: 'Turn on', decision: 'allow-session', primary: true },
     { label: 'Not now', decision: 'deny', safe: true },
@@ -62,11 +74,15 @@ export const COMPUTER_BUTTONS: Record<ComputerKind, ComputerButton[]> = {
   computerApps: [
     { label: 'Allow for this session', decision: 'allow-session', primary: true },
     { label: 'Deny', decision: 'deny', safe: true }
-  ],
-  computerAccess: [
-    { label: 'Try again', decision: 'allow-once', primary: true },
-    { label: 'Cancel', decision: 'deny', safe: true }
   ]
+}
+
+export function computerButtons(request: PermissionRequest): ComputerButton[] {
+  const kind = request.approvalKind as ComputerKind
+  if (kind !== 'computerAccess') return COMPUTER_BUTTONS[kind]
+  const missing = request.computer?.missing ?? []
+  const reopenOnly = missing.length === 1 && missing[0] === 'screen'
+  return [reopenOnly ? REOPEN : TRY_AGAIN, CANCEL]
 }
 
 export function computerNote(request: PermissionRequest, status: ApprovalStatus, decision?: PermissionDecision): string {

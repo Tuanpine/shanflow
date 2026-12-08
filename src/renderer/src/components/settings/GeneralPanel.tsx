@@ -4,6 +4,7 @@ import { FONT_SIZE_RANGE } from '@shared/protocol'
 import { FS_STEPS, fsPctForStep, fsStepForPct } from '../../fontScale'
 import { MC_DEFAULT_PCT, MC_MAX_PCT, MC_SLIDER_STEP_PCT } from '../../mutedContrast'
 import { isMacPlatform } from '../lib/keyboard'
+import { chordLabel } from '../lib/chords'
 import { trace } from '../lib/trace'
 import { THEMES } from './options'
 import { CascadeNote, ContrastSlider, PxField, Seg, SetGroup, SettingRow, Switch, TsizeSlider } from './controls'
@@ -35,6 +36,8 @@ export function GeneralPanel() {
   const setStatusMark = useStore((s) => s.setStatusMark)
   const sessionEngineIcons = useStore((s) => s.sessionEngineIcons)
   const setSessionEngineIcons = useStore((s) => s.setSessionEngineIcons)
+  const revealOpenedSession = useStore((s) => s.revealOpenedSession)
+  const setRevealOpenedSession = useStore((s) => s.setRevealOpenedSession)
   const suggestNextSteps = useStore((s) => s.suggestNextSteps)
   const setSuggestNextSteps = useStore((s) => s.setSuggestNextSteps)
   const promptSuggest = useStore((s) => s.promptSuggest)
@@ -153,6 +156,14 @@ export function GeneralPanel() {
           ]}
           value={sessionEngineIcons}
           onChange={(v) => write('sessionEngineIcons', v, setSessionEngineIcons)}
+        />
+      </SettingRow>
+
+      <SettingRow label="Reveal opened session in the sidebar" teach={`When you open a session from Recent or ${chordLabel('palette')}`}>
+        <Switch
+          ariaLabel="Reveal opened session in the sidebar"
+          on={revealOpenedSession}
+          onChange={(v) => write('revealOpenedSession', v, setRevealOpenedSession)}
         />
       </SettingRow>
 

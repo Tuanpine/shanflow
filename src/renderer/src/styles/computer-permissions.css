@@ -1,0 +1,76 @@
+/* Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0. */
+.cperm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cperm-row {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  column-gap: 9px;
+  align-items: start;
+}
+.cperm-mark {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.4;
+}
+.cperm-row.on .cperm-mark {
+  stroke: var(--ok);
+  stroke-width: 1.7;
+}
+.cperm-name {
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+.cperm-for,
+.cperm-then {
+  font-size: var(--fs-label);
+  line-height: var(--lh-ui);
+  color: var(--text-2);
+}
+.cperm-then {
+  color: var(--text);
+  margin-top: 2px;
+}
+.cperm-on,
+.cperm-open {
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  white-space: nowrap;
+}
+.cperm-on {
+  color: var(--text-2);
+}
+.cperm-open {
+  all: unset;
+  cursor: pointer;
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  color: var(--text);
+  text-decoration: underline dotted var(--text-3);
+  text-underline-offset: 3px;
+}
+.cperm-open:hover {
+  text-decoration-style: solid;
+  text-decoration-color: var(--text-2);
+}
+.cperm-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.cperm-open svg {
+  width: 11px;
+  height: 11px;
+  margin-left: 4px;
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  vertical-align: -1px;
+}

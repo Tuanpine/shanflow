@@ -5,6 +5,7 @@ import { isRecord } from '../approval-facts'
 import type { AccountRead, ServerAccess } from '../m3-seams'
 import type { ServerNotification } from '../server/protocol/ServerNotification'
 import type { AppsListResponse } from '../server/protocol/v2/AppsListResponse'
+import { RpcError, SERVER_GONE } from '../server/rpc'
 import type { CodexServerHandle } from '../server/supervisor'
 
 export interface CodexAppFacts { id: string; name: string; description?: string; enabled: boolean; accessible: boolean; installUrl?: string }
@@ -72,8 +73,12 @@ export class CodexApps {
   }
 
   private async listed(handle: CodexServerHandle, forceRefetch: boolean): Promise<CodexAppsState> {
-    const state = await this.pages(handle, forceRefetch).catch((err: unknown): CodexAppsState => ({ state: 'unavailable', reason: text(err) }))
-    if (state.state === 'unavailable') log.warn(`ChatGPT apps unavailable: ${state.reason}`)
+    let gone = false
+    const state = await this.pages(handle, forceRefetch).catch((err: unknown): CodexAppsState => {
+      gone = err instanceof RpcError && err.code === SERVER_GONE
+      return { state: 'unavailable', reason: text(err) }
+    })
+    if (state.state === 'unavailable') (gone ? log.info : log.warn)(`ChatGPT apps unavailable: ${state.reason}`)
     else this.held = state
     return state
   }

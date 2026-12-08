@@ -8,7 +8,6 @@ export interface ClaudeAccount {
   version?: string
   outputStyles?: string[]
   auth?: ClaudeAuthWithoutConnectors
-  terminalCli?: string
 }
 
 export interface AccountFacts {

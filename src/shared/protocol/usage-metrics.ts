@@ -90,7 +90,10 @@ export const USAGE_COUNTERS = {
   'compaction.viewed': ['how'],
   'trust.enabled': [],
   'project.focused': [],
-  'rail.mode': ['show', 'labels']
+  'rail.mode': ['show', 'labels'],
+  'smartRun.created': [],
+  'smartRun.ran': [],
+  'smartRun.ended': ['result']
 } as const satisfies Record<string, readonly UsageDimension[]>
 
 export type UsageCountMetric = keyof typeof USAGE_COUNTERS

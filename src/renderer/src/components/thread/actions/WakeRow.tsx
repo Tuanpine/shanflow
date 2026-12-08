@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import type { WakeTask } from '@shared/protocol'
+import type { SessionTask, WakeTask } from '@shared/protocol'
 import { useStore } from '../../../store'
+import { findTask } from '../../../tasks/task-fold'
+import { useThreadSession } from '../thread-scope'
 import { ToolMark } from '../../icons'
 import { activateProps } from '../../lib/activate'
 import { fmtDuration } from '../../lib/format'
@@ -26,15 +28,23 @@ function EndMark({ status }: { status: WakeTask['status'] }) {
 
 const OPENS = { command: 'Open task', agent: 'Open agent', workflow: 'Open workflow' }
 
+function canOpen(task: WakeTask, tasks: Record<string, SessionTask> | undefined): boolean {
+  if (task.kind !== 'command') return true
+  return task.toolUseId !== undefined && findTask(tasks, task.toolUseId) !== undefined
+}
+
 export function WakeRow({ task }: { task: WakeTask }) {
+  const sessionId = useThreadSession()
+  const openable = useStore((s) => canOpen(task, s.tasks[sessionId]))
   const open = (): void => {
     const s = useStore.getState()
     if (task.toolUseId) s.openAgent(task.toolUseId)
     else s.focusBackgroundTasks()
   }
+  const opens = openable ? { className: 'act-h expandable', ...activateProps(open, 'button'), 'data-tip': OPENS[task.kind] } : { className: 'act-h' }
   return (
     <div className="act wake">
-      <div className="act-h expandable" {...activateProps(open, 'button')} data-tip={OPENS[task.kind]}>
+      <div {...opens}>
         <ToolMark kind={task.kind === 'command' ? 'bash' : 'task'} tool={task.kind === 'workflow' ? 'Workflow' : undefined} />
         <span className="act-verb">{wakeRowLabel(task)}</span>
         {task.kind !== 'workflow' && <span className="act-target obj">{task.title}</span>}
@@ -44,9 +54,11 @@ export function WakeRow({ task }: { task: WakeTask }) {
           )}
           <EndMark status={task.status} />
         </span>
-        <svg className="wk-go" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true">
-          <path d="M2 3v6M2 6h7M6.5 3.5L9 6 6.5 8.5" />
-        </svg>
+        {openable && (
+          <svg className="wk-go" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M2 3v6M2 6h7M6.5 3.5L9 6 6.5 8.5" />
+          </svg>
+        )}
       </div>
     </div>
   )

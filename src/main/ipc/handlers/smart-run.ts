@@ -18,14 +18,23 @@ export function smartRunHandlers(
 > {
   return {
     listSmartRuns: (projectId: string) => ctx.smartRuns.list(projectId),
-    createSmartRun: (projectId: string, name: string, description: string, worktree?: SmartRunWorktree) =>
-      ctx.smartRuns.create(projectId, name, description, worktree),
+    createSmartRun: (projectId: string, name: string, description: string, worktree?: SmartRunWorktree) => {
+      const made = ctx.smartRuns.create(projectId, name, description, worktree)
+      ctx.analytics.count('smartRun.created')
+      return made
+    },
     updateSmartRun: (runId: string, patch: SmartRunPatch) => ctx.smartRuns.update(runId, patch),
     deleteSmartRun: (runId: string) => ctx.smartRuns.delete(runId),
     reanalyzeSmartRun: (runId: string) => ctx.smartRuns.reanalyze(runId),
-    runSmartRun: (runId: string) => ctx.smartRuns.run(runId),
+    runSmartRun: (runId: string) => {
+      ctx.analytics.count('smartRun.ran')
+      return ctx.smartRuns.run(runId)
+    },
     stopSmartRun: (runId: string) => ctx.smartRuns.stop(runId),
-    restartSmartRun: (runId: string) => ctx.smartRuns.restart(runId),
+    restartSmartRun: (runId: string) => {
+      ctx.analytics.count('smartRun.ran')
+      return ctx.smartRuns.restart(runId)
+    },
     steerSmartRun: (runId: string, text: string) => ctx.smartRuns.steer(runId, text),
     answerSmartRun: (runId: string, text: string) => ctx.smartRuns.answer(runId, text)
   }

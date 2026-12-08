@@ -75,8 +75,7 @@ export function useFileReader(
       .readFile(path, line)
       .then((c) => {
         if (cancelled) return
-        if (c.kind === 'missing') log.error('glance-load', { path, kind: c.kind })
-        else log('glance-load', { path, kind: c.kind })
+        log('glance-load', { path, kind: c.kind })
         setContent(c)
       })
       .catch((err) => log.error('glance-load', { path, err: String(err) }))

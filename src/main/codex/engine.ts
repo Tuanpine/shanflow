@@ -48,6 +48,7 @@ import { interruptTurn } from './stop'
 import { CodexThreadCatalog } from './thread-catalog'
 import { resumeThreadOf } from './thread-open'
 import { ThreadRouter } from './thread-router'
+import { CodexSessionTitles } from './session-title'
 import { startCodexTurn, type CodexRunDeps } from './turn'
 
 const log = logger('codex/engine')
@@ -110,6 +111,7 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
     this.appTools = new ThreadAppTools(deps.appTools)
     this.sideFork = new CodexSideFork({ rpc: () => this.rpc(), router: this.router, appTools: this.appTools })
     this.crossAgents = new CodexCrossAgents({ rpc: () => this.rpc(), router: this.router })
+    const titles = new CodexSessionTitles({ rpc: () => this.rpc(), router: this.router, catalog: this.catalog })
     this.runDeps = {
       server: () => this.server(),
       disposing: () => this.isDisposing,
@@ -129,6 +131,7 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
       features: deps.features ?? LIVE_FEATURES,
       turnWork: deps.turnWork,
       usageTotals: this.usageTotals,
+      titles,
       register: (threadId, run, sink) => this.registry.register(threadId, run, sink),
       trackStop: (threadId, flow) => this.registry.trackStop(threadId, flow)
     }

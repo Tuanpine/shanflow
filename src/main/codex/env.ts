@@ -155,7 +155,7 @@ async function discoverBinary(policy: VersionPolicy, deps: ResolveDeps, managed:
   }
   const closest = closestToTested(newer)
   if (closest) {
-    log.warn(`no candidate in the tested window; using ${closest.path} ${closest.version}, newer than tested ${CODEX_TESTED_MAX}`)
+    log.info(`no candidate in the tested window; using ${closest.path} ${closest.version}, newer than tested ${CODEX_TESTED_MAX}`)
     return { ...closest, pathDir: layoutPathDir(closest.path, deps) }
   }
   const own = refusedNewer ? undefined : await managedBinary(managed, deps)

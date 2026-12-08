@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FamilyRelation } from '@shared/protocol'
 import { formatClock } from '@shared/schedule-time'
 import type { ThreadItem } from '../../../store'
@@ -76,6 +76,11 @@ function RouteWord({ trusted, relation }: Pick<Receipt, 'trusted' | 'relation'>)
 
 function SentRecord({ receipt }: { receipt: Receipt }) {
   const { targetTitle, title, queued, at, declined, trusted, relation, body } = receipt
+  const key = openKey(targetTitle, title)
+  const [open, setOpen] = useState(() => openedOnSend.has(key))
+  useEffect(() => {
+    openedOnSend.delete(key)
+  }, [key])
   return (
     <div className="act sent">
       <div className="act-h">
@@ -96,18 +101,36 @@ function SentRecord({ receipt }: { receipt: Receipt }) {
           )}
         </span>
       </div>
-      {(title || body) && (
-        <div className="sent-msg">
-          {title && <div className="sent-title">{title}</div>}
-          {body && <SentBody body={body} />}
-        </div>
-      )}
+      {(title || body) && <SentMessage title={title} body={body} open={open} onToggle={() => setOpen(!open)} />}
     </div>
   )
 }
 
-function SentBody({ body }: { body: string }) {
-  const [open, setOpen] = useState(false)
+const openedOnSend = new Set<string>()
+
+const openKey = (targetTitle: string, title: string | undefined): string => `${targetTitle}\n${title ?? ''}`
+
+export function keepOpenOnSend(targetTitle: string, title: string | undefined): void {
+  openedOnSend.add(openKey(targetTitle, title))
+}
+
+interface SentMessageProps {
+  title?: string | undefined
+  body?: string | undefined
+  open: boolean
+  onToggle: () => void
+}
+
+export function SentMessage({ title, body, open, onToggle }: SentMessageProps) {
+  return (
+    <div className="sent-msg">
+      {title && <div className="sent-title">{title}</div>}
+      {body && <SentBody body={body} open={open} onToggle={onToggle} />}
+    </div>
+  )
+}
+
+function SentBody({ body, open, onToggle }: { body: string; open: boolean; onToggle: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const overflows = useClampOverflow(ref, body)
   return (
@@ -116,7 +139,7 @@ function SentBody({ body }: { body: string }) {
         <MarkdownText text={body} />
       </div>
       {overflows && (
-        <button type="button" className="sent-more" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className="sent-more" aria-expanded={open} onClick={onToggle}>
           {open ? 'Show less' : 'Show more'}
         </button>
       )}

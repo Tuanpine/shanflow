@@ -241,6 +241,10 @@ export class WarmPoolSpawner {
     if (this.warmNewSlot?.projectId === projectId) this.discardWarmNewSlot()
   }
 
+  public discardWarmNew(): void {
+    this.discardWarmNewSlot()
+  }
+
   public revivingSessionIds(): string[] {
     return [...this.reviving.keys()]
   }

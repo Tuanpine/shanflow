@@ -62,7 +62,7 @@ export const gateEvents: EventHandlers<
 
   'gate.cancelled': (set, _get, e) => {
     const sid = e.sessionId
-    evlog.warn('gate.cancelled', { sid, requestId: e.requestId, reason: e.reason })
+    evlog('gate.cancelled', { sid, requestId: e.requestId, reason: e.reason })
     set((s) => {
       const items = s.threads[sid]
       if (!items) return s

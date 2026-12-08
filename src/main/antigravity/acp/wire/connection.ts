@@ -42,7 +42,8 @@ const UPDATE_KINDS: Record<SessionUpdate['sessionUpdate'], true> = {
   config_option_update: true,
   usage_update: true,
   compaction_update: true,
-  compaction_summary_chunk: true
+  compaction_summary_chunk: true,
+  session_info_update: true
 }
 
 type Frame = Record<string, unknown>

@@ -10,6 +10,7 @@ import { asksFirst } from '../../smartrun/runMeta'
 import { RunHeadButtons, RunHeadState } from '../../smartrun/RunHead'
 import { SecondConfirm } from '../../smartrun/SecondConfirm'
 import { focusComposer, TERMINAL_MODES } from './terminalTool'
+import { ItemHead } from './ItemHead'
 
 function useRunParts(run: SmartRunView): RunOutputPart[] {
   const output = useStore((s) => s.smartRunOutput[run.id])
@@ -48,24 +49,16 @@ export function RunItem({ placement, run, aside }: { placement: InAppPlacement; 
   return (
     <PlacementShell
       overlayAbove={() => overlayAbove(useStore.getState())}
-      className={`term-detail run-detail${live && run.service ? ' svc-up' : ''}`}
+      className="term-detail run-detail"
       placement={placement}
       allowedModes={TERMINAL_MODES}
       onPlacement={placeTerminal}
       widthTool="terminal"
       label="Terminal"
-      title={
-        <>
-          {live && <span className="glyph run" role="img" aria-label="running" data-tip="Running" />}
-          <RenameableName name={run.name} editTitle="Rename run" onCommit={(name) => updateSmartRun(run.id, { name })} />
-          <RunHeadState run={run} pending={pending} className="run-state" onOpenAddress={openRunAddress} />
-        </>
-      }
-      dockFocusRing
-      onDockEscape={focusComposer}
-      actions={
-        <>
-          <span className="td-proc">
+      title={null}
+      itemHead={
+        <ItemHead
+          buttons={
             <RunHeadButtons
               run={run}
               pending={pending}
@@ -73,16 +66,18 @@ export function RunItem({ placement, run, aside }: { placement: InAppPlacement; 
                 onRun: () => (asksFirst(run) ? openSmartRunConfirm(run.id) : runSmartRun(run.id)),
                 onStop: () => stopSmartRun(run.id),
                 onRestart: () => restartSmartRun(run.id),
-                onOpenAddress: openRunAddress
+                onEdit: () => openSmartRun(run.id)
               }}
             />
-            <button className="ladder-btn" data-tip="Edit steps" onClick={() => openSmartRun(run.id)}>
-              Edit
-            </button>
-          </span>
-          <span className="td-fw" role="separator" aria-orientation="vertical" />
-        </>
+          }
+        >
+          {live && <span className="glyph run" role="img" aria-label="running" data-tip="Running" />}
+          <RenameableName name={run.name} editTitle="Rename run" onCommit={(name) => updateSmartRun(run.id, { name })} />
+          <RunHeadState run={run} pending={pending} className="run-state" onOpenAddress={openRunAddress} />
+        </ItemHead>
       }
+      dockFocusRing
+      onDockEscape={focusComposer}
       {...(placement === 'full' ? { aside } : { backLabel: 'Terminal', backTitle: 'Back to Terminal', onBack: backToTermList })}
       closeInDock
       onClose={closeTerminalTool}

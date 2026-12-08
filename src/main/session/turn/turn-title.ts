@@ -72,6 +72,7 @@ export class AutoTitleController {
       s.title = title
       this.ports.sessionStore.upsertSession(s)
       this.seams.emit({ type: 'sessions.refreshed' })
+      run.adoptedTitle?.(title)
     })
   }
 }

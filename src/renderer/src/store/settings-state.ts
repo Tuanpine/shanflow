@@ -33,6 +33,7 @@ export function settingsState(settings: AppSettings): Partial<State> {
     workedSections: settings.workedSections,
     statusMark: settings.statusMark ?? 'animated',
     sessionEngineIcons: settings.sessionEngineIcons ?? 'hover',
+    revealOpenedSession: settings.revealOpenedSession ?? true,
     helperModel: settings.helperModel,
     sessionSort: settings.sessionSort
   }

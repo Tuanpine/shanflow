@@ -8,6 +8,7 @@ import { SmartRunMark } from '../../components/smartrun/SmartRunRowView'
 import { RunOutput } from '../../components/smartrun/RunOutput'
 import { asksFirst } from '../../components/smartrun/runMeta'
 import { RunHeadButtons, RunHeadState } from '../../components/smartrun/RunHead'
+import { HEAD_MARK, HeadButton, ItemHead } from '../../components/dock/terminal/ItemHead'
 import {
   openRunAddressInWindow,
   restartSmartRunInWindow,
@@ -37,27 +38,26 @@ function ShellDetail({ info }: { info: TerminalInfo }): React.JSX.Element {
     void window.api.toMainWindow({ kind, sessionId: info.sessionId, text })
   return (
     <div className={`tw-detail term-detail${info.exit ? ' exited' : ''}`}>
-      <div className="ladder-head dock">
+      <ItemHead
+        buttons={
+          info.exit ? (
+            <HeadButton
+              label="Remove"
+              last
+              onClick={() => {
+                disposeHost(info.terminalId)
+                void window.api.closeTerminal(info.terminalId)
+              }}
+            >
+              {HEAD_MARK.trash}
+            </HeadButton>
+          ) : (
+            <TermStopButton terminalId={info.terminalId} last />
+          )
+        }
+      >
         <TermTitle info={info} onRename={(name) => void window.api.renameTerminal(info.terminalId, name)} />
-        <span className="right">
-          <span className="td-proc">
-            {info.exit ? (
-              <button
-                className="ladder-btn"
-                data-tip="Remove terminal"
-                onClick={() => {
-                  disposeHost(info.terminalId)
-                  void window.api.closeTerminal(info.terminalId)
-                }}
-              >
-                Remove
-              </button>
-            ) : (
-              <TermStopButton terminalId={info.terminalId} />
-            )}
-          </span>
-        </span>
-      </div>
+      </ItemHead>
       <div className="term-stage">
         <Suspense fallback={<div className="term-view" />}>
           <TermViewport terminalId={info.terminalId} />
@@ -74,14 +74,9 @@ function RunDetail({ run }: { run: SmartRunView }): React.JSX.Element {
   const sessionId = useTerminalWindow((s) => s.scope!.sessionId)
   const live = run.status === 'running'
   return (
-    <div className={`tw-detail term-detail${live && run.service ? ' svc-up' : ''}`}>
-      <div className="ladder-head dock">
-        <span className="t-ic" aria-hidden="true">
-          <SmartRunMark />
-        </span>
-        <span className="nm">{run.name}</span>
-        <RunHeadState run={run} pending={pending} className="run-state" onOpenAddress={openRunAddressInWindow} />
-        <span className="right">
+    <div className="tw-detail term-detail">
+      <ItemHead
+        buttons={
           <RunHeadButtons
             run={run}
             pending={pending}
@@ -90,18 +85,19 @@ function RunDetail({ run }: { run: SmartRunView }): React.JSX.Element {
               onRun: () => runSmartRunInWindow(run),
               onStop: () => stopSmartRunInWindow(run),
               onRestart: () => restartSmartRunInWindow(run),
-              onOpenAddress: openRunAddressInWindow
+              onEdit: () => void window.api.toMainWindow({ kind: 'edit-run', sessionId, runId: run.id })
             }}
           />
-          <button
-            className="ladder-btn"
-            data-tip="Edit in main window"
-            onClick={() => void window.api.toMainWindow({ kind: 'edit-run', sessionId, runId: run.id })}
-          >
-            Edit
-          </button>
+        }
+      >
+        <span className="t-ic" aria-hidden="true">
+          <SmartRunMark />
         </span>
-      </div>
+        <span className="nm">
+          <span className="pname">{run.name}</span>
+        </span>
+        <RunHeadState run={run} pending={pending} className="run-state" onOpenAddress={openRunAddressInWindow} />
+      </ItemHead>
       <RunOutput key={run.id} parts={output ? [{ text: output }] : []} live={live} />
     </div>
   )

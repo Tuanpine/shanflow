@@ -54,6 +54,7 @@ export class SmartRunManager {
       narrative: this.narrative,
       spawner: deps.spawner ?? new NodeStepSpawner(),
       resolveEnv: deps.resolveEnv,
+      usage: deps.usage,
       emit: (e) => this.deps.emit(e),
       snapshot: (projectId) => this.snapshot(projectId)
     })

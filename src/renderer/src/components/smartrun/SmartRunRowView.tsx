@@ -7,6 +7,7 @@ import { RowTrash } from '../lib/RowTrash'
 import { useNow } from '../lib/useNow'
 import { fmtElapsed, readyAddress, runDisabledReason, runVerb, settledEnd, stopRunTip, UNSEEN_TIP } from './runMeta'
 import { WorktreeTag } from '../dock/terminal/WorktreeTag'
+import { EqBars } from '../agents/bgGlyphs'
 
 export function SmartRunMark(props: SVGProps<SVGSVGElement>): React.JSX.Element {
   return (
@@ -59,6 +60,7 @@ export function SmartRunRowView({
   worktree?: string | undefined
 }): React.JSX.Element {
   const unseen = run.status === 'running' && run.service?.state === 'unseen'
+  const live = run.status === 'running' && !pending
   return (
     <div
       className={`srun-row${run.status === 'running' ? ' running' : ''}${selected ? ' sel' : ''}`}
@@ -72,7 +74,7 @@ export function SmartRunRowView({
       }}
     >
       <span className="t-ic" aria-hidden="true">
-        <SmartRunMark />
+        {live ? <EqBars /> : <SmartRunMark />}
       </span>
       {onRename ? (
         <RenameableName name={run.name} editTitle="Rename run" onCommit={onRename} after={<WorktreeTag name={worktree} />} />

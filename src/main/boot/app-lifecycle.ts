@@ -9,11 +9,21 @@ const log = logger('quit')
 
 export class QuitGate {
   private confirmed = false
+  private reopen = false
   get isConfirmed(): boolean {
     return this.confirmed
   }
+  public get reopens(): boolean {
+    return this.reopen
+  }
   confirm(): void {
     this.confirmed = true
+  }
+  public reopenAfter(): void {
+    this.reopen = true
+  }
+  public cancelReopen(): void {
+    this.reopen = false
   }
 }
 
@@ -94,13 +104,17 @@ export function registerAppLifecycle(deps: AppLifecycleDeps): AppLifecycle {
       if (opensSheet(deps.hasLiveWindow())) return e.preventDefault()
       deps.quit.confirm()
     }
-    if (deps.installUpdate()) e.preventDefault()
+    if (deps.installUpdate()) {
+      deps.quit.cancelReopen()
+      e.preventDefault()
+    }
   })
 
   let draining = false
   app.on('will-quit', (e) => {
     if (draining) return
-    log.info(`[${process.pid}] will-quit: shutting down`)
+    log.info(`[${process.pid}] will-quit: shutting down${deps.quit.reopens ? ', then reopening' : ''}`)
+    if (deps.quit.reopens) app.relaunch()
     const facts = deps.quitFacts()
     const usageSent = deps.quitting(ending ? 'shutdown' : 'user', facts.running + facts.queued > 0)
     const t = deps.shutdown

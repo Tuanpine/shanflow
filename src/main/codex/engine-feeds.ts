@@ -37,7 +37,7 @@ export class EngineFeeds implements EngineFeed {
     this.auth.onChange((auth) => this.limits.accountChanged(auth))
     this.signIn = new CodexAccountSignIn(access, () => {
       this.account.invalidate()
-      void this.auth.check('read')
+      return this.auth.reread()
     })
   }
 

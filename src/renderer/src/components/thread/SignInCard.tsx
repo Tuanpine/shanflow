@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useState } from 'react'
-import { AGY_SIGN_IN_TITLE, AGY_VERIFY_TITLE, CLAUDE_SIGNED_OUT_TITLE, CODEX_SIGN_IN_TITLE, NO_CREDITS_TITLE } from '@shared/sign-in-title'
+import { AGY_SIGN_IN_TITLE, AGY_VERIFY_TITLE, CLAUDE_SIGNED_OUT_TITLE, CODEX_SIGN_IN_TITLE, NO_CREDITS_TITLE, PAST_DUE_TITLE, subscriptionPastDue } from '@shared/sign-in-title'
 import { useStore, type ThreadItem } from '../../store'
 import { userPrompt } from '../../store/composer-return'
 import { claudeSignedOut, liveSignInCard, type SignInCardKind } from '../../store/sign-in-state'
@@ -97,23 +97,40 @@ export function useRetry(sessionId: string): (() => void) | undefined {
   return prompt && (() => void send({ sessionId, ...userPrompt(prompt), terminalOutput: prompt.terminalOutput }))
 }
 
-const CONSOLE_BILLING = 'https://platform.claude.com/settings/billing'
+interface BillingCopy {
+  title: string
+  pay: { label: string; tip: string; url: string }
+  other: { label: string; tip: string }
+}
+
+const NO_CREDITS: BillingCopy = {
+  title: NO_CREDITS_TITLE,
+  pay: { label: 'Add credits ↗', tip: 'Opens billing in the Anthropic Console', url: 'https://platform.claude.com/settings/billing' },
+  other: { label: 'Use a Claude plan', tip: 'Sign in with a Claude subscription instead' }
+}
+
+const PAST_DUE: BillingCopy = {
+  title: PAST_DUE_TITLE,
+  pay: { label: 'Pay or renew ↗', tip: 'Opens billing on claude.ai', url: 'https://claude.ai/settings/billing' },
+  other: { label: 'Use an API account', tip: 'Sign in with an Anthropic Console account instead' }
+}
 
 export function BillingCard({ id, message }: { id: string; message: string }) {
   const sessionId = useThreadSession()
   const live = useStore((s) => liveSignInCard(s.threads[sessionId], undefined, 'billing') === id)
   const openSignIn = useStore((s) => s.openSignIn)
   const retry = useRetry(sessionId)
-  if (!live) return <DcRecord kind="lock">{NO_CREDITS_TITLE}</DcRecord>
+  const copy = subscriptionPastDue(message) ? PAST_DUE : NO_CREDITS
+  if (!live) return <DcRecord kind="lock">{copy.title}</DcRecord>
   return (
     <DecisionCard className="signin-card">
-      <EngineSaid message={message}>{NO_CREDITS_TITLE}</EngineSaid>
+      <EngineSaid message={message}>{copy.title}</EngineSaid>
       <div className="dc-acts">
-        <button type="button" className="dc-btn primary" data-tip="Opens billing in the Anthropic Console" onClick={() => window.open(CONSOLE_BILLING, '_blank')}>
-          Add credits ↗
+        <button type="button" className="dc-btn primary" data-tip={copy.pay.tip} onClick={() => window.open(copy.pay.url, '_blank')}>
+          {copy.pay.label}
         </button>
-        <button type="button" className="dc-btn" data-tip="Sign in with a Claude subscription instead" onClick={() => openSignIn('thread', { engine: 'claude' })}>
-          Use a Claude plan
+        <button type="button" className="dc-btn" data-tip={copy.other.tip} onClick={() => openSignIn('thread', { engine: 'claude' })}>
+          {copy.other.label}
         </button>
         {retry && (
           <button type="button" className="dc-btn" data-tip="Send it again" onClick={retry}>

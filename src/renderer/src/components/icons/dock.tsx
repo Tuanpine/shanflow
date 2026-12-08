@@ -41,9 +41,8 @@ export function FilesGlyph() {
 export function ChangesGlyph() {
   return lucide(
     <>
-      <circle cx="12" cy="12" r="3" />
-      <line x1="3" x2="9" y1="12" y2="12" />
-      <line x1="15" x2="21" y1="12" y2="12" />
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M12 6.5v6M9 9.5h6M9 16.5h6" />
     </>
   )
 }

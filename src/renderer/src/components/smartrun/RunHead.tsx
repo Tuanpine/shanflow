@@ -4,6 +4,7 @@ import { Facts } from '../lib/FactDot'
 import { stateWord } from './meta'
 import { runDisabledReason, runVerb } from './runMeta'
 import { OpenMark, PENDING_WORD, type RunPending } from './SmartRunRowView'
+import { HEAD_MARK, HeadButton } from '../dock/terminal/ItemHead'
 
 export function RunHeadState({
   run,
@@ -24,6 +25,7 @@ export function RunHeadState({
     return (
       <button className={`${tone} addr`} data-tip={`Open ${word.address.host}`} onClick={() => onOpenAddress(word.address!.url)}>
         {word.address.host}
+        <OpenMark />
       </button>
     )
   return (
@@ -37,7 +39,7 @@ export interface RunHeadHandlers {
   onRun: () => void
   onStop: () => void
   onRestart: () => void
-  onOpenAddress: (url: string) => void
+  onEdit: () => void
 }
 
 export function RunHeadButtons({
@@ -52,31 +54,29 @@ export function RunHeadButtons({
   handlers: RunHeadHandlers
 }): React.JSX.Element {
   const busy = pending != null
-  if (run.status !== 'running') {
-    const reason = runDisabledReason(run) ?? runWaiting ?? null
-    return (
-      <button className="ladder-btn" disabled={busy || reason != null} data-tip={reason ?? undefined} onClick={handlers.onRun}>
-        {runVerb(run)}
-      </button>
-    )
-  }
   const service = run.service
+  const reason = runDisabledReason(run) ?? runWaiting ?? null
   return (
     <>
-      {service?.state === 'ready' && (
-        <button className="ladder-btn" disabled={busy} onClick={() => handlers.onOpenAddress(service.url)}>
-          <OpenMark />
-          Open
-        </button>
+      {run.status !== 'running' ? (
+        <HeadButton label={runVerb(run)} tip={reason} disabled={busy || reason != null} onClick={handlers.onRun}>
+          {HEAD_MARK.play}
+        </HeadButton>
+      ) : (
+        <>
+          {service && service.state !== 'starting' && (
+            <HeadButton label="Restart" disabled={busy} onClick={handlers.onRestart}>
+              {HEAD_MARK.restart}
+            </HeadButton>
+          )}
+          <HeadButton label="Stop" disabled={busy} onClick={handlers.onStop}>
+            {HEAD_MARK.stop}
+          </HeadButton>
+        </>
       )}
-      {service && service.state !== 'starting' && (
-        <button className="ladder-btn" disabled={busy} data-tip="Stop, then start again" onClick={handlers.onRestart}>
-          Restart
-        </button>
-      )}
-      <button className="ladder-btn" disabled={busy} data-tip="Stop run" onClick={handlers.onStop}>
-        Stop
-      </button>
+      <HeadButton label="Edit smart run" last onClick={handlers.onEdit}>
+        {HEAD_MARK.edit}
+      </HeadButton>
     </>
   )
 }

@@ -4,6 +4,7 @@ import { AGY_INSTALL_CMD } from '@shared/antigravity'
 import { useStore } from '../../store'
 import { isMacPlatform } from '../lib/keyboard'
 import { SheetTermViewport, TermGridProbe } from '../dock/terminal/TermViewport'
+import { AgySignOutSheet } from './AgySignOutSheet'
 import { AgyVerifySheet } from './AgyVerifySheet'
 import { AGY_INSTALL_URL, AGY_LOGIN_CMD, BUTTON } from '../engines/engine-copy'
 import { engineReason } from '../engines/engine-words'
@@ -19,7 +20,8 @@ export function AntigravitySetUpSheet() {
   const auth = useStore((s) => s.engineAuth.antigravity)
   if (target?.engine !== 'antigravity') return null
   if (target.verify) return <AgyVerifySheet />
-  return auth ? <GoogleSetUp auth={auth} /> : null
+  if (!auth) return null
+  return target.signOut ? <AgySignOutSheet auth={auth} /> : <GoogleSetUp auth={auth} />
 }
 
 const installCmd = (): string => (isMacPlatform() ? AGY_INSTALL_CMD.posix : AGY_INSTALL_CMD.windows)

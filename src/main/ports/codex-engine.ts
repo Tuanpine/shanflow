@@ -29,4 +29,5 @@ export interface CodexSignInPort {
   start(start: CodexSignInStart): Promise<CodexSignInStep>
   ended(): Promise<CodexSignInOutcome>
   cancel(): Promise<void>
+  signOut(): Promise<boolean>
 }

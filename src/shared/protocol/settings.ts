@@ -73,6 +73,7 @@ export interface DisplaySettings {
   workedSections: WorkedSections
   statusMark?: StatusMark
   sessionEngineIcons?: SessionEngineIcons
+  revealOpenedSession?: boolean
 }
 
 export interface AppSettings extends EngineSettings, DisplaySettings {
@@ -145,6 +146,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   workedSections: 'collapsed',
   statusMark: 'animated',
   sessionEngineIcons: 'hover',
+  revealOpenedSession: true,
   sessionSort: 'time',
   helperModel: 'haiku',
   autoCompactIdle: false,

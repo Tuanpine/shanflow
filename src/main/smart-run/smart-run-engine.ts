@@ -4,11 +4,11 @@ import type { LiveRun, SmartRunEngineHost } from './smart-run-types'
 import type { StepProcess } from './step-process'
 import { scanForAddress, watchService } from './service-watch'
 import { missingOnPath } from './preflight'
+import { runStopScript, STOP_GRACE_MS } from './stop-script'
 import { logger } from '../platform/logger'
 
 const slog = logger('smart-run')
 
-const STOP_GRACE_MS = 5_000
 const FLUSH_MS = 80
 const FLUSH_CAP = 32_768
 export const DIAG_TAIL_CAP = 8_000
@@ -109,7 +109,7 @@ export class SmartRunEngine {
     if (!entry || entry.stopping) return
     entry.stopping = true
     this.host.stdin.clear(entry)
-    if (entry.record.stop) await this.runStopScript(entry, entry.record.stop)
+    if (entry.record.stop) await this.stopScript(entry, entry.record.stop)
     else entry.child.interrupt()
     const deadline = Date.now() + STOP_GRACE_MS
     while (this.live.get(runId) === entry && Date.now() < deadline) await sleep(100)
@@ -223,6 +223,7 @@ export class SmartRunEngine {
     if (entry.readyTimer) clearTimeout(entry.readyTimer)
     this.timeStep(entry)
     this.live.delete(runId)
+    this.host.usage?.count('smartRun.ended', { result: stopped ? 'cancelled' : ok ? 'ok' : 'failed' })
     this.lastOutput.set(runId, { steps: entry.steps, outputs: entry.outputs })
     const current = this.store.get(runId)
     const matches = current != null && current.steps.join('\n') === entry.steps.join('\n')
@@ -241,13 +242,8 @@ export class SmartRunEngine {
     this.host.snapshot(entry.record.projectId)
   }
 
-  private async runStopScript(entry: LiveRun, script: string): Promise<void> {
-    const proc = this.host.spawner.spawn(script, { cwd: entry.cwd, env: this.stepEnv() })
-    const settled = await new Promise<boolean>((resolve) => {
-      proc.onSettled(() => resolve(true))
-      setTimeout(() => resolve(false), STOP_GRACE_MS).unref()
-    })
-    if (!settled) proc.killTree()
+  private async stopScript(entry: LiveRun, script: string): Promise<void> {
+    await runStopScript(this.host.spawner, script, { cwd: entry.cwd, env: this.stepEnv() })
     this.flush(entry)
     this.host.emit({
       type: 'smartrun.output',

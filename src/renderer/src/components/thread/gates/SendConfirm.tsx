@@ -7,7 +7,8 @@ import { replySuffix } from '../reply-label'
 import { FactDot, Facts } from '../../lib/FactDot'
 import { UnattendedLine } from './UnattendedLine'
 import { useOwnProjectId } from './useOwnProjectId'
-import { DcHead, DcRecord, DecisionCard, withInlineCode } from './DecisionCard'
+import { DcHead, DcRecord, DecisionCard } from './DecisionCard'
+import { keepOpenOnSend, SentMessage } from './Messaging'
 import { keyTip } from './approval-copy'
 import { cardChoice, cardKeys } from './card-keys'
 
@@ -17,6 +18,7 @@ export function SendConfirm({ item }: { item: ConfirmItem }) {
   const answer = useStore((s) => s.answerSendConfirm)
   const ownProjectId = useOwnProjectId()
   const [trust, setTrust] = useState(false)
+  const [open, setOpen] = useState(false)
   const pending = item.status === 'pending'
   if (item.status === 'sent') return null
 
@@ -45,10 +47,7 @@ export function SendConfirm({ item }: { item: ConfirmItem }) {
       >
         Send to “{item.targetTitle}”?
       </DcHead>
-      <div className="dc-quote draft">
-        {item.title && <div className="dc-quote-title">{item.title}</div>}
-        {withInlineCode(item.body)}
-      </div>
+      <SentMessage title={item.title} body={item.body} open={open} onToggle={() => setOpen(!open)} />
       {!item.checkIn && !item.mentioned && (
         <label
           className="dc-check send-trust"
@@ -67,7 +66,10 @@ export function SendConfirm({ item }: { item: ConfirmItem }) {
         <button
           className="dc-btn primary"
           {...cardChoice(1)}
-          onClick={() => answer(item.requestId, true, trust)}
+          onClick={() => {
+            if (open) keepOpenOnSend(item.targetTitle, item.title)
+            answer(item.requestId, true, trust)
+          }}
           {...keyTip(1, 'Send')}
         >
           Send

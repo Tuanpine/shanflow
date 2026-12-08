@@ -26,12 +26,13 @@ export class SelfUpdate {
 
   public constructor(
     private readonly updater: Updater,
-    private readonly onReady: (update: AvailableUpdate) => void,
+    private readonly announce: (update: AvailableUpdate) => void,
   ) {
     updater.onReady((version) => this.readied(version));
     updater.onError((err) => {
       this.failed = true;
-      log.info("the update could not be downloaded; the link stays", err);
+      log.info("the update could not be downloaded; the titlebar links to the download", err);
+      if (this.latest) this.announce(this.latest);
     });
   }
 
@@ -45,6 +46,10 @@ export class SelfUpdate {
 
   public current(): AvailableUpdate | null {
     return this.ready;
+  }
+
+  public shown(): AvailableUpdate | null {
+    return this.ready ?? (this.failed ? this.latest : null);
   }
 
   public downloading(): boolean {
@@ -72,6 +77,6 @@ export class SelfUpdate {
     if (!this.latest) return;
     this.ready = { ...this.latest, version, ready: true };
     log.info(`version ${version} is downloaded`);
-    this.onReady(this.ready);
+    this.announce(this.ready);
   }
 }

@@ -9,6 +9,7 @@ import { termHandle } from './termHosts'
 import { TermFind } from './TermFind'
 import { TermStopButton, TermTitle } from './TermTitle'
 import { TermViewActions } from './TermViewActions'
+import { HEAD_MARK, HeadButton, ItemHead } from './ItemHead'
 import { focusComposer, TERMINAL_MODES } from './terminalTool'
 
 const TermViewport = lazy(() => import('./TermViewport').then((m) => ({ default: m.TermViewport })))
@@ -64,33 +65,24 @@ export function TerminalItem({ placement, info, aside }: { placement: InAppPlace
       onPlacement={placeTerminal}
       widthTool="terminal"
       label="Terminal"
-      title={<TermTitle info={info} onRename={(name) => renameTerminal(info.projectId, info.terminalId, name)} />}
+      title={null}
+      itemHead={
+        <ItemHead
+          buttons={
+            <>
+              {!info.exit && <TermStopButton terminalId={info.terminalId} />}
+              <HeadButton label={info.exit ? 'Remove' : 'Kill terminal'} last onClick={() => void kill.ask()}>
+                {HEAD_MARK.trash}
+              </HeadButton>
+            </>
+          }
+        >
+          <TermTitle info={info} onRename={(name) => renameTerminal(info.projectId, info.terminalId, name)} />
+        </ItemHead>
+      }
       dockFocusRing
       onDockEscape={focusComposer}
       contentOwnsEscape
-      actions={
-        <>
-          <span className="td-proc">
-            {info.exit ? (
-              <button className="ladder-btn" data-tip="Remove terminal" onClick={() => void kill.ask()}>
-                Remove
-              </button>
-            ) : (
-              <>
-                <TermStopButton terminalId={info.terminalId} />
-                <button
-                  className="ladder-btn td-kill"
-                  data-tip="Kill shell"
-                  onClick={() => void kill.ask()}
-                >
-                  Kill<span className="k-full">&nbsp;terminal</span>
-                </button>
-              </>
-            )}
-          </span>
-          <span className="td-fw" role="separator" aria-orientation="vertical" />
-        </>
-      }
       {...(placement === 'full' ? { aside } : { backLabel: 'Terminal', backTitle: 'Back to Terminal', onBack: backToTermList })}
       closeInDock
       onClose={closeTerminalTool}

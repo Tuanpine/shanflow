@@ -58,7 +58,8 @@ export async function ensurePlayground(ctx: HandlerContext): Promise<Project> {
   const project = listProject(ctx, path)
   if (!existsSync(join(path, '.git'))) {
     const err = await ctx.manager.worktrees.initGitForProject(project.id)
-    if (err) plog.warn(`playground git init failed: ${err}`)
+    if (err?.includes('ENOENT')) plog.info(`playground not git-inited, git is missing: ${err}`)
+    else if (err) plog.warn(`playground git init failed: ${err}`)
   }
   return project
 }

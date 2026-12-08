@@ -81,7 +81,7 @@ export function HouseTooltip(): React.JSX.Element | null {
     const below = top + height + 6 + h + 8 > window.innerHeight / z ? top - h - 6 : top + height + 6
     const [x, y] = shown.el.closest('.prail')
       ? [left - w - 8, top + (height - h) / 2]
-      : [Math.min(Math.max(8, left + (width - w) / 2), window.innerWidth / z - w - 8), below]
+      : [Math.min(Math.max(8, shown.el.hasAttribute('data-tip-end') ? left + width - w : left + (width - w) / 2), window.innerWidth / z - w - 8), below]
     tip.style.left = `${x}px`
     tip.style.top = `${y}px`
   }, [shown])

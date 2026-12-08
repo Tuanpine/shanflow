@@ -26,7 +26,6 @@ import {
   claudeAccount,
   claudeLogin,
   ClaudeSignInService,
-  claudeTerminalCli,
   forgetClaudeAccount,
   diagnoseSmartRunFailure,
   getSupportedModels,
@@ -111,7 +110,8 @@ const smartRuns = new SmartRunManager(
     steer: steerSmartRun,
     proposeAnswers: proposeStdinAnswers,
     diagnose: diagnoseSmartRunFailure,
-    resolveEnv: resolveLoginShellEnv
+    resolveEnv: resolveLoginShellEnv,
+    usage: analytics
   }
 )
 ports.folders = {
@@ -202,11 +202,8 @@ const ctx: HandlerContext = {
   getMainWindow,
   readImageData,
   readReviewFile,
-  detectAccount: async () => {
-    const cli = claudeTerminalCli()
-    return { claude: { ...claudeAccount(), ...(cli ? { terminalCli: cli } : {}) } }
-  },
-  claudeSignIn: new ClaudeSignInService(forgetClaudeAccount),
+  detectAccount: async () => ({ claude: claudeAccount() }),
+  claudeSignIn: new ClaudeSignInService(forgetClaudeAccount, () => manager.engine.dropIdle('claude')),
   reconcileLocalHistory,
   providers: ports.providers,
   ...modelCatalog(ports, {

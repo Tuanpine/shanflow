@@ -138,7 +138,7 @@ export class CodexAuthCheck implements AuthMonitor, AccountObserver {
     return this.firstCheck
   }
 
-  private reread(): Promise<EngineAuth> {
+  public reread(): Promise<EngineAuth> {
     const handle = this.deps.current()
     if (!handle) return this.first()
     this.rereading ??= this.verify(handle).finally(() => (this.rereading = undefined))

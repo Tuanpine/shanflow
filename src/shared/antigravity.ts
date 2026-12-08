@@ -40,6 +40,8 @@ export const AGY_INSTALL_CMD = {
   windows: 'irm https://antigravity.google/cli/install.ps1 | iex'
 } as const
 
+export const AGY_LOGOUT_CMD = '/logout'
+
 export const AGY_SIGNED_OUT_MESSAGE = 'Antigravity is signed out. Sign in with Google in Settings → Antigravity.'
 
 export const isAgyVerifyReply = (text: string): boolean => /^\W*verification required\W*$/i.test(text.trim())

@@ -10,7 +10,10 @@ export function quitHandlers(ctx: HandlerContext): HandlersFor<'confirmQuit' | '
       ctx.quit.confirm()
       app.quit()
     },
-    dismissQuit: async () => ctx.updates.quitDismissed(),
+    dismissQuit: async () => {
+      ctx.quit.cancelReopen()
+      ctx.updates.quitDismissed()
+    },
     quitProcesses: () => quitProcesses(ctx)
   }
 }

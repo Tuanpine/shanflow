@@ -10,6 +10,8 @@ import type { CommandReaper } from './command-reaper'
 import { failureNotice, startErrorCopy } from './errors'
 import type { RunFeatures } from './features'
 import type { ItemIndex } from './item-index'
+import type { LateSink } from './run-registry'
+import type { CodexSessionTitles } from './session-title'
 import type { KnownChildren } from './known-children'
 import type { TurnWorkStore } from './m3-seams'
 import { canonicalPaths } from './options'
@@ -23,12 +25,6 @@ import type { ThreadListener, ThreadRouter } from './thread-router'
 import type { UsageTotals } from './codex-turn-usage'
 import { Deferred } from './waiters'
 
-export interface LateSink {
-  sessionId: string
-  cwd: string
-  emit: (e: AgentEvent) => void
-}
-
 export interface CodexRunDeps extends OpenerDeps {
   disposing(): boolean
   router: ThreadRouter
@@ -39,6 +35,7 @@ export interface CodexRunDeps extends OpenerDeps {
   features: RunFeatures
   turnWork?: TurnWorkStore | undefined
   usageTotals?: UsageTotals | undefined
+  titles?: Pick<CodexSessionTitles, 'title' | 'name'> | undefined
   register(threadId: string, run: CodexRun, sink: LateSink): () => void
   trackStop(threadId: string, flow: Promise<void>): void
 }
@@ -89,6 +86,14 @@ export class CodexRun implements AgentRun {
 
   public interrupt(): Promise<void> {
     return this.stopWith('stop')
+  }
+
+  public generateSessionTitle(prompt: string): Promise<string | null> {
+    return this.deps.titles?.title({ ...this.params, prompt }) ?? Promise.resolve(null)
+  }
+
+  public adoptedTitle(title: string): void {
+    if (this.threadId !== undefined) void this.deps.titles?.name(this.threadId, title)
   }
 
   private async recoverSteersOnStop(): Promise<SteerStopVerdict[]> {

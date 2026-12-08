@@ -6,7 +6,7 @@ import { AttentionTracker } from '../platform/attention'
 import { EmitGate, isRendererReload } from '../platform/emit-gate'
 import { logger } from '../platform/logger'
 import { isDev, openLinksExternally, quitOnCtrlQ, sharedWindowOptions } from './window-shared'
-import { CrashLoopTracker } from './web-containment'
+import { CrashLoopTracker, memoryNote, pickRendererMemory, type RendererMemory } from './web-containment'
 import { LiveTaskLedger } from './live-task-ledger'
 import { routeAppCommands } from '../menu/app-command'
 
@@ -18,6 +18,9 @@ const WAITING_OVERLAY =
 
 let mainWindow: BrowserWindow | null = null
 const crashLoop = new CrashLoopTracker()
+const MEMORY_SAMPLE_MS = 15_000
+let rendererMemory: RendererMemory | undefined
+let memoryTimer: NodeJS.Timeout | undefined
 let windowClosing = false
 const emitGate = new EmitGate(
   (event) => {
@@ -133,6 +136,26 @@ function closeOtherWindows(): void {
   for (const w of BrowserWindow.getAllWindows()) if (w !== mainWindow && !w.isDestroyed()) w.close()
 }
 
+function sampleRendererMemory(): void {
+  if (!mainWindow || mainWindow.webContents.isDestroyed()) return
+  const pid = mainWindow.webContents.getOSProcessId()
+  rendererMemory = pickRendererMemory(app.getAppMetrics(), pid, Date.now()) ?? rendererMemory
+}
+
+function onRendererGone(details: Electron.RenderProcessGoneDetails): void {
+  emitGate.suspend()
+  rlog.error(`render process gone: reason=${details.reason} exitCode=${details.exitCode} ${memoryNote(rendererMemory, Date.now())}`)
+  rendererMemory = undefined
+  if (details.reason === 'clean-exit') return
+  if (!crashLoop.shouldReload(Date.now())) {
+    rlog.error('renderer crash loop — not reloading; relaunch required')
+    return
+  }
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+    mainWindow.webContents.reload()
+  }
+}
+
 export function createWindow(): void {
   const e2eHeadless = process.env.E2E_HEADLESS === '1'
   windowClosing = false
@@ -173,6 +196,7 @@ export function createWindow(): void {
     closeOtherWindows()
   })
   mainWindow.on('closed', () => {
+    clearInterval(memoryTimer)
     mainWindow = null
     emitGate.reset()
     hooks.onClosed()
@@ -185,18 +209,9 @@ export function createWindow(): void {
       loaded = true
     }
   })
-  mainWindow.webContents.on('render-process-gone', (_e, details) => {
-    emitGate.suspend()
-    rlog.error(`render process gone: reason=${details.reason} exitCode=${details.exitCode}`)
-    if (details.reason === 'clean-exit') return
-    if (!crashLoop.shouldReload(Date.now())) {
-      rlog.error('renderer crash loop — not reloading; relaunch required')
-      return
-    }
-    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
-      mainWindow.webContents.reload()
-    }
-  })
+  mainWindow.webContents.on('render-process-gone', (_e, details) => onRendererGone(details))
+  memoryTimer = setInterval(sampleRendererMemory, MEMORY_SAMPLE_MS)
+  memoryTimer.unref()
   mainWindow.webContents.on('console-message', (...a: unknown[]) => {
     const d = a[1]
     let level: string | number = ''

@@ -75,7 +75,7 @@ async function close(rpc: RpcConnection, threadId: string, running: string | und
   await rpc.request('thread/unsubscribe', { threadId }).catch(() => undefined)
 }
 
-async function userMcpOff(rpc: RpcConnection, cwd: string): Promise<Record<string, boolean>> {
+export async function userMcpOff(rpc: RpcConnection, cwd: string): Promise<Record<string, boolean>> {
   const { config } = await rpc.request('config/read', { cwd, includeLayers: false })
   const names = Object.keys(serverTables(config)).filter((n) => KEY_SEGMENT.test(n))
   return { ...Object.fromEntries(names.map((n) => [`mcp_servers.${n}.enabled`, false])), 'apps._default.enabled': false }

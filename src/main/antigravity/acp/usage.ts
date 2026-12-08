@@ -101,7 +101,8 @@ export interface AgyUsageDeps {
 }
 
 export class AgyUsage implements EngineLimitFeed {
-  private last: EngineLimits | null = null
+  private last: { at: number; limits: EngineLimits | null } | undefined
+  private failure: string | undefined
   private readonly listeners = new Set<(limits: EngineLimits) => void>()
   private inFlight: Promise<EngineLimits | null> | undefined
 
@@ -109,7 +110,7 @@ export class AgyUsage implements EngineLimitFeed {
 
   public limits(): Promise<EngineLimits | null> {
     const now = this.now()
-    if (this.last && now - this.last.at < FRESH_MS) return Promise.resolve(this.last)
+    if (this.last && now - this.last.at < FRESH_MS) return Promise.resolve(this.last.limits)
     this.inFlight ??= this.read(now).finally(() => (this.inFlight = undefined))
     return this.inFlight
   }
@@ -124,21 +125,29 @@ export class AgyUsage implements EngineLimitFeed {
   }
 
   public forget(): void {
-    this.last = null
+    this.last = undefined
   }
 
   private async read(at: number): Promise<EngineLimits | null> {
+    let limits: EngineLimits | null = null
+    let failure: string | undefined
     try {
       const { code, stdout } = await runAgyCommand(this.deps.spawn([...AGY_USAGE_ARGV]))
-      const limits = code === 0 ? parseAgyUsage(stdout, at) : null
-      if (!limits) log.warn(`agy usage gave no quota (exit ${code}, ${stdout.length} chars)`)
-      this.last = limits
-      if (limits) for (const l of this.listeners) l(limits)
-      return limits
+      limits = code === 0 ? parseAgyUsage(stdout, at) : null
+      if (!limits) failure = `agy usage gave no quota (exit ${code})`
     } catch (err) {
-      log.warn(`agy usage failed: ${err instanceof Error ? err.message : String(err)}`)
-      return null
+      failure = `agy usage failed: ${err instanceof Error ? err.message : String(err)}`
     }
+    this.last = { at, limits }
+    this.note(failure)
+    if (limits) for (const l of this.listeners) l(limits)
+    return limits
+  }
+
+  private note(failure: string | undefined): void {
+    if (failure && failure !== this.failure) log.warn(failure)
+    else if (!failure && this.failure) log.info('agy usage reads again')
+    this.failure = failure
   }
 
   private now(): number {

@@ -20,4 +20,5 @@ export type ComputerUseEvent = BaseEvent & { type: 'computer.using'; engine: Age
 
 export interface ComputerUseApi {
   openComputerPermission(permission: ComputerPermission): Promise<void>
+  quitAndReopen(): Promise<void>
 }

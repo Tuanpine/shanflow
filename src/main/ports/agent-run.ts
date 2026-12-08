@@ -203,6 +203,7 @@ export interface AgentRun {
   ready?: Promise<void> | undefined
   askSideQuestion?(ask: AsideQuestion, signal: AbortSignal): Promise<AsideAnswer | AsideBusy | null>
   generateSessionTitle?(description: string): Promise<string | null>
+  adoptedTitle?(title: string): void
   listCommands?(): Promise<SlashCommand[]>
   listOutputStyles?(): Promise<string[]>
   skillListingTokens?(): Promise<Record<string, number>>

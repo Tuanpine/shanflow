@@ -3,12 +3,14 @@
   width: 420px;
 }
 .sheet.si.wide {
+  top: 50%;
   width: 620px;
   max-width: min(620px, 92vw);
 }
 .si-term {
   display: flex;
-  height: 168px;
+  height: calc(24 * 1.35 * var(--fs-code) + 14px);
+  max-height: calc(100vh / var(--doc-zoom, 1) - 230px);
   border: 1px solid var(--border);
   border-radius: var(--r-2);
   overflow: hidden;
@@ -16,8 +18,8 @@
 .si-term .term-view {
   min-width: 0;
 }
-.si-term.ended {
-  height: 96px;
+.si-term .xterm .xterm-viewport {
+  background-color: transparent;
 }
 .si-body {
   padding: 6px var(--sp-5) 0;

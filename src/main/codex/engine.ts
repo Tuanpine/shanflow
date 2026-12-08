@@ -20,6 +20,7 @@ import { CommandReaper, psProcessTable } from './command-reaper'
 import { CodexCrossAgents } from './cross-agent'
 import { DeveloperInstructions } from './developer-instructions'
 import { EngineFeeds } from './engine-feeds'
+import { EngineRemote } from './engine-remote'
 import type { CodexEngineDeps } from './engine-deps'
 import { EngineUpkeep } from './engine-upkeep'
 import { installAndRebind } from './download/install-flow'
@@ -60,7 +61,9 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
   private readonly supervisor: CodexSupervisor
   private readonly router = new ThreadRouter({
     idleFrame: (threadId, n) => this.registry.lateFrame(threadId, n),
-    orphanTurn: (threadId, turnId) => this.orphanTurn(threadId, turnId)
+    orphanTurn: (threadId, turnId) => this.orphanTurn(threadId, turnId),
+    held: () => this.phone.held(),
+    foreignTurn: (threadId, turnId) => this.phone.foreignTurn(threadId, turnId)
   })
   private readonly loaded = new LoadedThreads()
   private readonly feeds: EngineFeeds
@@ -77,6 +80,7 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
   private readonly sideFork: CodexSideFork
   private readonly crossAgents: CodexCrossAgents
   private readonly warmup: CatalogWarmup
+  private readonly phone: EngineRemote
   private isDisposing = false
 
   public constructor(private readonly deps: CodexEngineDeps) {
@@ -86,13 +90,15 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
       clientInfo: deps.clientInfo,
       versionPolicy: launchVersionPolicy(deps.launch),
       onNotification: (n) => this.tap(n),
-      onServerRequest: (req) => this.router.request(req) ?? Promise.resolve(failClosedReply(req)),
+      onServerRequest: (req) => this.router.request(req) ?? (this.phone.held() ? this.router.hold(req) : Promise.resolve(failClosedReply(req))),
       spawn: deps.spawn,
-      wireTap: deps.wireTap
+      wireTap: deps.wireTap,
+      experimental: () => this.phone.wanted()
     })
     this.supervisor.onExit((exit) => this.serverExited(exit))
     const { supervisor, registry, ledger, reaper, loaded, router } = this
-    this.upkeep = new EngineUpkeep({ supervisor, registry, ledger, reaper, loaded, router }, deps.launch?.idle)
+    const remote = { held: () => this.phone.held() }
+    this.upkeep = new EngineUpkeep({ supervisor, registry, ledger, reaper, loaded, router, remote, watched: { keeps: (id) => this.phone.keeps(id) } }, deps.launch?.idle)
     this.feeds = new EngineFeeds({
       ensure: () => this.feedServer(),
       current: () => this.supervisor.current(),
@@ -105,6 +111,8 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
       limitHistory: deps.limitHistory,
       download: deps.downloads?.pkg
     })
+    const access = { current: () => supervisor.current(), ensure: () => this.feedServer() }
+    this.phone = new EngineRemote({ access, account: this.feeds.account, store: deps.remoteIntent, upkeep: this.upkeep, loaded, router, feeds: this.feeds })
     this.warmup = new CatalogWarmup({ server: () => this.server(), catalog: this.catalog, auth: this.feeds.auth })
     const catalog = new CodexThreadCatalog((mayStart) => (mayStart ? this.rpc() : this.supervisor.current()?.rpc))
     this.transcripts = new CodexTranscripts(this, deps, deps.turnWork, catalog)
@@ -133,8 +141,10 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
       usageTotals: this.usageTotals,
       titles,
       register: (threadId, run, sink) => this.registry.register(threadId, run, sink),
-      trackStop: (threadId, flow) => this.registry.trackStop(threadId, flow)
+      trackStop: (threadId, flow) => this.registry.trackStop(threadId, flow),
+      current: () => this.supervisor.current()
     }
+    this.phone.boot()
   }
 
   public startTurn(params: StartTurnParams): AgentRun {
@@ -152,44 +162,31 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
 
   public dispose(): Promise<void> | undefined {
     this.isDisposing = true
+    this.phone.dispose()
     return this.supervisor.dispose((serverPid) => this.reaper.endAll(serverPid))
   }
 
-  public auth(recheck?: EngineRecheck): Promise<EngineAuth> {
-    return this.feeds.auth.check(recheck)
-  }
+  public auth(recheck?: EngineRecheck): Promise<EngineAuth> { return this.feeds.auth.check(recheck) }
 
   public install(): Promise<EngineAuth> {
     return this.deps.downloads ? installAndRebind(this.deps.downloads, this.feeds.auth) : this.auth()
   }
 
-  public onAuthChanged(listener: (auth: EngineAuth) => void): () => void {
-    return this.feeds.auth.onChange(listener)
-  }
+  public onAuthChanged(listener: (auth: EngineAuth) => void): () => void { return this.feeds.auth.onChange(listener) }
 
-  public binaryChanged(): Promise<EngineAuth> {
-    return this.feeds.auth.binaryChanged()
-  }
+  public binaryChanged(): Promise<EngineAuth> { return this.feeds.auth.binaryChanged() }
 
-  public limits(): Promise<EngineLimits | null> {
-    return this.feeds.limits.read()
-  }
+  public limits(): Promise<EngineLimits | null> { return this.feeds.limits.read() }
 
-  public onLimits(listener: (limits: EngineLimits) => void): () => void {
-    return this.feeds.limits.onChange(listener)
-  }
+  public onLimits(listener: (limits: EngineLimits) => void): () => void { return this.feeds.limits.onChange(listener) }
 
-  public limitHistory(): PlanUsageSample[] {
-    return this.feeds.limits.history()
-  }
+  public limitHistory(): PlanUsageSample[] { return this.feeds.limits.history() }
 
   public approveDeniedAction(reviewId: string, rootThreadId: string): Promise<AutoDenialApproval> {
     return this.feeds.denials.approve(reviewId, rootThreadId)
   }
 
-  public onPlanWall(listener: (windows: EngineLimitWindow[]) => void): () => void {
-    return this.feeds.limits.onWall(listener)
-  }
+  public onPlanWall(listener: (windows: EngineLimitWindow[]) => void): () => void { return this.feeds.limits.onWall(listener) }
 
   public runCrossAgent(spec: CrossAgentSpec, sink: CrossAgentSink): Promise<CrossAgentOutcome> {
     return this.crossAgents.runCrossAgent(spec, sink)
@@ -209,6 +206,8 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
   }
 
   public get mcp(): EngineFeeds['mcp'] { return this.feeds.mcp }
+  public get remote(): CodexEnginePort['remote'] { return this.phone.remote }
+  public onForeignTurn(listener: Parameters<CodexEnginePort['onForeignTurn']>[0]): () => void { return this.phone.onForeignTurn(listener) }
   public get signIn(): CodexEnginePort['signIn'] { return this.feeds.signIn }
 
   public async rpc(): Promise<RpcConnection> {
@@ -254,6 +253,7 @@ export class CodexEngine implements CodexEnginePort, CodexThreadsAccess {
     try {
       const handle = await this.supervisor.ensure()
       this.feeds.auth.serverReady(handle)
+      this.phone.serverReady(handle)
       return handle
     } catch (err) {
       if (!this.isDisposing) this.feeds.auth.serverFailed(err)

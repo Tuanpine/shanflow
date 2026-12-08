@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useState } from 'react'
 import { isolatedIn, sessionRoot, type Session } from '@shared/protocol'
-import { isClaudeSession } from '@shared/engines'
+import { isClaudeSession, offersRemote } from '@shared/engines'
 import { parseProviderModel } from '@shared/providers'
 import { useStore } from '../../store'
 import { asideTokens } from '../../store/aside-selectors'
@@ -52,7 +52,7 @@ const Chev = () => (
 
 const leaf = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path
 
-function WhereRows({ session, claude, ctl }: { session: Session; claude: boolean; ctl: OpenCtl }) {
+function WhereRows({ session, ctl }: { session: Session; ctl: OpenCtl }) {
   const iso = isolatedIn(session)
   const own = !!iso
   const root = sessionRoot(session)
@@ -74,7 +74,7 @@ function WhereRows({ session, claude, ctl }: { session: Session; claude: boolean
         </div>
       )}
       <AddedFolderRows session={session} ctl={ctl} />
-      {claude && <RemoteSwitch sessionId={session.id} />}
+      {offersRemote(session) && <RemoteSwitch sessionId={session.id} />}
     </section>
   )
 }
@@ -212,7 +212,7 @@ export function DetailsPanel({ sessionId }: { sessionId: string }) {
   }
   return (
     <div className="dtl-body">
-      <WhereRows session={session} claude={claude} ctl={ctl} />
+      <WhereRows session={session} ctl={ctl} />
       {claude && <CostRow sessionId={sessionId} ctl={ctl} />}
       {claude && <ConnectorsSection mcp={mcp} ctl={ctl} />}
       <SchedulesSection session={session} ctl={ctl} />

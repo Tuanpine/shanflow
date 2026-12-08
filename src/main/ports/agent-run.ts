@@ -71,6 +71,7 @@ export interface ToolPermissionRequest {
   toolUseId?: string | undefined
   approval?: EngineApproval | undefined
   signal?: AbortSignal | undefined
+  foreign?: true | undefined
 }
 
 export interface TurnChangeFile {
@@ -154,6 +155,7 @@ export interface StartTurnParams extends ReviveRunParams {
   title?: string | undefined
   revive?: boolean
   wake?: WakeTask[] | undefined
+  attach?: { turnId: string } | undefined
 }
 
 export type UnsendCandidate = { checkpointUuid: string } | { undelivered: true }

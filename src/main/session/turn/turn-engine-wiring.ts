@@ -75,7 +75,7 @@ export function buildTurnEngineCollaborators(
     emit: seams.emit,
     asks: (id) => registry.ctx(id)?.asks ?? [],
     wake: (id, prompt, wake) =>
-      wakeWithResult({ ports, runs: registry, pushSteer: (s, p) => dispatch.pushSteer(s, p), runTurn: (req) => runner.runTurn(req) }, id, prompt, wake)
+      wakeWithResult({ runs: registry, pushSteer: (s, p) => dispatch.pushSteer(s, p), runTurn: (req) => runner.runTurn(req) }, id, prompt, wake)
   })
   const callbacks = new RunCallbackFactory(ports, config, seams, { registry, warmPark, compaction, idlePark, unsend, crossAgents })
   for (const server of callbacks.appTools) ports.appTools?.serve(server)

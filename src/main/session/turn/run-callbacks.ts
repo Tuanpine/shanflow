@@ -20,7 +20,6 @@ type RunCallbackPorts = Pick<
   | 'computer'
   | 'computerHost'
   | 'diagramValidator'
-  | 'enginePolicy'
   | 'files'
   | 'interrupted'
   | 'projectStore'
@@ -58,7 +57,8 @@ export class RunCallbackFactory {
   public forSession(
     sessionId: string,
     projectPath: string,
-    stashAgentSessionId?: (agentSessionId: string) => void
+    stashAgentSessionId?: (agentSessionId: string) => void,
+    { foreign }: { foreign?: true } = {}
   ): RunCallbacks {
     const { gates, events } = this.seams
     const { compaction } = this.parts
@@ -67,7 +67,7 @@ export class RunCallbackFactory {
       ...(diagrams ? { checkDiagram: (code: string) => diagrams.check(code) } : {}),
       emit: (e) => this.emit(e),
       status: this.seams.status.reporterFor(sessionId),
-      requestPermission: (req) => gates.requestPermission(sessionId, projectPath, req),
+      requestPermission: (req) => gates.requestPermission(sessionId, projectPath, foreign ? { ...req, foreign } : req),
       askQuestion: (input, toolUseId) => gates.askQuestion(sessionId, input, toolUseId),
       askUserInput: (questions, toolUseId, signal, anchor) =>
         gates.askUserInput(sessionId, questions, toolUseId, { signal, anchor }),

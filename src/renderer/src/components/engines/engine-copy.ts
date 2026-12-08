@@ -65,11 +65,6 @@ export const CODEX_INSTALL_URL = 'https://github.com/openai/codex#quickstart'
 export const CODEX_PRIVACY_SENT = 'Your prompts, and the files and command output Codex reads.'
 export const CODEX_PRIVACY_TEACH = 'Under your Codex login. ShanFlow turns off Codex’s own usage reports.'
 
-export const AGY_CROSS_ENGINE_COPY = {
-  risk: 'Lets other agents message Antigravity, start Antigravity sessions and use it as a sub-agent, and lets Antigravity do the same with them. Google’s FAQ says wrapping agy in other agents is not supported on consumer plans; your account may be suspended.',
-  teach: 'A change reaches an open session the next time it opens.'
-} as const
-
 export const AGY_INSTALL_URL = 'https://antigravity.google/docs/ide/extensions/acp/'
 export const AGY_LOGIN_CMD = 'agy acp --login'
 

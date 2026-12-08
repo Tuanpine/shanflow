@@ -24,8 +24,9 @@ export class ThreadUnsubscriber {
   public loadedOn(threadId: string): CodexServerHandle | undefined {
     const handle = this.parts.supervisor.current()
     if (!handle) return undefined
-    const loaded = this.parts.loaded.has(threadId, handle.generation) || this.drops.get(threadId) === handle.generation
-    return loaded ? handle : undefined
+    const { loaded } = this.parts
+    const on = loaded.has(threadId, handle.generation) || loaded.bare(threadId, handle.generation) || this.drops.get(threadId) === handle.generation
+    return on ? handle : undefined
   }
 
   public async release(handle: CodexServerHandle, threadId: string, family: string[]): Promise<void> {

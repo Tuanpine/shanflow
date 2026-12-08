@@ -26,6 +26,7 @@ import type { ProjectApi, ProjectConfigApi } from './project-config'
 import type { ProjectLinkApi } from './project-links'
 import type { RemoteSyncApi } from './remote-sync'
 import type { SessionApi } from './session-api'
+import type { SearchApi } from './search'
 import type { SessionToolsApi } from './session-tools'
 import type { TurnApi } from './session-options'
 import type { ProviderApi, SettingsApi } from './settings'
@@ -63,6 +64,7 @@ export interface Api
     ProjectApi,
     ProjectLinkApi,
     SessionApi,
+    SearchApi,
     SessionToolsApi,
     AnalyticsApi,
     WorktreeApi,

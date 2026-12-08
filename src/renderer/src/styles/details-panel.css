@@ -186,6 +186,68 @@ button.dtl-row[aria-expanded='true'] {
   width: 13px;
   height: 13px;
 }
+.dtl-rc-codex {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.dtl-rc-devs {
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dtl-rc-dev {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs-label);
+  line-height: var(--lh-ui);
+}
+.dtl-rc-dev .n {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.dtl-rc-dev .w {
+  flex: 1;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+:is(.dtl-rc-dev button, .dtl-rc-pair) {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  cursor: pointer;
+}
+:is(.dtl-rc-dev button, .dtl-rc-pair):hover {
+  color: var(--text);
+}
+.dtl-rc-qr {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+.dtl-rc-qr svg {
+  width: 92px;
+  height: 92px;
+  flex: none;
+  padding: 6px;
+  box-sizing: content-box;
+  border-radius: 4px;
+  background: #fff;
+}
+.dtl-rc-qr .scan {
+  font-size: var(--fs-label);
+  line-height: var(--lh-ui);
+  color: var(--text-3);
+}
 
 .dtl-cn .tile {
   width: 16px;

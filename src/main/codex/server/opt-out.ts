@@ -17,7 +17,6 @@ const REALTIME_NOTIFICATIONS = [
 
 export const OPT_OUT_NOTIFICATIONS: readonly string[] = [
   ...REALTIME_NOTIFICATIONS,
-  'remoteControl/status/changed',
   'fs/changed',
   'skills/changed',
   'externalAgentConfig/import/progress',

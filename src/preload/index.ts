@@ -228,6 +228,7 @@ const api: { [K in CommandName]: BridgeFn<K> } & PreloadNonCommand = {
   dismissQuit: command('dismissQuit'),
   quitProcesses: command('quitProcesses'),
   searchSessions: command('searchSessions'),
+  warmSearch: command('warmSearch'),
   getAvailableUpdate: command('getAvailableUpdate'),
   restartToUpdate: command('restartToUpdate'),
   getAnalytics: command('getAnalytics'),
@@ -269,6 +270,10 @@ const api: { [K in CommandName]: BridgeFn<K> } & PreloadNonCommand = {
   startRemoteSync: command('startRemoteSync'),
   stopRemoteSync: command('stopRemoteSync'),
   getRemoteSyncStatus: command('getRemoteSyncStatus'),
+  startCodexPairing: command('startCodexPairing'),
+  endCodexPairing: command('endCodexPairing'),
+  revokeCodexRemoteDevice: command('revokeCodexRemoteDevice'),
+  watchCodexSession: command('watchCodexSession'),
 
   ...turnCommands,
   ...allBrowserCommands,

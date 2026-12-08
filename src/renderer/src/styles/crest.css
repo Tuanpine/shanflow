@@ -10,7 +10,8 @@
   --live-tmax: 1.2s;
 }
 html[data-theme='light'] {
-  --live-white: 95%;
+  --live-white: 55%;
+  --live-base: var(--text-2);
 }
 @property --live-u {
   syntax: '<number>';
@@ -18,7 +19,7 @@ html[data-theme='light'] {
   initial-value: 0;
 }
 .crest {
-  --live-core: color-mix(in srgb, #fff var(--live-white), var(--accent-ink));
+  --live-core: color-mix(in srgb, #fff var(--live-white), var(--live-base, var(--accent-ink)));
   color: var(--live-ink);
   background-image: linear-gradient(
     100deg,

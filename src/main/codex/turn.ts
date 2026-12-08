@@ -15,14 +15,16 @@ import type { CodexSessionTitles } from './session-title'
 import type { KnownChildren } from './known-children'
 import type { TurnWorkStore } from './m3-seams'
 import { canonicalPaths } from './options'
-import { runResult, SERVER_LOST, type RunCore, type RunResult } from './run-hosts'
+import { guarded, runResult, SERVER_LOST, type RunCore, type RunResult } from './run-hosts'
 import { buildRunParts, type RunParts } from './run-parts'
 import type { Turn } from './server/protocol/v2/Turn'
 import type { CodexServerHandle } from './server/supervisor'
-import { interruptTurn, type StopMode } from './stop'
+import { interruptOrphaned, type StopMode } from './stop'
 import type { OpenerDeps } from './thread-open'
 import type { ThreadListener, ThreadRouter } from './thread-router'
 import type { UsageTotals } from './codex-turn-usage'
+import { AttachedPrompt } from './attached-prompt'
+import { resumeThreadOf } from './thread-open'
 import { Deferred } from './waiters'
 
 export interface CodexRunDeps extends OpenerDeps {
@@ -38,6 +40,7 @@ export interface CodexRunDeps extends OpenerDeps {
   titles?: Pick<CodexSessionTitles, 'title' | 'name'> | undefined
   register(threadId: string, run: CodexRun, sink: LateSink): () => void
   trackStop(threadId: string, flow: Promise<void>): void
+  current?(): CodexServerHandle | undefined
 }
 
 const log = logger('codex/turn')
@@ -69,6 +72,7 @@ export class CodexRun implements AgentRun {
   private ended = false
   private finished = false
   private reported: TurnEnd | undefined
+  private attached: AttachedPrompt | undefined
 
   public constructor(
     private readonly deps: CodexRunDeps,
@@ -80,13 +84,12 @@ export class CodexRun implements AgentRun {
     this.parts = buildRunParts(deps, params, this.core(), { onTurnEnd: (turn) => this.onTurnEnd(turn) })
     const wake = params.wake
     this.emit({ type: 'turn.started', sessionId, turnId: this.turnId, steerTraits: steerTraits(this.steering), ...(wake ? { wake } : {}) })
-    status.turnAnnounced('app')
-    void Promise.resolve().then(() => this.run())
+    status.turnAnnounced(params.attach ? 'self-started' : 'app')
+    if (params.attach) this.attach(params.attach.turnId)
+    else void Promise.resolve().then(() => this.run())
   }
 
-  public interrupt(): Promise<void> {
-    return this.stopWith('stop')
-  }
+  public interrupt(): Promise<void> { return this.stopWith('stop') }
 
   public generateSessionTitle(prompt: string): Promise<string | null> {
     return this.deps.titles?.title({ ...this.params, prompt }) ?? Promise.resolve(null)
@@ -102,9 +105,7 @@ export class CodexRun implements AgentRun {
     return this.parts.steer.recoverOnStop()
   }
 
-  public stopBackgroundTask(taskId: string): Promise<void> {
-    return this.parts.subAgents.stop(taskId)
-  }
+  public stopBackgroundTask(taskId: string): Promise<void> { return this.parts.subAgents.stop(taskId) }
 
   public kill(): void {
     this.silent = true
@@ -139,7 +140,7 @@ export class CodexRun implements AgentRun {
       const codexTurnId = await this.parts.start(host)
       if (codexTurnId === null) return this.end()
       if (codexTurnId === undefined) return this.abandon()
-      if (this.ended) return this.orphaned(codexTurnId)
+      if (this.ended) return this.deps.disposing() ? undefined : interruptOrphaned(this.handle, this.threadId, codexTurnId, this.params.sessionId)
       this.parts.frames.start(codexTurnId)
       this.startedTurn.resolve(codexTurnId)
     } catch (err) {
@@ -147,22 +148,27 @@ export class CodexRun implements AgentRun {
     }
   }
 
-  private orphaned(turnId: string): void {
-    const { handle, threadId } = this
-    if (!handle || threadId === undefined || this.deps.disposing()) return
-    log.warn(`[${this.params.sessionId.slice(0, 8)}] turn ${turnId} started after its Stop ended: interrupting it`)
-    void interruptTurn(handle.rpc, { threadId, turnId })
+  private attach(turnId: string): void {
+    const handle = this.deps.current?.()
+    const threadId = resumeThreadOf(this.params)
+    if (!handle || threadId === undefined) return this.abandon()
+    this.attached = new AttachedPrompt(this.params.sessionId, turnId)
+    this.parts.outcomes.anchorAt(turnId)
+    this.bind(threadId, handle, false)
+    this.parts.frames.start(turnId)
+    this.startedTurn.resolve(turnId)
   }
 
-  private bind(threadId: string, handle: CodexServerHandle): void {
+  private bind(threadId: string, handle: CodexServerHandle, opened = true): void {
     for (const release of this.bindings.splice(0)) release()
     this.handle = handle
     this.threadId = threadId
-    this.deps.loaded.mark(threadId, handle.generation)
+    if (opened) this.deps.loaded.mark(threadId, handle.generation)
     this.parts.frames.bind(threadId)
     const { sessionId, cwd } = this.params
     const listener: ThreadListener = {
       onNotification: (n) => {
+        for (const e of this.attached?.rows(n) ?? []) this.emit(e)
         if (!this.parts.requests.observe(n)) this.parts.frames.accept(n)
       },
       onServerRequest: (req) => this.parts.requests.handle(req),
@@ -239,20 +245,12 @@ export class CodexRun implements AgentRun {
     const end: TurnEnd = this.reported ?? { end: this.latched ? 'interrupted' : 'completed' }
     const extra = returned.length ? { returnedSteers: returned } : {}
     const point = this.parts.changes.take(this.parts.outcomes.anchor)
-    if (point && !this.silent) this.guarded('onChangePoint', () => this.params.onChangePoint?.(point))
-    this.guarded('onTurnComplete', () =>
+    if (point && !this.silent) guarded(this.params.sessionId, 'onChangePoint', () => this.params.onChangePoint?.(point))
+    guarded(this.params.sessionId, 'onTurnComplete', () =>
       this.params.onTurnComplete?.({ turnId, ...end, needsContinue: false, compacted: normalizer.compacted, ...extra })
     )
     for (const release of this.bindings.splice(0)) release()
     this.outcome.resolve({ ...runResult(normalizer.compacted), ...this.parts.opener.continuation() })
-  }
-
-  private guarded(callback: string, call: () => void): void {
-    try {
-      call()
-    } catch (err) {
-      log.error(`[${this.params.sessionId.slice(0, 8)}] ${callback} threw`, err)
-    }
   }
 
   private latchStop(): void {

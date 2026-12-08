@@ -16,7 +16,6 @@ import { modelEngine, planAllowed } from '@shared/engines'
 import { accessWord, startResultText, startTitle, unavailableNote, type StartResultLine } from '@shared/nesting'
 import { stripWtPrefix } from '@shared/worktree-names'
 import type { Ports } from '../../ports'
-import { reachRefusal, sessionRef } from '../session-lookup'
 import type { SessionLifecycle } from '../session-lifecycle'
 import type { SessionStarts, StartRequest } from '../messaging/cross-session-tools'
 import { buildBriefPrompt } from '../../transcript'
@@ -31,7 +30,7 @@ const DEPTH_REFUSAL =
   'Not started: this session was itself started by another session, and sessions only go one level deep. Do the task here, or tell the session that started you what it needs.'
 
 export interface SessionSpawnerDeps {
-  ports: Pick<Ports, 'sessionStore' | 'changes' | 'usage' | 'enginePolicy'>
+  ports: Pick<Ports, 'sessionStore' | 'changes' | 'usage'>
   planner: Pick<StartPlanner, 'plan'>
   gate: Pick<StartGateBroker, 'open'>
   lifecycle: Pick<SessionLifecycle, 'createSession'>
@@ -46,8 +45,6 @@ export class SessionSpawner implements SessionStarts {
     const parent = this.deps.ports.sessionStore.getSession(parentId)
     if (!parent) return 'Error: unknown session.'
     if (parent.parentId) return DEPTH_REFUSAL
-    const refusal = reachRefusal(this.deps.ports.enginePolicy, parent, 'start')
-    if (refusal) return `Not started. ${refusal}`
     const empty = requests.findIndex((r) => !r.brief.trim())
     if (empty >= 0) return `Error: task ${empty + 1} has no brief. Nothing was started.`
     const proposals = await this.deps.planner.plan(parent, requests)
@@ -65,8 +62,7 @@ export class SessionSpawner implements SessionStarts {
     await this.deps.gate.open(parentId, proposals, decide, signal)
     await Promise.allSettled(inflight)
     const filled = proposals.map((p, i): StartResultLine => lines[i] ?? { verb: 'not-started', title: p.title, why: { kind: 'ended' } })
-    const pulled = this.deps.ports.enginePolicy?.pullsResults(sessionRef(parent)) === true
-    return startResultText(filled, notesFor(proposals), pulled)
+    return startResultText(filled, notesFor(proposals))
   }
 
   private async decide(parent: Session, proposal: StartProposal, answer: StartAnswer): Promise<StartResultLine> {
@@ -75,8 +71,6 @@ export class SessionSpawner implements SessionStarts {
     if (answer.choice === 'here') return { verb: 'here', title, brief: proposal.brief }
     markRunContinued(this.deps.ports.sessionStore, parent.id)
     const setup = enforce(proposal, answer.setup ?? proposal.plan)
-    const denied = this.deps.ports.enginePolicy?.refusal(sessionRef(parent), { engine: setup.engine }, 'start')
-    if (denied) return { verb: 'not-started', title, why: { kind: 'failed', message: denied } }
     try {
       const child = await this.startChild(parent, proposal, setup)
       return { verb: 'started', title, childId: child.id, engine: setup.engine, access: accessWord(proposal.kind, setup.mode) }

@@ -10,6 +10,7 @@ export interface IdleThreadsParts extends ThreadUnsubscribeParts {
   registry: Pick<RunRegistry, 'busy'>
   activeTurns: Pick<ActiveTurns, 'of'>
   router: Pick<ThreadRouter, 'childrenOf'>
+  watched?: { keeps(threadId: string): boolean } | undefined
 }
 
 export class IdleThreads {
@@ -55,6 +56,7 @@ export class IdleThreads {
   }
 
   private held(threadId: string): boolean {
-    return this.parts.registry.busy(threadId) || this.parts.activeTurns.of(threadId) !== undefined
+    const { registry, activeTurns, watched } = this.parts
+    return registry.busy(threadId) || activeTurns.of(threadId) !== undefined || watched?.keeps(threadId) === true
   }
 }

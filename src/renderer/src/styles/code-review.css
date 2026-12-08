@@ -112,12 +112,19 @@
 .cr-t {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: baseline;
+}
+.cr-tx {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 .cr-p {
-  display: inline-block;
-  width: 48px;
+  flex: none;
+  width: 4em;
   margin-right: 8px;
+  white-space: nowrap;
   font-size: var(--fs-label);
   font-weight: var(--fw-medium);
   font-variant-numeric: tabular-nums lining-nums;

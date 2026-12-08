@@ -35,9 +35,10 @@ function upsertDiscovered(ports: ImportPorts, project: Project, found: Discovere
   const existing = ports.sessionStore.findByAgentSessionId(found.agentSessionId)
   if (existing) {
     const nextTitle = found.renamed || !existing.customTitle ? found.title : existing.title
-    if (existing.title === nextTitle && existing.lastActiveAt === found.lastActiveAt) return false
+    const lastActiveAt = Math.max(existing.lastActiveAt, found.lastActiveAt)
+    if (existing.title === nextTitle && existing.lastActiveAt === lastActiveAt) return false
     existing.title = nextTitle
-    existing.lastActiveAt = found.lastActiveAt
+    existing.lastActiveAt = lastActiveAt
     ports.sessionStore.upsertSession(existing)
     return true
   }

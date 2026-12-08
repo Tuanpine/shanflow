@@ -80,8 +80,6 @@ export type StartResultLine =
 
 const REPORTS_BACK =
   "It works on its own and reports back to you here each time its turn ends. Don't wait for it, poll it or ask it to report: at most one line on how you'll hear back, then carry on, or end your turn as usual (the wrap-up rules still apply)."
-const pullsBack = (childId: SessionId): string =>
-  `It works on its own. Its reports show to the user, not to you: call read_session_reply with session ${childId} when you need its result.`
 const DO_IT_HERE = 'The user wants you to do this task yourself, in this session; its brief is below.'
 const WHY_TEXT: Record<Exclude<NotStartedWhy['kind'], 'failed'>, string> = {
   declined: "the user declined. Don't start it again, wait for it, or do it here unless they ask you to.",
@@ -90,17 +88,8 @@ const WHY_TEXT: Record<Exclude<NotStartedWhy['kind'], 'failed'>, string> = {
 export const UNAVAILABLE_WHY: Record<EngineUnavailableReason, string> = {
   missing: "it isn't installed",
   'signed-out': "it's signed out",
-  limit: "it's past its usage limit",
-  'not-for-agents': "it can't be started by other agents"
+  limit: "it's past its usage limit"
 }
-
-const AGY_SWITCH = "unless Other agents is on in Settings › Antigravity"
-
-export const AGY_REFUSAL = {
-  reach: `Antigravity sessions can't be started or messaged by other agents ${AGY_SWITCH}. Open the session yourself and type there.`,
-  delegate: `Antigravity can't be used as a sub-agent or scheduled from another agent ${AGY_SWITCH}.`,
-  caller: `Antigravity works on its own. It can't message or start other sessions ${AGY_SWITCH}.`
-} as const
 
 export function unavailableNote(engine: AgentEngine, reason: EngineUnavailableReason): string {
   return `Note: ${ENGINE_NAME[engine]} isn't available here — ${UNAVAILABLE_WHY[reason]}.`
@@ -111,10 +100,10 @@ function whyText(why: NotStartedWhy): string {
   return `it couldn't start: ${why.message.replace(/\s+/g, ' ').trim().replace(/\.+$/, '')}.`
 }
 
-function recordLine(line: StartResultLine, pulled: boolean): string {
+function recordLine(line: StartResultLine): string {
   switch (line.verb) {
     case 'started':
-      return `Started "${line.title}" as session ${line.childId} (${ENGINE_NAME[line.engine]} · ${line.access}). ${pulled ? pullsBack(line.childId) : REPORTS_BACK}`
+      return `Started "${line.title}" as session ${line.childId} (${ENGINE_NAME[line.engine]} · ${line.access}). ${REPORTS_BACK}`
     case 'here':
       return `Doing it here: "${line.title}". ${DO_IT_HERE}`
     case 'not-started':
@@ -129,9 +118,9 @@ const quoted = (text: string): string =>
     .map((l) => `> ${l}`)
     .join('\n')
 
-export function startResultText(lines: readonly StartResultLine[], notes: readonly string[] = [], pulled = false): string {
+export function startResultText(lines: readonly StartResultLine[], notes: readonly string[] = []): string {
   const briefs = lines.flatMap((l) => (l.verb === 'here' ? [`Brief for "${l.title}":\n${quoted(l.brief)}`] : []))
-  return [[...lines.map((l) => recordLine(l, pulled)), ...notes].join('\n'), ...briefs].join('\n\n')
+  return [[...lines.map(recordLine), ...notes].join('\n'), ...briefs].join('\n\n')
 }
 
 const STARTED_RE = new RegExp(`^Started "([^"]*)" as session (\\S+) \\((${ENGINE_NAMES_RE}) · ([^)]*)\\)\\.`)

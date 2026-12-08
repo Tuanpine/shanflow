@@ -1,15 +1,14 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { AgentEngine, EngineUnavailableReason, ExternalEngine, PlanUsageBucket } from '@shared/protocol'
 import { isExternalEngine } from '@shared/engines'
-import { externalEngine, limitFeed, type Ports, type SessionRef } from '../../ports'
+import { externalEngine, limitFeed, type Ports } from '../../ports'
 
-type EngineGatePorts = Pick<Ports, 'codexEngine' | 'antigravityEngine' | 'planUsageCache' | 'enginePolicy'>
+type EngineGatePorts = Pick<Ports, 'codexEngine' | 'antigravityEngine' | 'planUsageCache'>
 
 export class EngineGate {
   public constructor(private readonly ports: EngineGatePorts) {}
 
-  public async unavailable(engine: AgentEngine, from?: SessionRef): Promise<EngineUnavailableReason | undefined> {
-    if (from && this.ports.enginePolicy?.refusal(from, { engine }, 'start')) return 'not-for-agents'
+  public async unavailable(engine: AgentEngine): Promise<EngineUnavailableReason | undefined> {
     return isExternalEngine(engine) ? this.external(engine) : this.claude()
   }
 

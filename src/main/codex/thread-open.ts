@@ -137,10 +137,20 @@ export class ThreadOpener {
     return !host.stopped()
   }
 
-  private openOrReuse(handle: CodexServerHandle): Promise<ThreadRef> {
+  private async openOrReuse(handle: CodexServerHandle): Promise<ThreadRef> {
     const threadId = resumeThreadOf(this.params)
-    if (threadId !== undefined && this.deps.loaded.has(threadId, handle.generation)) return Promise.resolve({ threadId, fresh: false })
+    if (threadId !== undefined && this.deps.loaded.has(threadId, handle.generation)) return { threadId, fresh: false }
+    if (threadId !== undefined && this.deps.loaded.bare(threadId, handle.generation)) await this.unloadBare(handle, threadId)
     return this.open(handle, threadId)
+  }
+
+  private async unloadBare(handle: CodexServerHandle, threadId: string): Promise<void> {
+    this.deps.loaded.unmark(threadId)
+    try {
+      await handle.rpc.request('thread/unsubscribe', { threadId })
+    } catch (err) {
+      log.warn(`thread/unsubscribe ${threadId} before re-opening it failed: ${err instanceof Error ? err.message : String(err)}`)
+    }
   }
 
   private async open(handle: CodexServerHandle, resumeThreadId: string | undefined, sessionStartSource?: 'clear'): Promise<OpenedThread> {

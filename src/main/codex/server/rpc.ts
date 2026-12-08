@@ -4,6 +4,7 @@ import { dropUnknown, isKnownNotification } from './known-wire'
 import type { M1Method, ParamsOf, ResponseMap } from './methods'
 import type { ServerNotification } from './protocol/ServerNotification'
 import type { ServerRequest } from './protocol/ServerRequest'
+import { REDACTED, REMOTE_REDACTED, type RemoteMethod, type RemoteWire } from './remote-wire'
 
 export interface LineTransport {
   send(line: string): void
@@ -59,6 +60,7 @@ const METHOD_TIMEOUT_MS: Partial<Record<M1Method, number>> = {
   'plugin/installed': 60_000,
   'plugin/install': 120_000
 }
+const REMOTE_TIMEOUT_MS = 10_000
 const OVERLOAD_BACKOFF_MS = [250, 500, 1000]
 const DRAIN_POLL_MS = 25
 
@@ -67,6 +69,7 @@ interface PendingRequest {
   resolve: (result: unknown) => void
   reject: (err: Error) => void
   timer: ReturnType<typeof setTimeout>
+  redacted?: true
 }
 
 type Frame = Record<string, unknown>
@@ -92,19 +95,28 @@ export class RpcConnection {
     transport.onClose((err) => this.close(err ?? new Error('codex app-server closed the connection')))
   }
 
-  public async request<M extends M1Method>(
+  public request<M extends M1Method>(
     method: M,
     params: ParamsOf<M>,
     opts: { timeoutMs?: number } = {}
   ): Promise<ResponseMap[M]> {
     const timeoutMs = opts.timeoutMs ?? METHOD_TIMEOUT_MS[method] ?? this.opts.defaultTimeoutMs ?? DEFAULT_TIMEOUT_MS
-    for (let attempt = 0; ; attempt++) {
+    return this.retrying(method, () => this.send(method, params, timeoutMs)) as Promise<ResponseMap[M]>
+  }
+
+  public requestRemote<M extends RemoteMethod>(method: M, params: RemoteWire[M][0]): Promise<RemoteWire[M][1]> {
+    const redacted = REMOTE_REDACTED.has(method)
+    return this.retrying(method, () => this.send(method, params, REMOTE_TIMEOUT_MS, redacted)) as Promise<RemoteWire[M][1]>
+  }
+
+  private async retrying(method: string, attempt: () => Promise<unknown>): Promise<unknown> {
+    for (let i = 0; ; i++) {
       try {
-        return (await this.send(method, params, timeoutMs)) as ResponseMap[M]
+        return await attempt()
       } catch (err) {
-        const backoffMs = OVERLOAD_BACKOFF_MS[attempt]
+        const backoffMs = OVERLOAD_BACKOFF_MS[i]
         if (!(err instanceof RpcError) || err.code !== SERVER_OVERLOADED || backoffMs === undefined) throw err
-        log.warn(`${method}: server overloaded, retry ${attempt + 1} in ${backoffMs}ms`)
+        log.warn(`${method}: server overloaded, retry ${i + 1} in ${backoffMs}ms`)
         await new Promise((resolve) => setTimeout(resolve, backoffMs))
       }
     }
@@ -153,7 +165,7 @@ export class RpcConnection {
     this.closeListeners.clear()
   }
 
-  private send(method: string, params: unknown, timeoutMs: number): Promise<unknown> {
+  private send(method: string, params: unknown, timeoutMs: number, redacted = false): Promise<unknown> {
     if (this.closedBy) return Promise.reject(new RpcError(SERVER_GONE, `${method}: ${this.closedBy.message}`))
     const id = this.nextId++
     return new Promise((resolve, reject) => {
@@ -161,13 +173,14 @@ export class RpcConnection {
         this.pending.delete(id)
         reject(new RpcError(REQUEST_TIMEOUT, `${method}: no response after ${timeoutMs}ms`))
       }, timeoutMs)
-      this.pending.set(id, { method, resolve, reject, timer })
-      this.write(params === undefined ? { id, method } : { id, method, params })
+      this.pending.set(id, { method, resolve, reject, timer, ...(redacted ? { redacted } : {}) })
+      const frame = params === undefined ? { id, method } : { id, method, params }
+      this.write(frame, redacted && params !== undefined ? { ...frame, params: REDACTED } : frame)
     })
   }
 
-  private write(frame: Frame): void {
-    this.tap('out', frame)
+  private write(frame: Frame, tapped: Frame = frame): void {
+    this.tap('out', tapped)
     this.transport.send(JSON.stringify(frame))
   }
 
@@ -177,7 +190,7 @@ export class RpcConnection {
       log.warn(`dropped an unparseable line (${line.length} chars)`)
       return
     }
-    this.tap('in', frame)
+    this.tap('in', this.redactedReply(frame) ?? frame)
     if (typeof frame.method === 'string') {
       if (frame.id !== undefined) void this.answerServerRequest(frame)
       else if (isKnownNotification(frame.method)) this.dispatchNotification(frame as unknown as ServerNotification)
@@ -195,8 +208,15 @@ export class RpcConnection {
     this.pending.delete(id)
     clearTimeout(p.timer)
     const error = frame.error as { code?: unknown; message?: unknown; data?: unknown } | undefined
-    if (error) p.reject(new RpcError(Number(error.code), String(error.message), error.data))
+    if (error && p.redacted) p.reject(new RpcError(Number(error.code), `${p.method}: ${REDACTED}`))
+    else if (error) p.reject(new RpcError(Number(error.code), String(error.message), error.data))
     else p.resolve(frame.result)
+  }
+
+  private redactedReply(frame: Frame): Frame | undefined {
+    if (typeof frame.method === 'string' || typeof frame.id !== 'number' || !this.pending.get(frame.id)?.redacted) return undefined
+    const error = frame.error as { code?: unknown } | undefined
+    return error ? { id: frame.id, error: { code: error.code, message: REDACTED } } : { id: frame.id, result: REDACTED }
   }
 
   private dispatchNotification(n: ServerNotification): void {

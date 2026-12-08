@@ -23,7 +23,7 @@ export async function openSession(deps: AcpRunDeps, params: StartTurnParams, run
 }
 
 async function openRequestOf(deps: AcpRunDeps, params: StartTurnParams, mode: PermissionMode, signal: AbortSignal): Promise<OpenRequest> {
-  const specs = await deps.appTools.servers(params.sessionId, params.nextStepsOff === true, deps.crossEngine?.() === true)
+  const specs = await deps.appTools.servers(params.sessionId, params.nextStepsOff === true)
   return { cwd: params.cwd, dirs: workspacesOf(params).slice(1), specs, where: deps.where, settings: deps.settings(params), mode, signal }
 }
 

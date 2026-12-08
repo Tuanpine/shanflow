@@ -71,7 +71,7 @@ export function WorktreeRow({
   renderSession: (s: Session, level: number) => React.ReactNode
   dnd: GroupDnd
 }) {
-  const collapsed = useStore((s) => !!s.groupCollapsed[worktree.path])
+  const collapsed = useStore((s) => !s.sidebarFilter?.trim() && !!s.groupCollapsed[worktree.path])
   const toggleCollapsed = useStore((s) => s.toggleGroupCollapsed)
   const openNewIn = useStore((s) => s.openNewIn)
   const [menu, setMenu] = useState<MenuPos | null>(null)

@@ -10,6 +10,9 @@ export type NavRow = { sessionId: string; anchor?: number; ordinal?: number }
 
 const PASSAGES_FOLDED = 2
 
+export const sessionFact = (project: string | undefined, s: Session): string =>
+  [project, s.archived && 'archived', relTime(s.lastActiveAt)].filter(Boolean).join(' · ')
+
 export const visiblePassages = (hit: SearchHit, isOpen: boolean) =>
   isOpen ? hit.passages : hit.passages.slice(0, PASSAGES_FOLDED)
 
@@ -33,6 +36,7 @@ function highlight(text: string, q: string): ReactNode[] {
 export function HitCard({
   hit,
   session,
+  project,
   status,
   isOpen,
   marked,
@@ -44,6 +48,7 @@ export function HitCard({
 }: {
   hit: SearchHit
   session: Session
+  project: string | undefined
   status: SessionStatus
   isOpen: boolean
   marked: boolean
@@ -61,11 +66,7 @@ export function HitCard({
         <span className={`s-dot ${dotClass(status)}`} />
         <b>{session.title}</b>
         {marked && <EngineMark engine={sessionEngine(session)} className="h-eng" />}
-        {session.archived && <span className="arch">Archived</span>}
-        <span className="nm">
-          {hit.matches} match{hit.matches === 1 ? '' : 'es'}
-        </span>
-        <span className="when">{relTime(session.lastActiveAt)}</span>
+        <span className="fact">{sessionFact(project, session)}</span>
       </button>
       {visible.map((p, i) => (
         <button
@@ -79,7 +80,7 @@ export function HitCard({
       ))}
       {!isOpen && folded > 0 && (
         <button className="more" onClick={onExpand}>
-          + {folded} more match{folded === 1 ? '' : 'es'}
+          {folded} more match{folded === 1 ? '' : 'es'}
         </button>
       )}
       {isOpen && hit.matches > hit.passages.length && (

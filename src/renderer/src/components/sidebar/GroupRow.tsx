@@ -119,7 +119,7 @@ export function GroupRow({
 }) {
   const renameGroup = useStore((s) => s.renameGroup)
   const [editName, setEditName] = useState(false)
-  const collapsed = useStore((s) => !!s.groupCollapsed[group.id])
+  const collapsed = useStore((s) => !s.sidebarFilter?.trim() && !!s.groupCollapsed[group.id])
   const toggleCollapsed = useStore((s) => s.toggleGroupCollapsed)
   const [menu, setMenu] = useState<MenuPos | null>(null)
   const openNewIn = useStore((s) => s.openNewIn)

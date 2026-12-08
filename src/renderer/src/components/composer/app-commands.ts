@@ -44,6 +44,7 @@ const CLAUDE: readonly AgentEngine[] = ['claude']
 const PLANS: readonly AgentEngine[] = enginesWith((c) => c.modes.includes('plan'))
 const EFFORTS: readonly AgentEngine[] = enginesWith((c) => c.efforts.length > 0)
 const LISTS: readonly AgentEngine[] = enginesWith((c) => c.lists !== 'none')
+const REMOTE: readonly AgentEngine[] = enginesWith((c) => c.remote !== false)
 
 const command = (id: string) => (): void => void runCommand(id)
 const settings = (tab: SettingsTab) => ({ s }: AppCommandCtx): void => s.openSettings(tab)
@@ -188,7 +189,7 @@ export const APP_COMMANDS: AppCommand[] = [
   { name: 'review', description: 'Code review', engines: ALL, newView: false, run: ({ s }) => s.requestComposer('review') },
   { name: 'copy', description: 'Copy the last answer', engines: ALL, newView: false, run: copyLastAnswer },
   { name: 'plugin', aliases: ['plugins', 'marketplace'], description: 'Plugins', engines: LISTS, newView: true, run: ({ s, engine, sessionId }) => s.openPlugins({ engine, ...(sessionId ? { sessionId } : {}) }) },
-  { name: 'remote-control', aliases: ['rc'], description: 'Remote control', engines: CLAUDE, newView: false, run: ({ s }) => s.openRemoteControl() },
+  { name: 'remote-control', aliases: ['rc'], description: 'Remote control', engines: REMOTE, newView: false, run: ({ s }) => s.openRemoteControl() },
   { name: 'tasks', aliases: ['bashes'], description: 'Background tasks', engines: ALL, newView: false, run: ({ s }) => s.focusBackgroundTasks() },
   { name: 'workflows', description: 'The current workflow run', engines: CLAUDE, newView: false, run: ({ s, sessionId }) => openWorkflow(s, sessionId!) },
   { name: 'help', aliases: ['keybindings'], description: 'Keyboard shortcuts', engines: ALL, newView: true, run: command('shortcuts') },

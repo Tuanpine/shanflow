@@ -1,26 +1,21 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useStore, relTime } from '../store'
+import { useStore } from '../store'
 import { shownStatuses } from '../store/session-status'
 import { asSessionId, type SearchHit } from '@shared/protocol'
 import { sessionEngine } from '@shared/codex'
-import type { SearchPlacement } from '../store/slices/search'
-import { HitCard, visiblePassages, type NavRow } from './history/HitCard'
+import { HitCard, sessionFact, visiblePassages, type NavRow } from './history/HitCard'
 import { EngineMark, useEngineMarks } from './engines/EngineMark'
-import { RiskStrip } from './history/RiskStrip'
 import { ScopeMenu } from './history/ScopeMenu'
 import { ArrangeMenu } from './history/ArrangeMenu'
-import { VmMenu, type VmRung } from './lib/VmMenu'
-import { PLACEMENT_LABEL } from './lib/placement/mode'
-import { switcherTitle } from './lib/placement/PlacementSwitcher'
 import { dotClass } from './lib/presence'
 import { Search } from './icons'
 import { trace } from './lib/trace'
 import { isComposing } from './lib/keyboard'
-import { keyText } from './lib/chords'
-import { ENTER, ESC, upDownText } from './lib/keyHint'
 import { useMeasuredRowHeight, useRowWindow } from './lib/useRowWindow'
 import { FactDot } from './lib/FactDot'
+import { useListCursor } from './lib/useListCursor'
+import { revealOpened } from './sidebar/revealSession'
 
 const PROBE = {
   position: 'absolute',
@@ -30,30 +25,10 @@ const PROBE = {
 
 const nav = trace('nav')
 
-function PlacementSwitcher() {
-  const placement = useStore((s) => s.searchPlacement)
-  const setPlacement = useStore((s) => s.setSearchPlacement)
-  const modes = ['popover', 'float', 'full'] as const
-  const rungs: VmRung[] = modes.map((p) => ({
-    id: p,
-    label: PLACEMENT_LABEL[p],
-    checked: placement === p
-  }))
-  return (
-    <VmMenu
-      current={placement}
-      rungs={rungs}
-      title={switcherTitle([...modes])}
-      label="Search placement"
-      onPick={(id) => setPlacement(id as SearchPlacement)}
-    />
-  )
-}
-
 const isListKey = (e: React.KeyboardEvent): boolean =>
   (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') && !e.defaultPrevented && !isComposing(e)
 
-export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover' }) {
+export function History() {
   const projects = useStore((s) => s.projects)
   const activeWorkspaceId = useStore((s) => s.activeWorkspaceId)
   const allSessions = useStore((s) => s.sessions)
@@ -77,6 +52,7 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
     () => projects.filter((p) => p.workspaceId === activeWorkspaceId),
     [projects, activeWorkspaceId]
   )
+  const wsIds = useMemo(() => wsProjects.map((p) => p.id), [wsProjects])
   const projectNameMap = useMemo(
     () => new Map<string, string>(wsProjects.map((p) => [p.id, p.name])),
     [wsProjects]
@@ -89,6 +65,8 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
   }, [allSessions, archivedSessions, wsProjects])
   const poolProjectCount = new Set(pool.map((s) => s.projectId)).size
 
+  useEffect(() => void window.api.warmSearch({ projectIds: wsIds }).catch(() => undefined), [wsIds])
+
   const [hits, setHits] = useState<SearchHit[] | null>(null)
   const [elsewhere, setElsewhere] = useState(false)
   const seq = useRef(0)
@@ -99,19 +77,16 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
       return
     }
     const mine = ++seq.current
-    const scope = sessionPick
-      ? { sessionId: sessionPick }
-      : ticks.length
-        ? { projectIds: ticks }
-        : undefined
+    const picked = sessionPick ? { sessionId: sessionPick } : ticks.length ? { projectIds: ticks } : undefined
+    const scope = picked ?? { projectIds: wsIds }
     const t = setTimeout(() => {
       window.api
         .searchSessions(q, scope)
         .then(async (res) => {
           if (seq.current !== mine) return
           setHits(res)
-          if (!res.length && scope) {
-            const wide = await window.api.searchSessions(q).catch(() => [])
+          if (!res.length && picked) {
+            const wide = await window.api.searchSessions(q, { projectIds: wsIds }).catch(() => [])
             if (seq.current === mine) setElsewhere(wide.length > 0)
           } else setElsewhere(false)
         })
@@ -120,7 +95,7 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
         })
     }, 250)
     return () => clearTimeout(t)
-  }, [q, sessionPick, ticks])
+  }, [q, sessionPick, ticks, wsIds])
 
   const byId = useMemo(() => new Map(pool.map((s) => [s.id, s])), [pool])
   const joined = (hits ?? []).flatMap((h) => {
@@ -172,31 +147,30 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
         }))
       )
     : recents.map((s) => ({ sessionId: s.id }))
-  const [cursor, setCursor] = useState(0)
-  useEffect(() => setCursor(0), [q, hits, sessionPick, ticks, arrange])
-  const cur = Math.min(cursor, Math.max(0, navRows.length - 1))
-  const selKey = navRows[cur]
-    ? `${navRows[cur].sessionId}:${navRows[cur].anchor ?? 'row'}`
-    : null
+  const rowKey = (r: NavRow): string => `${r.sessionId}:${r.anchor ?? 'row'}`
+  const cursor = useListCursor(navRows.map(rowKey))
+  useEffect(() => cursor.select(null), [q, hits, sessionPick, ticks, arrange])
+  const cur = Math.max(0, cursor.index)
+  const selKey = navRows[cur] ? rowKey(navRows[cur]) : null
 
   const openNav = (row: NavRow): void => {
     if (row.anchor !== undefined) {
       nav('search-open-at', { sessionId: row.sessionId, anchor: row.anchor })
-      void openAtPassage(row.sessionId, row.anchor, row.ordinal ?? 0)
+      void openAtPassage(row.sessionId, row.anchor, row.ordinal ?? 0).then(() => revealOpened(row.sessionId))
     } else {
       nav('search-open', { sessionId: row.sessionId })
-      void openSearchHit(row.sessionId)
+      void openSearchHit(row.sessionId).then(() => revealOpened(row.sessionId))
     }
   }
   const openFirst = (hit: SearchHit): void => {
     nav('search-open-first', { sessionId: hit.sessionId })
-    void openAtPassage(hit.sessionId, hit.passages[0]?.anchor ?? 0, 0)
+    void openAtPassage(hit.sessionId, hit.passages[0]?.anchor ?? 0, 0).then(() => revealOpened(hit.sessionId))
   }
 
   const onListKey = (e: React.KeyboardEvent<HTMLElement>): void => {
     if (!isListKey(e)) return
     const t = e.target as HTMLElement
-    if (t.closest('.dd, .vm')) return
+    if (t.closest('.dd')) return
     const inHero = !!t.closest('.search-field')
     if (!inHero && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
     if (!navRows.length) return
@@ -211,7 +185,7 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
     }
     e.preventDefault()
     if (inHero) e.currentTarget.focus({ preventScroll: true })
-    setCursor(e.key === 'ArrowDown' ? Math.min(cur + 1, navRows.length - 1) : Math.max(cur - 1, 0))
+    cursor.to(e.key === 'ArrowDown' ? Math.min(cur + 1, navRows.length - 1) : Math.max(cur - 1, 0))
   }
 
   useEffect(() => {
@@ -228,14 +202,14 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
       document
         .querySelector('.search-surface .passage.sel, .search-surface .recent-row.sel')
         ?.scrollIntoView({ block: 'nearest' })
-  }, [selKey])
+  }, [selKey, cur])
 
   const scopeName = sessionPick
     ? (byId.get(asSessionId(sessionPick))?.title ?? 'this session')
     : ticks.map((id) => projectNameMap.get(id) ?? '—').join(' · ')
 
   return (
-    <div className={`search-surface host-${host}`} tabIndex={-1} onKeyDown={onListKey}>
+    <div className="search-surface" tabIndex={-1} onKeyDown={onListKey}>
       <div className="searchbody">
         <div className="searchcol">
           <div className="search-head">
@@ -257,7 +231,6 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
                 }}
               />
             </div>
-            <PlacementSwitcher />
           </div>
 
           {q ? (
@@ -269,21 +242,16 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
               data-va-src-hint="session · passage"
             >
               <div className="controls">
-                <div className="set">
-                  <span className="lbl">Scope</span>
-                  <ScopeMenu
-                    pool={pool}
-                    projects={wsProjects}
-                    ticks={ticks}
-                    sessionPick={sessionPick}
-                    onChange={setScope}
-                  />
-                </div>
-                {hits != null && (
+                <ScopeMenu
+                  pool={pool}
+                  projects={wsProjects}
+                  ticks={ticks}
+                  sessionPick={sessionPick}
+                  onChange={setScope}
+                />
+                {shown.length > 0 && (
                   <span className="count">
-                    {totalMatches} match{totalMatches === 1 ? '' : 'es'}
-                    <FactDot />
-                    {shown.length} session
+                    {totalMatches} match{totalMatches === 1 ? '' : 'es'} in {shown.length} session
                     {shown.length === 1 ? '' : 's'}
                   </span>
                 )}
@@ -305,6 +273,7 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
                       key={session.id}
                       hit={hit}
                       session={session}
+                      project={projectNameMap.get(session.projectId)}
                       status={statuses[session.id] ?? session.status}
                       isOpen={expanded.has(hit.sessionId)}
                       marked={marked}
@@ -327,9 +296,7 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
                     <p className="degrade-msg">
                       No matches for <b>“{q}”</b> in <b>{scopeName}</b>.
                     </p>
-                    <div className="degrade-meta">
-                      the query matches elsewhere — widen the scope to see them
-                    </div>
+                    <div className="degrade-meta">It matches in other projects.</div>
                     <div className="degrade-act">
                       <button className="degrade-link" onClick={() => setScope([], null)}>
                         Search all projects
@@ -348,7 +315,7 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
                       No matches for <b>“{q}”</b> in any session.
                     </p>
                     <div className="degrade-meta">
-                      searched {pool.length} session{pool.length === 1 ? '' : 's'} across{' '}
+                      Searched {pool.length} session{pool.length === 1 ? '' : 's'} in{' '}
                       {poolProjectCount} project{poolProjectCount === 1 ? '' : 's'}
                     </div>
                     <div className="degrade-act">
@@ -366,14 +333,7 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
             <div className="recents">
               <div className="controls">
                 <span className="lbl">Recent sessions</span>
-                <span className="count">
-                  {recents.length} session{recents.length === 1 ? '' : 's'}
-                  <FactDot />
-                  {poolProjectCount}{' '}
-                  project{poolProjectCount === 1 ? '' : 's'}
-                </span>
               </div>
-              <RiskStrip sessions={recents} />
               {recents.length === 0 ? (
                 <p className="hist-empty">No sessions yet — start one from New session.</p>
               ) : (
@@ -394,8 +354,7 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
                         <span className={`s-dot ${dotClass(statuses[s.id] ?? s.status)}`} />
                         <b>{s.title}</b>
                         {marked && <EngineMark engine={sessionEngine(s)} className="h-eng" />}
-                        <span className="proj">{projectNameMap.get(s.projectId)}</span>
-                        <span className="when">{relTime(s.lastActiveAt)}</span>
+                        <span className="when">{sessionFact(projectNameMap.get(s.projectId), s)}</span>
                       </button>
                     )
                   })}
@@ -407,39 +366,6 @@ export function History({ host = 'full' }: { host?: 'full' | 'float' | 'popover'
         </div>
       </div>
 
-      <footer className="search-keys" aria-hidden="true">
-        {q && hits != null && shown.length > 0 && (
-          <div className="keyset">
-            <span>
-              <kbd>{upDownText()}</kbd> passage
-            </span>
-            <span>
-              <kbd>{keyText(ENTER)}</kbd> opens the thread at it
-            </span>
-            <span>
-              <kbd>{keyText(ESC)}</kbd> clears
-            </span>
-          </div>
-        )}
-        {q && hits != null && shown.length === 0 && (
-          <div className="keyset">
-            <span>
-              <kbd>{keyText(ESC)}</kbd> clears
-            </span>
-          </div>
-        )}
-        {!q && (
-          <div className="keyset">
-            <span>
-              <kbd>{upDownText()}</kbd> session
-            </span>
-            <span>
-              <kbd>{keyText(ENTER)}</kbd> opens it
-            </span>
-            <span>type to search every session</span>
-          </div>
-        )}
-      </footer>
     </div>
   )
 }

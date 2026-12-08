@@ -5,7 +5,6 @@ import { TerminalToolGlyph } from '../../icons'
 import { RowTrash } from '../../lib/RowTrash'
 import type { ShellState } from './shellState'
 import { WorktreeTag } from './WorktreeTag'
-import { EqBars } from '../../agents/bgGlyphs'
 
 export function TermRow({
   info,
@@ -35,8 +34,8 @@ export function TermRow({
         if (e.key === 'Enter' || e.key === ' ') onOpen()
       }}
     >
-      <span className="t-ic" aria-hidden="true">
-        {state === 'running' ? <EqBars /> : <TerminalToolGlyph />}
+      <span className={`t-ic${state === 'running' ? ' live' : ''}`} aria-hidden="true">
+        <TerminalToolGlyph />
       </span>
       <RenameableName
         name={info.name}

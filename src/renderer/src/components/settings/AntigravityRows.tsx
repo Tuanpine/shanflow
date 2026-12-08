@@ -1,11 +1,10 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { EngineAuth } from '@shared/protocol'
 import { useStore } from '../../store'
-import { AGY_CROSS_ENGINE_COPY, AGY_INSTALL_URL } from '../engines/engine-copy'
+import { AGY_INSTALL_URL } from '../engines/engine-copy'
 import { engineReason, engineStateWord } from '../engines/engine-words'
 import { payLong } from '../engines/pay-line'
 import { CheckAgain, Row } from './CodexRows'
-import { CascadeNote, SetGroup, SettingRow, Switch } from './controls'
 
 export function AgyStatusRow({ auth }: { auth: EngineAuth }) {
   return (
@@ -71,17 +70,5 @@ export function AgyCliRow({ auth }: { auth: EngineAuth }) {
       teach={`Google’s \`agy\`, at ${binary.path}`}
       ctl={<span className="prov-state">installed · {binary.version}</span>}
     />
-  )
-}
-
-export function CrossEngineRow() {
-  const on = useStore((s) => s.agyCrossEngine)
-  const setOn = useStore((s) => s.setAgyCrossEngine)
-  return (
-    <SetGroup label="Advanced">
-      <SettingRow label="Other agents" teach={AGY_CROSS_ENGINE_COPY.teach} consq={AGY_CROSS_ENGINE_COPY.risk}>
-        <Switch ariaLabel="Let other agents reach Antigravity" on={on} onChange={setOn} />
-      </SettingRow>
-    </SetGroup>
   )
 }

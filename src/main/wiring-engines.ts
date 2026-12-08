@@ -13,7 +13,7 @@ import {
   type PlanUsageMemory
 } from './agent-adapter'
 import {
-  CODEX_CLIENT_NAME,
+  codexClientName,
   CodexDownloads,
   CodexEngine,
   CodexEngineMcpRoster,
@@ -54,14 +54,17 @@ export type EnginePorts = Pick<
   | 'mcpRosters'
   | 'enginePalette'
   | 'enginePlugins'
-  | 'enginePolicy'
 >
 
 export function wireEngines(deps: EngineWiringDeps): { turns: AgentTurns; ports: EnginePorts } {
   const { stores, appTools, claudeTranscripts } = deps
   const claudeRuns = { planUsage: deps.planUsage }
   const codex = new CodexEngine({
-    clientInfo: { name: CODEX_CLIENT_NAME, title: app.getName(), version: app.getVersion() },
+    clientInfo: { name: codexClientName(!app.isPackaged), title: app.getName(), version: app.getVersion() },
+    remoteIntent: {
+      get: () => stores.settings.getSettings().codexRemoteControl !== false,
+      set: (on) => void stores.settings.saveSettings({ codexRemoteControl: on })
+    },
     interruptedPartials: getInterruptedPartials,
     answeredQuestions: getAnsweredQuestions,
     binarySetting: () => stores.settings.getSettings().codexBinaryPath,
@@ -80,8 +83,7 @@ export function wireEngines(deps: EngineWiringDeps): { turns: AgentTurns; ports:
     appVersion: app.getVersion(),
     env: agyEnv,
     appTools,
-    answeredQuestions: getAnsweredQuestions,
-    appSettings: () => stores.settings.getSettings()
+    answeredQuestions: getAnsweredQuestions
   })
   const turns: AgentTurns = {
     startTurn: routeStartTurn((p) => startTurn(p, claudeRuns), codex.startTurn.bind(codex), { antigravity: agy.startTurn.bind(agy) }),
@@ -104,7 +106,6 @@ export function wireEngines(deps: EngineWiringDeps): { turns: AgentTurns; ports:
     }),
     codexEngine: codex,
     antigravityEngine: agy,
-    enginePolicy: agy.policy,
     crossAgents: { claude: claudeCrossAgents, codex, antigravity: agy },
     usageTurns: { codex: codexTurnWorkStore, antigravity: agy.records },
     mcpRosters: {

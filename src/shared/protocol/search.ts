@@ -17,3 +17,8 @@ export interface SearchHit {
   passages: SearchPassage[]
   matches: number
 }
+
+export interface SearchApi {
+  searchSessions(query: string, scope?: SearchScope): Promise<SearchHit[]>
+  warmSearch(scope?: SearchScope): Promise<void>
+}

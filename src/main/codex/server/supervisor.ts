@@ -46,6 +46,7 @@ export interface SupervisorDeps {
   onServerRequest: ServerRequestHandler
   spawn?: ((spec: CodexLaunchSpec) => SpawnedServer) | undefined
   wireTap?: WireTap | undefined
+  experimental?: (() => boolean) | undefined
 }
 
 export interface CodexServerHandle {
@@ -55,6 +56,7 @@ export interface CodexServerHandle {
   readonly generation: number
   readonly binary?: string | undefined
   readonly source?: BinarySource | undefined
+  readonly experimental?: boolean | undefined
 }
 
 export interface ServerExit {
@@ -65,8 +67,7 @@ export interface ServerExit {
   crashed?: true
 }
 
-const STARTUP_RACE_EXIT_CODE = 1
-const STARTUP_EXIT_WAIT_MS = 1_000
+const STARTUP_RACE_EXIT_CODE = 1, STARTUP_EXIT_WAIT_MS = 1_000
 const STOP_SIGTERM_AFTER_MS = 2_000
 const STOP_SIGKILL_AFTER_MS = 4_000
 const QUIT_GRACE_MS = 2_000
@@ -177,14 +178,15 @@ export class CodexSupervisor {
   private async launch(spec: CodexLaunchSpec): Promise<CodexServerHandle> {
     if (this.disposed) throw shuttingDown()
     const live = this.spawnLive(spec)
+    const experimental = this.deps.experimental?.() === true
     try {
-      const init = await live.rpc.request('initialize', this.initializeParams())
+      const init = await live.rpc.request('initialize', this.initializeParams(experimental))
       const version = this.acceptedVersion(init.userAgent, spec)
       if (this.disposed) throw shuttingDown()
       live.rpc.notify('initialized')
       live.phase = 'ready'
-      const { binary, source } = spec
-      this.handle = { rpc: live.rpc, pid: live.server.pid, version, generation: live.generation, binary, source }
+      const { binary, source } = spec, flags = experimental ? { experimental } : {}
+      this.handle = { rpc: live.rpc, pid: live.server.pid, version, generation: live.generation, binary, source, ...flags }
       const facts = `pid ${live.server.pid}, generation ${live.generation}, tested ${CODEX_TESTED_MAX}, skew ${versionSkew(version)}`
       log.info(`codex app-server ${version} ready (${facts})`)
       return this.handle
@@ -205,11 +207,11 @@ export class CodexSupervisor {
     return live
   }
 
-  private initializeParams(): InitializeParams {
+  private initializeParams(experimental: boolean): InitializeParams {
     return {
       clientInfo: { ...this.deps.clientInfo },
       capabilities: {
-        experimentalApi: false,
+        experimentalApi: experimental,
         requestAttestation: false,
         optOutNotificationMethods: [...OPT_OUT_NOTIFICATIONS]
       }

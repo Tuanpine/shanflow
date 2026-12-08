@@ -45,7 +45,6 @@ export const escLadder: Array<(s: AppState, e: KeyboardEvent) => boolean> = [
   (s, e) => !!s.glance && !s.commandPalette && closed(e, 'closeGlance', s.closeGlance),
   (s, e) => s.commandPalette && closed(e, 'closeCommandPalette', s.closeCommandPalette),
   (s, e) => !!s.magnify && closed(e, 'closeMagnify', s.closeMagnify),
-  (s, e) => !!s.searchOverlay && closed(e, 'closeSearchOverlay', s.closeSearchOverlay),
   (s, e) => s.settingsOpen && closed(e, 'closeSettings', s.closeSettings),
   (s, e) => !!s.focusedPeerId && closed(e, 'closeFocusedConv', s.closeFocusedConv),
   (s, e) => {

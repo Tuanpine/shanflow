@@ -12,6 +12,7 @@ import { paletteGroups, SCOPES, type Lists, type Scope } from './palette/groups'
 import { PaletteRow, ScopePills } from './palette/PaletteRow'
 import type { Row } from './palette/commandRows'
 import { escTailTakes } from './lib/overlay/escape'
+import { useListCursor } from './lib/useListCursor'
 import { PaletteIcon } from './palette/icons'
 import { filesRoot } from '../store/files-root'
 import { usage } from '../usage'
@@ -81,22 +82,24 @@ function Palette(): React.JSX.Element {
   const scope = useStore((s) => s.paletteScope)
   const setScope = useStore((s) => s.setPaletteScope)
   const [query, setQuery] = useState('')
-  const [sel, setSel] = useState(0)
   const listRef = useRef<HTMLDivElement>(null)
   const lists = useLists(useFoundFiles(query, scope), query, useGitFiles())
   const groups = useMemo(() => paletteGroups(query.trim().toLowerCase(), scope, lists), [query, scope, lists])
   const hits = groups.flatMap((g) => g.hits)
+  const cursor = useListCursor(hits.map((h) => h.row.id))
+  const sel = cursor.index
+  const selId = hits[sel]?.row.id
 
   useEffect(() => {
     log('open', { sessionId: useStore.getState().activeId })
   }, [])
   useEffect(() => {
-    setSel(0)
+    cursor.select(null)
     listRef.current?.scrollTo?.({ top: 0 })
   }, [query, scope])
   useEffect(() => {
     listRef.current?.querySelector('.k-row.sel')?.scrollIntoView({ block: 'nearest' })
-  }, [sel])
+  }, [selId, sel])
 
   const commit = (i: number): void => {
     const row = hits[i]?.row
@@ -119,12 +122,9 @@ function Palette(): React.JSX.Element {
     const at = SCOPES.findIndex((x) => x.id === scope)
     setScope(SCOPES[(at + dir + SCOPES.length) % SCOPES.length]!.id)
   }
-  const step = (dir: 1 | -1): void => {
-    if (hits.length) setSel((v) => (v + dir + hits.length) % hits.length)
-  }
   const KEYS: Record<string, (e: React.KeyboardEvent) => void> = {
-    ArrowDown: () => step(1),
-    ArrowUp: () => step(-1),
+    ArrowDown: () => cursor.step(1),
+    ArrowUp: () => cursor.step(-1),
     Enter: () => commit(sel),
     Escape: (e) => (scope !== 'all' ? setScope('all') : escTailTakes(e) || close()),
     Tab: (e) => cycle(e.shiftKey ? -1 : 1)
@@ -173,7 +173,7 @@ function Palette(): React.JSX.Element {
               </div>
               {g.hits.map((h) => {
                 const i = n++
-                return <PaletteRow key={h.row.id} h={h} i={i} sel={i === sel} onPoint={() => setSel(i)} onRun={() => commit(i)} />
+                return <PaletteRow key={h.row.id} h={h} i={i} sel={i === sel} onPoint={() => cursor.select(h.row.id)} onRun={() => commit(i)} />
               })}
             </Fragment>
           ))}

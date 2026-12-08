@@ -54,6 +54,7 @@ export interface EngineCapabilities {
   nests: boolean
   subAgents: boolean
   idleCompact: boolean
+  remote: 'claude-bridge' | 'codex-env' | false
 }
 
 export interface EngineDownload {

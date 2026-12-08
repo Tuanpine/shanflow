@@ -100,7 +100,6 @@ export interface SettingsSlice {
   codexThinking: ThinkingMode
   antigravityModel?: ModelId | undefined
   antigravityThinking?: ThinkingMode | undefined
-  agyCrossEngine: boolean
   outputStyle: string
   notifyOnNeedsYou: boolean
   notifyOnTurnEnd: boolean
@@ -116,7 +115,6 @@ export interface SettingsSlice {
   setCodexThinking(thinking: ThinkingMode): void
   setAntigravityModel(model: ModelId): void
   setAntigravityThinking(thinking: ThinkingMode): void
-  setAgyCrossEngine(on: boolean): void
   setOutputStyle(style: string): void
   listOutputStyles(sessionId: string): Promise<string[]>
   refreshAccount(): Promise<void>
@@ -176,7 +174,6 @@ export const createSettingsSlice: Slice<SettingsSlice> = (set, get) => ({
   setNewOpts: (patch) => set((s) => ({ newOpts: { ...s.newOpts, ...patch } })),
   codexModel: CODEX_DEFAULT_MODEL,
   codexThinking: CODEX_DEFAULT_THINKING,
-  agyCrossEngine: true,
   outputStyle: '',
   notifyOnNeedsYou: true,
   notifyOnTurnEnd: false,
@@ -210,10 +207,6 @@ export const createSettingsSlice: Slice<SettingsSlice> = (set, get) => ({
     if (isWorkflowTier(antigravityThinking)) return
     set({ antigravityThinking })
     bestEffort(api.saveSettings({ antigravityThinking }), 'saveSettings')
-  },
-  setAgyCrossEngine: (agyCrossEngine) => {
-    set({ agyCrossEngine })
-    bestEffort(api.saveSettings({ agyCrossEngine }), 'saveSettings')
   },
   setOutputStyle: (outputStyle) => {
     set({ outputStyle })

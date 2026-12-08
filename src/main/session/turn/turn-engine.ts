@@ -146,6 +146,12 @@ export class TurnEngine {
     return this.dispatch.runCommand(sessionId, command)
   }
 
+  public attachTurn(sessionId: string, turnId: string): boolean {
+    if (this.liveRun(sessionId) ?? this.parkedRun(sessionId)) return false
+    this.runner.attachTurn(sessionId, turnId)
+    return true
+  }
+
   runTurn(sessionId: string, prompt: string, perCall: OptionOverrides, images?: PromptImage[]): void {
     this.runner.runTurn({ sessionId, prompt, perCall, images })
   }

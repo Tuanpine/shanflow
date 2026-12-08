@@ -50,7 +50,8 @@ export const ENGINES: Readonly<Record<AgentEngine, EngineEntry>> = {
       schedules: true,
       nests: true,
       subAgents: true,
-      idleCompact: true
+      idleCompact: true,
+      remote: 'claude-bridge'
     }
   },
   codex: {
@@ -74,7 +75,8 @@ export const ENGINES: Readonly<Record<AgentEngine, EngineEntry>> = {
       schedules: true,
       nests: true,
       subAgents: true,
-      idleCompact: false
+      idleCompact: false,
+      remote: 'codex-env'
     }
   },
   antigravity: {
@@ -98,7 +100,8 @@ export const ENGINES: Readonly<Record<AgentEngine, EngineEntry>> = {
       schedules: true,
       nests: true,
       subAgents: true,
-      idleCompact: false
+      idleCompact: false,
+      remote: false
     }
   }
 }
@@ -139,6 +142,8 @@ export function isClaudeSession(s: EngineFacts): boolean {
 }
 
 export const capsOf = (e: AgentEngine): EngineCapabilities => ENGINES[e].capabilities
+
+export const offersRemote = (s: EngineFacts): boolean => capsOf(sessionEngine(s)).remote !== false
 
 export const planAllowed = (e: AgentEngine): boolean => capsOf(e).modes.includes('plan')
 

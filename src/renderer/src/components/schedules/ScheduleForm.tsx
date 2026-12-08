@@ -96,7 +96,7 @@ function useFormModel(form: ScheduleFormState, view: ScheduleView | undefined): 
 
 function overlayAbove(e: globalThis.KeyboardEvent): boolean {
   const s = useStore.getState()
-  if (s.quitSheet || s.commandPalette || s.settingsOpen || s.searchOverlay || s.mcpOpen || s.glance) return true
+  if (s.quitSheet || s.commandPalette || s.settingsOpen || s.mcpOpen || s.glance) return true
   const menu = e.key === 'Escape' ? '.rail-menu.sch-menu' : '.rail-menu.sch-menu:not(.tpop)'
   return !!document.querySelector(menu) || document.querySelectorAll('.exit-scrim').length > 1
 }

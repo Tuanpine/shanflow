@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { AgentEvent } from '@shared/protocol'
+import { logger } from '../platform/logger'
 import type { StartTurnParams } from '../ports'
 import type { RequestsHost, SteerHost, SubAgentsHost, SubAgentsPort } from './features'
 import type { LiveNormalizer } from './normalize'
@@ -125,5 +126,13 @@ export function subAgentsHost(core: RunCore, stopSubtree: SubAgentsHost['stopSub
     latched: () => core.flags().latched,
     liveChildTurns: () => core.frames().childTurns(),
     stopSubtree
+  }
+}
+
+export function guarded(sessionId: string, callback: string, call: () => void): void {
+  try {
+    call()
+  } catch (err) {
+    logger('codex/turn').error(`[${sessionId.slice(0, 8)}] ${callback} threw`, err)
   }
 }

@@ -120,6 +120,25 @@ export class TurnRunner {
     this.installDoneChain(sessionId, run)
   }
 
+  public attachTurn(sessionId: string, turnId: string): void {
+    const session = requireSession(this.ports, sessionId)
+    const config = this.config.resolveTurnConfig(session, {})
+    this.beginTurn(session, { prompt: '', perCall: {}, autoContinued: false }, config.model, turnConfigFingerprint(config))
+    const run = this.ports.agent.startTurn({
+      ...config,
+      ...this.parts.callbacks.forSession(sessionId, session.projectPath, undefined, { foreign: true }),
+      sessionId,
+      prompt: '',
+      sessionName: session.title,
+      resume: session.agentSessionId,
+      attach: { turnId }
+    })
+    this.idlePark.clearIdleDefer(sessionId)
+    this.registry.setRun(sessionId, run)
+    this.registry.advance(sessionId, 'start')
+    this.installDoneChain(sessionId, run)
+  }
+
   private beginTurn(session: Session, ctx: TurnCtx, model: ModelId, fingerprint: string): void {
     this.registry.setCtx(session.id, ctx)
     this.idlePark.ends.forget(session.id)

@@ -38,7 +38,7 @@ export const ReportTurn = memo(function ReportTurn({ item }: { item: UserItem })
   )
 })
 
-export function ReportLine({ row, at }: { row: ChildReportRow; at: number | undefined }) {
+function ReportLine({ row, at }: { row: ChildReportRow; at: number | undefined }) {
   const listed = useStore((s) => s.sessions.some((x) => x.id === row.childId))
   const openSession = useStore((s) => s.openSession)
   const [open, setOpen] = useState(false)

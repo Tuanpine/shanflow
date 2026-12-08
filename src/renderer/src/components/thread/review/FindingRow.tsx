@@ -81,8 +81,10 @@ export function FindingRow({
           {item.priority !== undefined && (
             <span className={`cr-p${item.priority === 0 ? ' p0' : ''}`}>{PRIORITY_WORDS[item.priority]}</span>
           )}
-          <span className="cr-tt">{item.title}</span>
-          {note && <span className="cr-st"> · {note}</span>}
+          <span className="cr-tx">
+            <span className="cr-tt">{item.title}</span>
+            {note && <span className="cr-st"> · {note}</span>}
+          </span>
         </span>
         <FindingLink place={item} away={away} />
       </div>

@@ -51,12 +51,12 @@ export type Density = 'comfortable' | 'compact'
 
 export interface EngineSettings {
   codexBinaryPath?: string | undefined
+  codexRemoteControl?: boolean | undefined
   claudeAiConnectors?: boolean | undefined
   codexModel?: ModelId | undefined
   codexThinking?: ThinkingMode | undefined
   antigravityModel?: ModelId | undefined
   antigravityThinking?: ThinkingMode | undefined
-  agyCrossEngine?: boolean | undefined
   newSessionEngine?: AgentEngine | undefined
   outputStyle?: string | undefined
 }

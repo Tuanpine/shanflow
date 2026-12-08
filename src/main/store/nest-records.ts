@@ -16,7 +16,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
 function isRecord(value: unknown): value is StoredNestRecord {
   if (!isObject(value) || typeof value.at !== 'number') return false
   if (value.kind === 'schedule') return isObject(value.note) && typeof value.note.kind === 'string'
-  if (value.kind === 'report-in') return isObject(value.row) && typeof value.row.childId === 'string' && typeof value.row.gist === 'string'
   return typeof value.kind === 'string' && PEER_KINDS.has(value.kind) && typeof value.peerId === 'string' && typeof value.peerTitle === 'string'
 }
 

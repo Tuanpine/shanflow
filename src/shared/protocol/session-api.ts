@@ -4,7 +4,6 @@ import type { AgentEngine, IsolationSetup, Session, WorktreeCloseAction } from '
 import type { HistoryItem, HistoryPage, SubAgentMeta } from './history'
 import type { UsageSnapshot } from './analytics'
 import type { SupportedModel } from './models'
-import type { SearchHit, SearchScope } from './search'
 import type { OptionOverrides } from './session-options'
 
 export interface RewindFilesPreview {
@@ -66,7 +65,6 @@ export interface SessionApi {
   listArchivedSessions(): Promise<Session[]>
   deleteSession(sessionId: string, worktree?: WorktreeCloseAction): Promise<void>
   moveSession(sessionId: SessionId, targetProjectId: ProjectId): Promise<void>
-  searchSessions(query: string, scope?: SearchScope): Promise<SearchHit[]>
   readImageFile(path: string): Promise<string | null>
   copyImage(dataUrl: string): Promise<void>
 }

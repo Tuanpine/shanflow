@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { WakeTask } from '@shared/protocol'
-import type { AgentRun, Ports, SteerControl } from '../../ports'
+import type { AgentRun, SteerControl } from '../../ports'
 import { logger } from '../../platform/logger'
-import { takesNoAppPrompts } from '../session-lookup'
 import { liveSteering } from '../turn/live-steering'
 import type { SteerPush } from '../turn/turn-dispatch'
 import type { TurnRequest } from '../turn/turn-runner'
@@ -10,7 +9,6 @@ import type { TurnRequest } from '../turn/turn-runner'
 const log = logger('cross-agent')
 
 export interface ResultWakeDeps {
-  ports: Pick<Ports, 'sessionStore' | 'enginePolicy'>
   runs: {
     liveRun(sessionId: string): AgentRun | undefined
     isStopped(sessionId: string): boolean
@@ -22,10 +20,6 @@ export interface ResultWakeDeps {
 }
 
 export function wakeWithResult(deps: ResultWakeDeps, sessionId: string, prompt: string, wake: WakeTask): void {
-  if (takesNoAppPrompts(deps.ports, sessionId)) {
-    log.warn(`[${sessionId.slice(0, 8)}] ${wake.taskId}: not sent, the session takes no prompts from the app`)
-    return
-  }
   const steering = liveSteering(deps.runs, sessionId)
   if (steering) {
     void deps.pushSteer(steering, { sessionId, prompt }).catch(() => whenFree(deps, sessionId, prompt, wake))

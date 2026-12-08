@@ -4,7 +4,6 @@ import { buildReportPrompt } from '../../transcript'
 import type { UnifiedQueue } from './message-queue'
 import type { MessageDelivery } from './message-delivery'
 import type { PeerLoopGuard } from './peer-loop-guard'
-import type { PulledResults } from './pulled-results'
 import { reportMessage, withRow } from './report-message'
 
 interface Held {
@@ -20,20 +19,17 @@ export interface ReportDeliveryDeps {
   parentOf: (childId: string) => string | undefined
   busy: (parentId: string) => boolean
   running: (parentId: string) => boolean
-  pulled: Pick<PulledResults, 'pushable' | 'display' | 'dropSession'>
 }
 
 export class ReportDelivery {
   private readonly held = new Map<string, Held>()
-  private readonly displayed = new Map<string, ChildReportRow[]>()
 
   public constructor(private readonly deps: ReportDeliveryDeps) {}
 
   public deliver(parentId: string, row: ChildReportRow, quiet: boolean): void {
     if (this.deps.parentOf(row.childId) !== parentId) return
-    if (!this.deps.pulled.pushable(parentId)) return this.display(parentId, row)
     const hops = this.deps.loop.outboundHops(row.childId)
-    if (quiet) return this.deps.delivery.reaches(row.childId, parentId) ? this.hold(parentId, row, hops) : this.display(parentId, row)
+    if (quiet) return this.hold(parentId, row, hops)
     const held = this.take(parentId)
     const rows = withRow(held?.rows ?? [], row)
     const allHops = Math.max(hops, held?.hops ?? 0)
@@ -50,7 +46,6 @@ export class ReportDelivery {
   }
 
   public showHeld(parentId: string): void {
-    this.flushDisplayed(parentId)
     const held = this.held.get(parentId)
     if (!held?.unshown.length || this.deps.running(parentId)) return
     this.held.set(parentId, { ...held, unshown: [] })
@@ -59,9 +54,6 @@ export class ReportDelivery {
 
   public dropRows(parentId: string, childId: string): void {
     this.deps.queue.dropReportRows(parentId, childId)
-    const waiting = (this.displayed.get(parentId) ?? []).filter((r) => r.childId !== childId)
-    if (waiting.length) this.displayed.set(parentId, waiting)
-    else this.displayed.delete(parentId)
     const held = this.held.get(parentId)
     const others = (rows: ChildReportRow[]): ChildReportRow[] => rows.filter((r) => r.childId !== childId)
     if (held && others(held.rows).length) this.held.set(parentId, { ...held, rows: others(held.rows), unshown: others(held.unshown) })
@@ -70,20 +62,6 @@ export class ReportDelivery {
 
   public dropSession(sessionId: string): void {
     this.held.delete(sessionId)
-    this.displayed.delete(sessionId)
-    this.deps.pulled.dropSession(sessionId)
-  }
-
-  private display(parentId: string, row: ChildReportRow): void {
-    this.displayed.set(parentId, withRow(this.displayed.get(parentId) ?? [], row))
-    this.flushDisplayed(parentId)
-  }
-
-  private flushDisplayed(parentId: string): void {
-    const rows = this.displayed.get(parentId)
-    if (!rows || this.deps.running(parentId)) return
-    this.displayed.delete(parentId)
-    for (const row of rows) this.deps.pulled.display(parentId, row)
   }
 
   private hold(parentId: string, row: ChildReportRow, hops: number): void {

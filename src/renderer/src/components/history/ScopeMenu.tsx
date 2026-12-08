@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useEffect, useRef, useState } from 'react'
 import type { Project, Session } from '@shared/protocol'
-import { ChevronDown, Folder } from '../icons'
+import { ChevronDown } from '../icons'
 import { FilterField } from '../lib/FilterField'
 import { useDisclosure } from './disclosure'
 import { isComposing } from '../lib/keyboard'
@@ -52,16 +52,15 @@ export function ScopeMenu({
   const visible = pool.filter((s) => !t || s.title.toLowerCase().includes(t))
 
   return (
-    <div className={`dd${open ? ' open' : ''}`} ref={rootRef}>
+    <div className={`dd scope-dd${open ? ' open' : ''}`} ref={rootRef}>
       <button
         ref={btnRef}
         className="dd-btn"
         aria-haspopup="menu"
         aria-expanded={open}
-        data-tip="Scope"
+        data-tip="Where to search"
         onClick={() => setOpen((o) => !o)}
       >
-        <Folder />
         <span className="dd-cur">{cur}</span>
         <ChevronDown className="cv" />
       </button>

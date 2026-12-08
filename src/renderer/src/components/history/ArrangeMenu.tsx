@@ -1,11 +1,10 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { useRef, useState } from 'react'
 import type { SearchArrange } from '../../store/slices/search'
-import { ChevronDown, Sort } from '../icons'
+import { ChevronDown } from '../icons'
 import { useDisclosure } from './disclosure'
-import { FactDot } from '../lib/FactDot'
 
-const SORT_LABEL: Record<SearchArrange['sort'], string> = { date: 'Date', alphabet: 'Alphabet' }
+const SORT_LABEL: Record<SearchArrange['sort'], string> = { date: 'Newest first', alphabet: 'A to Z' }
 const GROUP_LABEL: Record<SearchArrange['group'], string> = { none: 'None', project: 'Project' }
 
 export function ArrangeMenu({
@@ -34,14 +33,12 @@ export function ArrangeMenu({
       <button
         className="dd-btn"
         aria-haspopup="menu"
-        data-tip="Arrange"
+        data-tip="Sort and group"
         onClick={() => setOpen((o) => !o)}
       >
-        <Sort />
         <span className="dd-cur">
           {SORT_LABEL[value.sort]}
-          <FactDot />
-          {GROUP_LABEL[value.group]}
+          {value.group === 'project' && ' · by project'}
         </span>
         <ChevronDown className="cv" />
       </button>

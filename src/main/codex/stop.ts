@@ -173,3 +173,9 @@ export function interruptTurn(rpc: RpcConnection, turn: ChildTurn): Promise<void
     (err: unknown) => log.warn(`turn/interrupt ${turn.threadId}/${turn.turnId}: ${errorText(err)}`)
   )
 }
+
+export function interruptOrphaned(handle: CodexServerHandle | undefined, threadId: string | undefined, turnId: string, sessionId: string): void {
+  if (!handle || threadId === undefined) return
+  log.warn(`[${sessionId.slice(0, 8)}] turn ${turnId} started after its Stop ended: interrupting it`)
+  void interruptTurn(handle.rpc, { threadId, turnId })
+}

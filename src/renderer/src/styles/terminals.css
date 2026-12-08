@@ -100,13 +100,19 @@
   font-size: var(--fs-label);
   color: var(--text-3);
 }
-.t-by + .tstate::before {
+.t-by:has(+ .tstate)::after {
   content: '·' / '';
-  margin: 0 9px 0 3px;
+  margin: 0 3px 0 9px;
   color: var(--text-3);
 }
-.tstate.running {
-  color: var(--text-2);
+.tstate.running,
+.srun-row .el.live,
+.srun-row .el.addr.live {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-weight: var(--fw-medium);
 }
 .t-wt {
   display: inline-flex;
@@ -158,13 +164,8 @@
 :is(.term-row, .srun-row):is(:hover, :focus-within, .exited) .row-trash {
   visibility: visible;
 }
-.t-ic .eq {
-  height: 12px;
-  gap: 2px;
-}
-.t-ic .eq i {
-  width: 3px;
-  background: var(--ok);
+.t-ic.live {
+  color: var(--ok);
 }
 :is(.term-row, .srun-row).new {
   width: 100%;

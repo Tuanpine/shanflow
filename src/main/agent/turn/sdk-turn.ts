@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
+import { existsSync } from 'fs'
 import { query, type Query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import { createInputQueue, type InputQueue } from '../../input-queue'
 import type { SdkMessage } from '../messages'
@@ -177,8 +178,12 @@ export class SdkTurn {
     } catch (err) {
       if (this.abort.signal.aborted) return this.handleAbort()
       if (!this.timing.sawInit()) this.params.onStartFailed?.()
-      return outcomes.handleFailure(this.ends, err)
+      return outcomes.handleFailure(this.ends, this.failureOf(err))
     }
+  }
+
+  private failureOf(err: unknown): unknown {
+    return existsSync(this.params.cwd) ? err : new Error(`This session's folder is gone: ${this.params.cwd}`)
   }
 
   private endedUnread(): boolean {
@@ -195,7 +200,7 @@ export class SdkTurn {
       return outcomes.runOutcome(this.collab.generations)
     } catch (err) {
       this.rejectReady(err)
-      return this.abort.signal.aborted ? this.handleAbort() : outcomes.handleFailure(this.ends, err)
+      return this.abort.signal.aborted ? this.handleAbort() : outcomes.handleFailure(this.ends, this.failureOf(err))
     }
   }
 

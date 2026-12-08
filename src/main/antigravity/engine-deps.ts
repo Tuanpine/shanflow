@@ -25,7 +25,6 @@ export interface AntigravityEngineDeps {
   env: NodeJS.ProcessEnv
   appTools?: AppToolHost | undefined
   answeredQuestions?: ((agentSessionId: string) => AnsweredQuestionEntry[]) | undefined
-  appSettings?: (() => Pick<AppSettings, 'agyCrossEngine'>) | undefined
   processTable?: ProcessTable | undefined
   platformName?: NodeJS.Platform | undefined
   overrides?: AcpOverrides | undefined

@@ -15,7 +15,6 @@ import { FocusedConversation } from './components/FocusedConversation'
 import { MagnifySheet } from './components/thread/prose/MagnifySheet'
 import { AsidesView } from './components/AsidesView'
 import { SelectionToolbar } from './components/SelectionToolbar'
-import { SearchOverlay } from './components/SearchOverlay'
 import { CommandPalette } from './components/CommandPalette'
 import { Glance } from './components/Glance'
 import { ExitSheet } from './components/ExitSheet'
@@ -127,7 +126,6 @@ export default function App() {
         <McpModal />
         <PluginsModal />
       </Suspense>
-      <SearchOverlay />
       <CommandPalette />
       <Glance />
       {}

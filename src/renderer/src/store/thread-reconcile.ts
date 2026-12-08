@@ -144,11 +144,14 @@ export function turnPlanIndex(items: ThreadItem[]): number {
 type PlanItem = Extract<ThreadItem, { role: 'plan' }>
 
 export function latestPlanItem(items: ThreadItem[]): PlanItem | undefined {
-  const i = turnPlanIndex(items)
-  const plan = items[i]
-  if (plan?.role !== 'plan') return undefined
-  const stopped = items.slice(i + 1).some((x) => x.role === 'notice' && x.notice.kind === 'stopped')
-  return stopped ? undefined : plan
+  let carried = false
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i]!
+    if (it.role === 'notice' && it.notice.kind === 'stopped') return undefined
+    if (it.role === 'plan') return carried && it.steps.every((p) => p.status === 'done') ? undefined : it
+    carried ||= opensPlanTurn(it)
+  }
+  return undefined
 }
 
 export const latestPlan = (items: ThreadItem[]): PlanStep[] | undefined => latestPlanItem(items)?.steps

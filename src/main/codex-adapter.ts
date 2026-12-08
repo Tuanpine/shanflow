@@ -2,7 +2,7 @@
 export { CodexEngine } from './codex/engine'
 export type { CodexEngineDeps } from './codex/engine-deps'
 export type { LaunchOverrides } from './codex/env'
-export { CODEX_CLIENT_NAME } from './codex/env'
+export { codexClientName } from './codex/env'
 export { CodexDownloads } from './codex/download/installer'
 export { CodexEngineMcpRoster } from './codex/mcp/engine-roster'
 export { CodexMcpSignIn } from './codex/mcp/sign-in'

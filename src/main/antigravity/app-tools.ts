@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { BROWSER_SERVER, CODEX_BUS_SERVER, COMPUTER_SERVER, DIAGRAM_APP_SERVER, OWN_BUS_SERVER, TERMINAL_SERVER } from '../app-mcp-names'
+import { BROWSER_SERVER, CODEX_BUS_SERVER, COMPUTER_SERVER, DIAGRAM_APP_SERVER, TERMINAL_SERVER } from '../app-mcp-names'
 import { logger } from '../platform/logger'
 import type { AppToolEndpoint, AppToolHost, AppToolLease } from '../ports'
 import type { McpServerSpec } from './step-types'
@@ -12,14 +12,14 @@ export class AgyAppTools {
 
   public constructor(private readonly host: AppToolHost | undefined) {}
 
-  public async servers(sessionId: string, nextStepsOff: boolean, reachesSessions: boolean): Promise<McpServerSpec[]> {
+  public async servers(sessionId: string, nextStepsOff: boolean): Promise<McpServerSpec[]> {
     const lease = await this.lease(sessionId)
     if (!lease) return []
     lease.hide(nextStepsOff ? ['wrap_up'] : [])
     const named = (name: string, endpoint: AppToolEndpoint | undefined): McpServerSpec[] =>
       endpoint ? [{ name, url: endpoint.url, headers: { ...endpoint.headers } }] : []
     return [
-      ...(reachesSessions ? named(CODEX_BUS_SERVER, lease.endpoint) : named(OWN_BUS_SERVER, lease.endpointFor(OWN_BUS_SERVER))),
+      ...named(CODEX_BUS_SERVER, lease.endpoint),
       ...named(BROWSER_SERVER, lease.endpointFor(BROWSER_SERVER)),
       ...named(TERMINAL_SERVER, lease.endpointFor(TERMINAL_SERVER)),
       ...named(DIAGRAM_APP_SERVER, lease.endpointFor(DIAGRAM_APP_SERVER)),

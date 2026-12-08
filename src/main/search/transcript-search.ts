@@ -2,7 +2,7 @@
 import { statSync } from 'fs'
 import { join } from 'path'
 import { homedir } from 'os'
-import { asSessionId, type HistoryItem, type SearchHit, type SearchPassage } from '@shared/protocol'
+import { asSessionId, type HistoryItem, type HistoryPage, type SearchHit, type SearchPassage } from '@shared/protocol'
 import { MAX_READ_BYTES, encodeProjectDir } from '../transcript'
 import { resumeTranscriptFrames, yieldToEventLoop } from '../transcript/stream'
 import { readReplayWindow } from '../history/history'
@@ -21,7 +21,7 @@ export interface SearchableSession {
   projectPath: string
   agentSessionId: string
   lastActiveAt: number
-  read?: () => Promise<ScanItems | null>
+  read?: (query: string) => Promise<ScanItems | null>
 }
 
 function snippetAround(text: string, index: number, queryLen: number): string {
@@ -54,7 +54,8 @@ export function scanItems(items: ScanItems, query: string, sessionId: string): S
   return matches ? { sessionId: asSessionId(sessionId), passages, matches } : null
 }
 
-async function mentions(path: string, needle: string): Promise<boolean> {
+export async function mayMention(path: string, query: string): Promise<boolean> {
+  const needle = JSON.stringify(query.toLowerCase()).slice(1, -1)
   let found = false
   const keep = (line: Buffer): boolean => {
     found ||= line.toString('utf8').toLowerCase().includes(needle)
@@ -65,18 +66,21 @@ async function mentions(path: string, needle: string): Promise<boolean> {
   return found
 }
 
+export const readClaudePage = (path: string, agentSessionId: string): Promise<HistoryPage> =>
+  readReplayWindow(path, { deadRoots: loadRewindRoots(agentSessionId) })
+
 async function readTranscriptItems(s: SearchableSession, query: string, root: string): Promise<HistoryItem[] | null> {
   const path = join(root, encodeProjectDir(s.projectPath), `${s.agentSessionId}.jsonl`)
   try {
-    if (!(await mentions(path, query.toLowerCase()))) return null
-    return (await readReplayWindow(path, { deadRoots: loadRewindRoots(s.agentSessionId) })).items
+    if (!(await mayMention(path, query))) return null
+    return (await readClaudePage(path, s.agentSessionId)).items
   } catch {
     return null
   }
 }
 
 async function scanTranscript(s: SearchableSession, query: string, root: string): Promise<SearchHit | null> {
-  const items = s.read ? await s.read() : await readTranscriptItems(s, query, root)
+  const items = s.read ? await s.read(query) : await readTranscriptItems(s, query, root)
   return items ? scanItems(items, query, s.sessionId) : null
 }
 

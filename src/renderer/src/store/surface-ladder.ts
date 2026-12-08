@@ -20,7 +20,6 @@ export type SurfaceId =
   | 'tasksOut'
   | 'browser'
   | 'magnify'
-  | 'searchOverlay'
   | 'settings'
   | 'focusedConv'
   | 'asides'
@@ -49,7 +48,6 @@ export const SURFACE_LADDER: readonly SurfaceRung[] = [
   { id: 'filesFile', isOpen: onSide((s) => s.filesFile != null && s.filesAt !== 'full'), overlay: false, close: (s) => s.closeFilesFile() },
   { id: 'browser', isOpen: (s) => s.browserFull, overlay: false, close: (s) => s.closeBrowser() },
   { id: 'magnify', isOpen: (s) => s.magnify != null, overlay: true, close: (s) => s.closeMagnify() },
-  { id: 'searchOverlay', isOpen: (s) => s.searchOverlay != null, overlay: true, close: (s) => s.closeSearchOverlay() },
   { id: 'settings', isOpen: (s) => s.settingsOpen, overlay: true, close: (s) => s.closeSettings() },
   { id: 'focusedConv', isOpen: (s) => s.focusedPeerId != null, overlay: true, close: (s) => s.closeFocusedConv() },
   { id: 'asides', isOpen: asideOpen, overlay: true, close: (s) => s.toggleAsides() },

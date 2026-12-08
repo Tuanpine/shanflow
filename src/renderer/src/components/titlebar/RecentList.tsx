@@ -6,6 +6,7 @@ import { StatusGlyph } from '../lib/StatusGlyph'
 import { FilterField } from '../lib/FilterField'
 import { isComposing } from '../lib/keyboard'
 import { useReturnFocus } from '../schedules/focus'
+import { useListCursor } from '../lib/useListCursor'
 import { recentAge, recentTip, type RecentRow } from './recent-roster'
 
 const stepOf = (key: string, shift: boolean): number =>
@@ -32,18 +33,21 @@ interface Props {
 export function RecentList({ rows, now, onJump, start }: Props) {
   const listRef = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLInputElement>(null)
-  const [at, setAt] = useState(() => Math.max(0, rows.findIndex((r) => r.id === start)))
   const [text, setText] = useState<string | null>(null)
-  useReturnFocus()
-  useEffect(() => listRef.current?.querySelectorAll<HTMLElement>('[role="option"]')[at]?.focus(), [])
-
   const q = text?.trim().toLowerCase() ?? ''
   const shown = q ? rows.filter((r) => r.title.toLowerCase().includes(q)) : rows
-  const sel = Math.min(at, shown.length - 1)
+  const cursor = useListCursor(
+    shown.map((r) => r.id),
+    rows.some((r) => r.id === start) ? start : null
+  )
+  const sel = cursor.index
+  useReturnFocus()
+  useEffect(() => listRef.current?.querySelectorAll<HTMLElement>('[role="option"]')[sel]?.focus(), [])
+
   const focusRow = (i: number): void => listRef.current?.querySelectorAll<HTMLElement>('[role="option"]')[i]?.focus()
   const write = (v: string): void => {
     setText(v)
-    setAt(0)
+    cursor.select(null)
   }
   const find = (key: string): void => {
     flushSync(() => write((text ?? '') + key))
@@ -81,7 +85,7 @@ export function RecentList({ rows, now, onJump, start }: Props) {
     const row = shown[sel]
     if (e.key === 'Escape') return closeFind()
     if (e.key === 'ArrowDown') return focusRow(sel)
-    if (e.key === 'Tab') return setAt(moveTo('Tab', e.shiftKey, sel, Math.max(1, shown.length))!)
+    if (e.key === 'Tab') return cursor.to(moveTo('Tab', e.shiftKey, sel, Math.max(1, shown.length))!)
     if (row) onJump(row.id)
   }
 
@@ -112,7 +116,7 @@ export function RecentList({ rows, now, onJump, start }: Props) {
             aria-selected={i === sel}
             tabIndex={i === sel ? 0 : -1}
             data-tip={recentTip(r)}
-            onFocus={() => setAt(i)}
+            onFocus={() => cursor.select(r.id)}
             onClick={() => onJump(r.id)}
           >
             <StatusGlyph glyph={rosterGlyph(r.status, r.unseen, r.offline)} />

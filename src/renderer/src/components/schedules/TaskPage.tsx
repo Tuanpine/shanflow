@@ -24,7 +24,7 @@ const OVERLAY = '.exit-scrim, .modal-overlay, [aria-modal="true"], .rail-menu'
 
 function overlayOpen(): boolean {
   const s = useStore.getState()
-  return !!(s.commandPalette || s.settingsOpen || s.searchOverlay || s.mcpOpen || s.quitSheet || s.glance) || !!document.querySelector(OVERLAY)
+  return !!(s.commandPalette || s.settingsOpen || s.mcpOpen || s.quitSheet || s.glance) || !!document.querySelector(OVERLAY)
 }
 
 function useBackKeys(back: () => void): void {

@@ -17,19 +17,41 @@ export class EngineUpkeep {
   public readonly activeTurns = new ActiveTurns()
   private readonly shutdown: IdleShutdown
   private readonly threads: IdleThreads
+  private recyclePending = false
 
   public constructor(private readonly parts: UpkeepParts, delays: IdleDelays = {}) {
     this.shutdown = new IdleShutdown(parts, delays.serverMs)
     this.threads = new IdleThreads({ ...parts, activeTurns: this.activeTurns }, delays.threadMs)
-    parts.registry.watch({ bound: (id) => this.threads.bound(id), released: (id) => this.threads.released(id), settled: () => this.touch() })
+    parts.registry.watch({ bound: (id) => this.threads.bound(id), released: (id) => this.threads.released(id), settled: () => this.settled() })
   }
 
   public observe(n: ServerNotification): void { this.activeTurns.observe(n) }
   public touch(): void { this.shutdown.touch() }
   public arm(): void { this.shutdown.arm() }
   public dropThread(threadId: string): void { this.threads.dropped(threadId) }
+  public releaseThread(threadId: string): void { this.threads.released(threadId) }
+
+  public recycleWhenIdle(): void {
+    this.recyclePending = true
+    this.recycleIfIdle()
+  }
+
+  public cancelRecycle(): void { this.recyclePending = false }
+
+  private settled(): void {
+    this.touch()
+    this.recycleIfIdle()
+  }
+
+  private recycleIfIdle(): void {
+    if (!this.recyclePending || !this.parts.registry.idle()) return
+    this.recyclePending = false
+    const { supervisor, reaper } = this.parts
+    void supervisor.recycle((pid) => reaper.endAll(pid)).catch(() => undefined)
+  }
 
   public serverExited(exit: ServerExit): void {
+    this.recyclePending = false
     const orphans = exit.crashed ? this.parts.ledger.openOutside([]) : []
     for (const part of [this.activeTurns, this.threads, this.parts.loaded]) part.clear()
     this.parts.registry.serverExited()

@@ -46,6 +46,3 @@ export const AGY_SIGNED_OUT_MESSAGE = 'Antigravity is signed out. Sign in with G
 
 export const isAgyVerifyReply = (text: string): boolean => /^\W*verification required\W*$/i.test(text.trim())
 
-export function agyCrossEngineOn(settings: Pick<AppSettings, 'agyCrossEngine'>): boolean {
-  return settings.agyCrossEngine !== false
-}

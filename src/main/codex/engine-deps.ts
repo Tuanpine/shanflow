@@ -7,6 +7,7 @@ import type { LaunchOverrides } from './env'
 import type { RunFeatures } from './features'
 import type { CodexSidecars } from './history'
 import type { LimitHistoryStore } from './limit-history'
+import type { RemoteIntentStore } from './remote-control'
 import type { TurnWorkStore } from './m3-seams'
 import type { WireTap } from './server/rpc'
 import type { ClientIdentity, CodexLaunchSpec, SpawnedServer } from './server/supervisor'
@@ -22,6 +23,7 @@ export interface CodexEngineDeps {
   appTools?: AppToolHost | undefined
   guidedThreads?: GuidedThreads | undefined
   launch?: LaunchOverrides | undefined
+  remoteIntent?: RemoteIntentStore | undefined
   downloads?: CodexDownloads | undefined
   processTable?: ProcessTable | undefined
   wireTap?: WireTap | undefined

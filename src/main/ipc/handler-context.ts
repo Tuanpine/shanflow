@@ -17,7 +17,7 @@ import type {
   UsageStats
 } from '@shared/protocol'
 import type { SessionManager } from '../session/session-manager'
-import type { RemoteSyncCoordinator } from '../session/remote-sync/remote-sync-coordinator'
+import type { RemoteSyncRouter } from '../session/remote-sync/remote-sync-router'
 import type { NearLimitMonitor } from '../session/plan/near-limit-monitor'
 import type {
   SessionStore,
@@ -71,7 +71,7 @@ export interface HandlerContext {
   terminalManager: TerminalManager
   smartRuns: SmartRunManager
   schedules: ScheduleIpc
-  remoteSync: RemoteSyncCoordinator
+  remoteSync: Pick<RemoteSyncRouter, 'start' | 'stop' | 'status'>
   updates: AppUpdates
   analytics: AnalyticsService
   quit: QuitGate

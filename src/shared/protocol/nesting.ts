@@ -24,7 +24,7 @@ export interface StartSetup {
   mode: PermissionMode
 }
 
-export type EngineUnavailableReason = 'missing' | 'signed-out' | 'limit' | 'not-for-agents'
+export type EngineUnavailableReason = 'missing' | 'signed-out' | 'limit'
 
 export interface StartProposal {
   index: number
@@ -84,7 +84,6 @@ export type UserNest =
 
 export type NestRecord =
   | { kind: 'reported'; at: number; peerId: SessionId; peerTitle: string }
-  | { kind: 'report-in'; at: number; row: ChildReportRow }
   | { kind: 'report-waits'; at: number; count: number }
   | { kind: 'detached-child'; at: number; peerId: SessionId; peerTitle: string }
   | { kind: 'detached-from'; at: number; peerId: SessionId; peerTitle: string }

@@ -3,7 +3,7 @@ import type { ComputerCardFacts, Session } from '@shared/protocol'
 import { sessionEngine } from '@shared/codex'
 import { ENGINES } from '@shared/engines'
 import type { AppToolServer, Ports } from '../../ports'
-import { BROWSER_SERVER, COMPUTER_SERVER, OWN_BUS_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
+import { BROWSER_SERVER, COMPUTER_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
 import { browserToolServer, type BrowserToolDeps } from '../../browser/tools'
 import { clip } from '../../browser/errors'
 import { terminalHome } from '../../terminal/terminal-home'
@@ -29,7 +29,7 @@ type SessionOf = (sessionId: string) => Session | undefined
 
 export function appToolServers(
   seams: Pick<TurnSeams, 'messaging' | 'gates' | 'schedules'> & Partial<Pick<TurnSeams, 'emit' | 'events' | 'stopTurn'>>,
-  ports: Pick<Ports, 'browser' | 'terminals' | 'bashRules' | 'sessionStore' | 'projectStore' | 'transcripts' | 'enginePolicy'> &
+  ports: Pick<Ports, 'browser' | 'terminals' | 'bashRules' | 'sessionStore' | 'projectStore' | 'transcripts'> &
     Partial<Pick<Ports, 'diagramValidator' | 'computer' | 'computerHost' | 'settings' | 'usage'>>,
   config: Pick<TurnConfigResolver, 'effectiveOptions'>,
   crossAgents?: Pick<CrossAgents, 'start'>
@@ -40,10 +40,9 @@ export function appToolServers(
     note: (sessionId, note) => seams.gates.note(sessionId, note),
     sessions: ports.sessionStore,
     projects: ports.projectStore,
-    config,
-    policy: ports.enginePolicy
+    config
   })
-  const replies = readReplyToolServer({ sessions: ports.sessionStore, transcripts: ports.transcripts, policy: ports.enginePolicy })
+  const replies = readReplyToolServer({ sessions: ports.sessionStore, transcripts: ports.transcripts })
   const own = [schedules, nextStepToolServer(), planToolServer(), ...(crossAgents ? [crossAgentToolServer(crossAgents)] : []), replies, codeReviewToolServer()]
   const bus = own.reduce(
     joinServers,
@@ -78,9 +77,8 @@ export function appToolServers(
     })
   if (terminals && process.env.E2E_HEADLESS === '1') (globalThis as { __e2eTerminalTools?: AppToolServer }).__e2eTerminalTools = terminals
   const diagram = ports.diagramValidator && diagramToolServer(ports.diagramValidator)
-  const solo = { ...[nextStepToolServer(), planToolServer(), codeReviewToolServer()].reduce(joinServers), name: OWN_BUS_SERVER }
   const computer = computerServer(seams, ports, { titleOf: (id) => session(id)?.title ?? 'another conversation', engineOf, modeOf })
-  return [bus, solo, ...(browser ? [browser] : []), ...(terminals ? [terminals] : []), ...(diagram ? [diagram] : []), ...(computer ? [computer] : [])]
+  return [bus, ...(browser ? [browser] : []), ...(terminals ? [terminals] : []), ...(diagram ? [diagram] : []), ...(computer ? [computer] : [])]
 }
 
 function computerServer(

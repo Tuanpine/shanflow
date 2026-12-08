@@ -48,8 +48,8 @@ export function renameActive(s: AppState): void {
   })
 }
 
-function unhide(s: AppState, session: AppState['sessions'][number]): void {
-  if (!s.sidebarOpen) s.toggleSidebar()
+export function unhideSession(s: AppState, session: AppState['sessions'][number], { sidebar = true } = {}): void {
+  if (sidebar && !s.sidebarOpen) s.toggleSidebar()
   const q = s.sidebarFilter?.trim().toLowerCase()
   if (q && !session.title.toLowerCase().includes(q)) s.setSidebarFilter(null)
   if (!s.expanded[session.projectId]) s.toggleProject(session.projectId)
@@ -59,11 +59,13 @@ function unhide(s: AppState, session: AppState['sessions'][number]): void {
     top = p
   }
   if (top.groupId && s.groupCollapsed[top.groupId]) s.toggleGroupCollapsed(top.groupId)
+  const band = top.worktree?.path
+  if (band && s.groupCollapsed[band]) s.toggleGroupCollapsed(band)
 }
 
 export function revealSession(s: AppState, then?: (row: HTMLElement) => void): void {
   const session = s.view === 'session' ? s.sessions.find((x) => x.id === s.activeId) : undefined
-  if (session) unhide(s, session)
+  if (session) unhideSession(s, session)
   else if (!s.sidebarOpen) s.toggleSidebar()
   log('session.reveal', { id: session?.id })
   requestAnimationFrame(() => {

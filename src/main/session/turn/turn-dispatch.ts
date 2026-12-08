@@ -26,7 +26,7 @@ import { liveOptions } from './live-options'
 import { liveSteering } from './live-steering'
 import type { TurnSeams } from './turn-seams'
 import type { RecoveredSteer } from './turn-events'
-import { requireSession, takesNoAppPrompts } from '../session-lookup'
+import { requireSession } from '../session-lookup'
 import { runLoopCommand } from '../schedule/loop-command'
 import { logger } from '../../platform/logger'
 import { countAttachments, engineDims } from '../../analytics/usage-dims'
@@ -37,7 +37,7 @@ const STARTED: SendReceipt = { kind: 'started' }
 const STEERED: SendReceipt = { kind: 'steered' }
 const QUEUED: SendReceipt = { kind: 'queued' }
 
-type TurnDispatcherPorts = Pick<Ports, 'sessionStore' | 'staging' | 'usage' | 'enginePolicy'>
+type TurnDispatcherPorts = Pick<Ports, 'sessionStore' | 'staging' | 'usage'>
 
 export interface SendExtras {
   attachments?:
@@ -161,8 +161,7 @@ export class TurnDispatcher {
     )
     const withAttachments = (text: string): string => withMarker(withNotes(text, extras.attachments?.pageNotes), attachMarker)
     const remote = this.remoteOrigin(sessionId, extras)
-    const asTyped = takesNoAppPrompts(this.ports, sessionId)
-    const text = remote || asTyped ? withAttachments(prompt) : withAttachments(expandSendCommand(prompt))
+    const text = remote ? withAttachments(prompt) : withAttachments(expandSendCommand(prompt))
     if (steering) return this.steerLive(steering, { sessionId, prompt, text, images, overrides, extras, remote })
     this.starting.add(sessionId)
     try {
@@ -172,7 +171,7 @@ export class TurnDispatcher {
         await reviving
       }
       while (this.registry.isRunning(sessionId)) await this.registry.released(sessionId)
-      const report = asTyped || prompt.trimStart().startsWith('/') ? undefined : this.seams.messaging.takeHeldReport(sessionId)
+      const report = prompt.trimStart().startsWith('/') ? undefined : this.seams.messaging.takeHeldReport(sessionId)
       this.parts.runner.runTurn({
         sessionId,
         prompt: report ? `${text}\n\n${report}` : text,

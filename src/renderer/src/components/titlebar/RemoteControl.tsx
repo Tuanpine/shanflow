@@ -2,8 +2,10 @@
 import { useEffect, useRef } from 'react'
 import type { RemoteSyncReason, RemoteSyncStatus } from '@shared/protocol'
 import { useStore } from '../../store'
+import { remoteStatusOf } from '../../store/remote-status'
 import { useCopyFeedback } from '../lib/clipboard'
 import { Check, Copy } from '../icons'
+import { CodexPairing } from './CodexPairing'
 
 const PhoneGlyph = ({ className }: { className?: string }): React.JSX.Element => (
   <svg
@@ -35,23 +37,39 @@ const READINGS: Record<RemoteSyncReason, string> = {
   'not-entitled': 'Claude hasn’t enabled phone control for your account yet.',
   'no-token': 'Sign in to your Claude account, then flip this on again.',
   network: 'Can’t reach Claude — check your connection.',
-  'engine-unsupported': 'Phone control isn’t available for Codex sessions.'
+  'engine-unsupported': 'Phone control isn’t available for this session.',
+  'chatgpt-sign-in': 'Phone control needs a ChatGPT sign-in for Codex.',
+  'policy-disabled': 'Your organization has turned off phone control.',
+  'codex-unavailable': 'Codex couldn’t start phone control. Try again.'
+}
+
+const CODEX_READINGS: Partial<Record<RemoteSyncReason, string>> = {
+  network: 'Can’t reach ChatGPT — check your connection.',
+  stopped: 'Phone control ended.'
+}
+
+function reading(status: RemoteSyncStatus): string {
+  const reason = status.reason ?? 'stopped'
+  return (status.scope === 'machine' ? CODEX_READINGS[reason] : undefined) ?? READINGS[reason]
 }
 
 function note(status: RemoteSyncStatus): string | null {
   if (status.state === 'connecting') return 'Connecting…'
   if (status.state === 'reconnecting') return 'Reconnecting…'
-  if (status.state === 'error') return READINGS[status.reason ?? 'stopped']
+  if (status.state === 'error') return reading(status)
   if (status.view === 'resumed') return 'Picked up where you left off.'
   if (status.view === 'fresh')
     return 'Started a fresh view on your phone — nothing was lost from this session.'
   return null
 }
 
-const OFF: RemoteSyncStatus = { state: 'off' }
-
 export function RemoteSwitch({ sessionId }: { sessionId: string }): React.JSX.Element {
-  const status = useStore((s) => s.remoteSync[sessionId]) ?? OFF
+  const status = useStore((s) => remoteStatusOf(s, sessionId))
+  const machine = status.scope === 'machine'
+  const noChatGpt = useStore((s) => {
+    const account = s.engineAuth.codex?.account
+    return machine && account !== undefined && account !== 'chatgpt'
+  })
   const start = useStore((s) => s.startRemoteSync)
   const stop = useStore((s) => s.stopRemoteSync)
   const focus = useStore((s) => s.remoteFocus)
@@ -64,7 +82,7 @@ export function RemoteSwitch({ sessionId }: { sessionId: string }): React.JSX.El
     ref.current!.focus()
     focused()
   }, [focus, focused])
-  const checked = status.state !== 'off' && status.state !== 'error'
+  const checked = status.state !== 'off' && (machine || status.state !== 'error')
   const on = status.state === 'connected'
   const line = note(status)
   return (
@@ -81,6 +99,7 @@ export function RemoteSwitch({ sessionId }: { sessionId: string }): React.JSX.El
             aria-label="Remote control"
             data-tip={on ? 'Connected' : undefined}
             className={`switch${checked ? ' on' : ''}`}
+            disabled={status.state === 'off' && noChatGpt}
             onClick={() => void (checked ? stop(sessionId) : start(sessionId))}
           >
             <i />
@@ -88,7 +107,8 @@ export function RemoteSwitch({ sessionId }: { sessionId: string }): React.JSX.El
         </span>
       </div>
       {line && <p className="dtl-note">{line}</p>}
-      {on && status.url && (
+      {on && machine && <CodexPairing status={status} />}
+      {on && !machine && status.url && (
         <div className="dtl-rc-more">
           <span className="dtl-rc-url">
             <span className="u">{status.url}</span>
@@ -107,7 +127,7 @@ export function RemoteSwitch({ sessionId }: { sessionId: string }): React.JSX.El
 
 export function RemoteControl(): React.JSX.Element | null {
   const sid = useStore((s) => s.activeId)
-  const connected = useStore((s) => (s.activeId ? s.remoteSync[s.activeId]?.state === 'connected' : false))
+  const connected = useStore((s) => remoteStatusOf(s, s.activeId).state === 'connected')
   const seed = useStore((s) => s.seedRemoteSync)
   const open = useStore((s) => s.openRemoteControl)
   useEffect(() => {

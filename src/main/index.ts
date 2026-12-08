@@ -185,7 +185,7 @@ const ctx: HandlerContext = {
   terminalManager,
   smartRuns,
   schedules: schedules.ipc,
-  remoteSync: manager.remoteSync,
+  remoteSync: manager.remote,
   updates,
   analytics,
   quit: quitGate,
@@ -217,6 +217,7 @@ const ctx: HandlerContext = {
 }
 
 wireEngineEvents(ctx.codexEngine, emit, nearLimit.monitor, manager.projectAdmin)
+ctx.codexEngine.remote.onStatus((status) => emit({ type: 'codex.remote', status }))
 agyQuota?.onLimits((limits) => emit({ type: 'engine.limits', limits }))
 for (const engine of externalEngines(ports)) {
   if (engine !== ctx.codexEngine) wireEngineAuthEvents(engine, emit, manager.projectAdmin)

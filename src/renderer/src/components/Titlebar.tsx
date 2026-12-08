@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { sessionEngine } from '@shared/codex'
+import { offersRemote } from '@shared/engines'
 import type { Session } from '@shared/protocol'
 import { useStore, isDockShownView, type View } from '../store'
 import { runFailed } from '../rail'
@@ -18,7 +18,7 @@ import { WorkspaceSwitch } from './titlebar/WorkspaceSwitch'
 import { keyTip } from './lib/chords'
 
 const offersPhone = (view: View, session: Session | undefined): boolean =>
-  view === 'session' && !!session && sessionEngine(session) === 'claude'
+  view === 'session' && !!session && offersRemote(session)
 
 const onWindows = (): boolean => window.api.platform === 'win32'
 

@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { agyConversationId, agyCrossEngineOn, agyThoughtLevel, agyWireModel } from '@shared/antigravity'
+import { agyConversationId, agyThoughtLevel, agyWireModel } from '@shared/antigravity'
 import type { AgyTerminalRun, AsideQuestion, EngineAuth, EngineRecheck, SupportedModel } from '@shared/protocol'
 import { logger } from '../platform/logger'
 import { psProcessTable } from '../platform/process-table'
@@ -13,7 +13,6 @@ import { workspacesOf } from './conversation'
 import type { AntigravityEngineDeps } from './engine-deps'
 import { HistoryCache } from './history-cache'
 import { PromptLedgers } from './ledger'
-import { AntigravityPolicy } from './policy'
 import { TurnRecords } from './turn-records'
 import { AGY_PROFILE_DEFAULTS } from './acp/agy-profile'
 import { AcpAsides, type AsideFacts } from './acp/aside'
@@ -38,7 +37,6 @@ export class AntigravityEngine implements ExternalEnginePort, CrossAgentRunner {
   public readonly engine = 'antigravity' as const
   public readonly transcripts: AcpTranscripts
   public readonly records: TurnRecords
-  public readonly policy: AntigravityPolicy
   public readonly palette = new AcpPalette()
   public readonly limitFeed: AgyUsage
   private readonly signIn: AcpAuth
@@ -68,8 +66,6 @@ export class AntigravityEngine implements ExternalEnginePort, CrossAgentRunner {
     this.ledgers = new PromptLedgers(saveDir())
     this.records = new TurnRecords(saveDir)
     this.appTools = new AgyAppTools(deps.appTools)
-    const crossEngine = (): boolean => agyCrossEngineOn(deps.appSettings?.() ?? {})
-    this.policy = new AntigravityPolicy(crossEngine)
     this.signIn = new AcpAuth({
       locate: () => this.locate(),
       spawn: (path) => over.spawn ?? spawnAgy(path),
@@ -89,7 +85,6 @@ export class AntigravityEngine implements ExternalEnginePort, CrossAgentRunner {
       cache,
       appTools: this.appTools,
       profile,
-      crossEngine,
       where: { env: deps.env, platform: platformName, home: deps.env.HOME ?? homedir() },
       saveDir,
       spent: (sessionId, cid, turnTokens) => this.spend(sessionId, cid, turnTokens),

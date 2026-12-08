@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { setTimeout as sleep } from 'node:timers/promises'
-import { CODEX_CLIENT_NAME } from './env'
+import { OWN_ORIGINATORS } from './env'
 import { classifyRpcError, ThreadBusyElsewhereError } from './errors'
 import type { CodexTurnTuple } from './options'
 import type { JsonValue } from './server/protocol/serde_json/JsonValue'
@@ -49,7 +49,7 @@ async function resumeThread(rpc: RpcConnection, threadId: string, req: OpenThrea
   for (let retry = 0; ; retry++) {
     try {
       const { thread, model } = await rpc.request('thread/resume', { threadId, ...threadParams(req), excludeTurns: true })
-      const adopted = thread.originator !== null && thread.originator !== CODEX_CLIENT_NAME
+      const adopted = thread.originator !== null && !OWN_ORIGINATORS.has(thread.originator)
       return { threadId: thread.id, resolvedModel: model, fresh: false, adopted }
     } catch (err) {
       if (classifyRpcError(err) !== 'closing' || retry >= CLOSING_RETRIES) throw err

@@ -15,7 +15,6 @@ import { engineModelId, enginesWith, modelEngine, planAllowed, sessionEngine } f
 import { startTitle } from '@shared/nesting'
 import { freeName, slugFromTask, stripWtPrefix } from '@shared/worktree-names'
 import type { Ports } from '../../ports'
-import { sessionRef } from '../session-lookup'
 import type { WorktreeCoordinator } from '../worktree-coordinator'
 import type { TurnConfigResolver } from '../turn/turn-config'
 import type { StartRequest } from '../messaging/cross-session-tools'
@@ -85,7 +84,7 @@ export class StartPlanner {
   }
 
   private unavailable(call: PlanCall, engine: AgentEngine): Promise<EngineUnavailableReason | undefined> {
-    const known = call.availability.get(engine) ?? this.deps.engines.unavailable(engine, sessionRef(call.parent))
+    const known = call.availability.get(engine) ?? this.deps.engines.unavailable(engine)
     call.availability.set(engine, known)
     return known
   }

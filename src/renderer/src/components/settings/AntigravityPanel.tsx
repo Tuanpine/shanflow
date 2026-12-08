@@ -12,7 +12,7 @@ import { CascadeNote, SetGroup, SettingRow } from './controls'
 import { EFFORT_OPTIONS } from './options'
 import { EngineHead } from './EngineStatus'
 import { withCurrent } from './engine-controls'
-import { AgyCliRow, AgyStatusRow, CrossEngineRow, SignInRow } from './AntigravityRows'
+import { AgyCliRow, AgyStatusRow, SignInRow } from './AntigravityRows'
 
 const log = trace('settings')
 
@@ -82,7 +82,6 @@ export function AntigravityPanel({ active }: { active: boolean }) {
       {STATUS_STATES.has(auth.state) && <AgyStatusRow auth={auth} />}
       <SignInRow auth={auth} />
       <AgyCliRow auth={auth} />
-      <CrossEngineRow />
       <NewSessionRows />
       <CascadeNote>ShanFlow isn’t made or endorsed by Google.</CascadeNote>
     </>

@@ -7,7 +7,6 @@ import { RowTrash } from '../lib/RowTrash'
 import { useNow } from '../lib/useNow'
 import { fmtElapsed, readyAddress, runDisabledReason, runVerb, settledEnd, stopRunTip, UNSEEN_TIP } from './runMeta'
 import { WorktreeTag } from '../dock/terminal/WorktreeTag'
-import { EqBars } from '../agents/bgGlyphs'
 
 export function SmartRunMark(props: SVGProps<SVGSVGElement>): React.JSX.Element {
   return (
@@ -73,8 +72,8 @@ export function SmartRunRowView({
         if (e.key === 'Enter' || e.key === ' ') onOpen()
       }}
     >
-      <span className="t-ic" aria-hidden="true">
-        {live ? <EqBars /> : <SmartRunMark />}
+      <span className={`t-ic${live ? ' live' : ''}`} aria-hidden="true">
+        <SmartRunMark />
       </span>
       {onRename ? (
         <RenameableName name={run.name} editTitle="Rename run" onCommit={onRename} after={<WorktreeTag name={worktree} />} />
@@ -166,7 +165,7 @@ function LiveEnd({ run, onOpenAddress }: { run: SmartRunView; onOpenAddress: (ur
   if (address)
     return (
       <button
-        className="el addr"
+        className="el addr live"
         data-tip={`Open ${address.host}`}
         onClick={(e) => {
           e.stopPropagation()
@@ -177,11 +176,11 @@ function LiveEnd({ run, onOpenAddress }: { run: SmartRunView; onOpenAddress: (ur
         <OpenMark />
       </button>
     )
-  if (run.service?.state === 'starting') return <span className="el">starting</span>
+  if (run.service?.state === 'starting') return <span className="el live">starting</span>
   return <TickingElapsed startedAt={run.startedAt ?? Date.now()} />
 }
 
 function TickingElapsed({ startedAt }: { startedAt: number }): React.JSX.Element {
   const now = useNow()
-  return <span className="el">{fmtElapsed(now - startedAt)}</span>
+  return <span className="el live">{fmtElapsed(now - startedAt)}</span>
 }

@@ -24,6 +24,7 @@ export class EngineFeeds implements EngineFeed {
   public readonly denials: DeniedActions
   public readonly mcp: McpRosterFeed
   public readonly signIn: CodexAccountSignIn
+  private readonly extra: EngineFeed[] = []
 
   public constructor(deps: EngineFeedDeps) {
     const access: ServerAccess = { current: () => deps.current(), ensure: () => deps.ensure() }
@@ -41,6 +42,10 @@ export class EngineFeeds implements EngineFeed {
     })
   }
 
+  public add(feed: EngineFeed): void {
+    this.extra.push(feed)
+  }
+
   public observe(n: ServerNotification, generation: number): void {
     for (const feed of this.feeds()) feed.observe(n, generation)
   }
@@ -50,6 +55,6 @@ export class EngineFeeds implements EngineFeed {
   }
 
   private feeds(): EngineFeed[] {
-    return [this.auth, this.limits, this.denials, this.mcp, this.signIn]
+    return [this.auth, this.limits, this.denials, this.mcp, this.signIn, ...this.extra]
   }
 }

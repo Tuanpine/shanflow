@@ -9,7 +9,7 @@ const log = logger("updates");
 const HOUR = 60 * 60 * 1000;
 
 export const UPDATE_POLICY = {
-  checkEveryMs: 6 * HOUR,
+  checkEveryMs: 24 * HOUR,
   minEveryMs: HOUR,
   maxEveryMs: 24 * HOUR,
   timeoutMs: 10_000,

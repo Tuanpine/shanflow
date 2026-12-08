@@ -59,6 +59,10 @@ export interface IdleDelays {
 const log = logger('codex/env')
 
 export const CODEX_CLIENT_NAME = 'shanflow'
+export const CODEX_DEV_CLIENT_NAME = 'shanflow_dev'
+export const OWN_ORIGINATORS: ReadonlySet<string> = new Set([CODEX_CLIENT_NAME, CODEX_DEV_CLIENT_NAME])
+
+export const codexClientName = (dev: boolean): string => (dev ? CODEX_DEV_CLIENT_NAME : CODEX_CLIENT_NAME)
 
 const SERVER_ARGS = ['app-server', '-c', 'analytics.enabled=false']
 const ORIGINATOR_ENV = 'CODEX_INTERNAL_ORIGINATOR_OVERRIDE'

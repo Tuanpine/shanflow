@@ -88,7 +88,7 @@ export class PermissionBroker {
 
   async request(args: PermissionRequestArgs): Promise<PermissionOutcome> {
     if (args.kind === 'plan' && args.toolUseId) addTo(this.planGates, args.sessionId, args.toolUseId)
-    const auto = (isAutoAllowable(args) ? this.autoOutcome(args) : undefined) ?? this.fromGrants(args)
+    const auto = args.foreign ? undefined : ((isAutoAllowable(args) ? this.autoOutcome(args) : undefined) ?? this.fromGrants(args))
     if (auto) return auto
     if (args.signal?.aborted) {
       plog.info(`[${args.sessionId.slice(0, 8)}] ${args.toolName}: dismissed before it opened`)

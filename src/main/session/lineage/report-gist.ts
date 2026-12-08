@@ -19,7 +19,7 @@ function endedTurn(page: HistoryPage, endedAt: number): HistoryItem[] {
   return next < 0 ? page.items : page.items.slice(0, next)
 }
 
-export function turnReply(page: HistoryPage, endedAt: number): string | undefined {
+function turnReply(page: HistoryPage, endedAt: number): string | undefined {
   const turn = endedTurn(page, endedAt)
   for (let i = turn.length - 1; i >= 0; i--) {
     const it = turn[i]

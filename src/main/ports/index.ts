@@ -66,7 +66,6 @@ export * from './usage-transport'
 export * from './usage-counter'
 export * from './activity-probe'
 export * from './cross-agent'
-export * from './engine-policy'
 
 import type { SessionStore } from './session-store'
 import type { ProjectStore } from './project-store'
@@ -120,7 +119,6 @@ import type { TurnNotices } from './turn-notices'
 import type { EngineCarry } from './engine-carry'
 import type { UsageCounter } from './usage-counter'
 import type { CrossAgentRunner, RuleTexts } from './cross-agent'
-import type { EnginePolicy } from './engine-policy'
 
 export interface Ports {
   sessionStore: SessionStore
@@ -175,6 +173,5 @@ export interface Ports {
   usage?: UsageCounter
   crossAgents?: Partial<Record<AgentEngine, CrossAgentRunner>>
   ruleTexts?: RuleTexts
-  enginePolicy?: EnginePolicy
 }
 export * from './tool-window-host'

@@ -27,7 +27,6 @@ export interface AcpRunDeps {
   record: AcpRecordStore
   cache: HistoryCache
   appTools: AgyAppTools
-  crossEngine?: (() => boolean) | undefined
   profile: AgyProfile
   where: OpenRequest['where']
   saveDir(): string

@@ -59,8 +59,7 @@ const Dot = () => (
 export const WHY: Record<EngineUnavailableReason, string> = {
   'signed-out': 'is signed out.',
   missing: 'isn’t installed.',
-  limit: 'is past its usage limit.',
-  'not-for-agents': 'can’t be started by other agents.'
+  limit: 'is past its usage limit.'
 }
 const FIX: Partial<Record<EngineUnavailableReason, string>> = { 'signed-out': 'Sign in to', missing: 'Set up' }
 

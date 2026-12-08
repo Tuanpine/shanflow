@@ -2,11 +2,13 @@
 import type {
   AsideQuestion,
   AutoDenialApproval,
+  CodexPairingResult,
   CodexSignInOutcome,
   CodexSignInStart,
   CodexSignInStep,
   EngineAuth,
-  PlanUsageSample
+  PlanUsageSample,
+  RemoteSyncStatus
 } from '@shared/protocol'
 import type { AsideAnswer } from './agent-run'
 import type { AsideStream } from './aside-fork'
@@ -21,6 +23,23 @@ export interface CodexEnginePort extends ExternalEnginePort, EngineLimitFeed, Cr
   approveDeniedAction(reviewId: string, rootThreadId: string): Promise<AutoDenialApproval>
   askAside(sessionId: string, source: CodexAsideSource, ask: AsideQuestion, stream: AsideStream): Promise<AsideAnswer | null>
   readonly signIn: CodexSignInPort
+  readonly remote: CodexRemotePort
+  onForeignTurn(listener: (turn: ForeignTurn) => boolean): () => void
+}
+
+export interface ForeignTurn {
+  threadId: string
+  turnId: string
+}
+
+export interface CodexRemotePort {
+  status(): RemoteSyncStatus
+  setWanted(on: boolean): Promise<RemoteSyncStatus>
+  pairing(): Promise<CodexPairingResult>
+  endPairing(): void
+  revoke(deviceId: string): Promise<RemoteSyncStatus>
+  watch(threadId: string): void
+  onStatus(listener: (status: RemoteSyncStatus) => void): () => void
 }
 
 export type CodexAsideSource = EngineAsideSource

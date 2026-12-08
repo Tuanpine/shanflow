@@ -21,7 +21,7 @@ import type { ScheduleEvent } from './schedule'
 import type { NoteEvent } from './notes'
 import type { PluginsEvent } from './plugins'
 import type { PermissionEvent } from './permissions'
-import type { RemoteSyncEvent } from './remote-sync'
+import type { RemoteSyncEvent, RemoteSyncStatus } from './remote-sync'
 import type { SteerTraits } from './session-options'
 import type { SmartRunEvent } from './terminal'
 import type { TimelineEvent } from './time-machine'
@@ -109,6 +109,7 @@ export type AppShellEvent =
   | { type: 'plan.nearLimitLeft'; windowIds: string[] }
   | { type: 'engine.auth'; auth: EngineAuth }
   | { type: 'engine.limits'; limits: EngineLimits }
+  | { type: 'codex.remote'; status: RemoteSyncStatus }
   | { type: 'mcp.rosterChanged' }
   | { type: 'update.available'; update: AvailableUpdate }
 

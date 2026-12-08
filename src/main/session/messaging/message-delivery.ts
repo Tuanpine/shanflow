@@ -19,22 +19,20 @@ import { SteerOrigins } from './steer-origins'
 import { loopHint, type PeerLoopGuard } from './peer-loop-guard'
 import { FAMILY_REPLY_HINT, buildInjectPrompt, buildReportPrompt } from '../../transcript'
 import { logger } from '../../platform/logger'
-import { sessionRef, takesNoAppPrompts } from '../session-lookup'
 
 const dlog = logger('message-delivery')
 
 export type InjectedMessage = Pick<
   QueuedMessage,
   'from' | 'fromId' | 'sendId' | 'text' | 'title' | 'needsResponse' | 'hopsSinceUser' | 'report'
-> & { awaited?: true }
+>
 
 function injectPrompt(m: InjectedMessage, fromParent: boolean): string {
   if (m.report) return buildReportPrompt(m.report)
-  const hints = [fromParent && !m.awaited ? FAMILY_REPLY_HINT : undefined, loopHint(m.hopsSinceUser)].filter((h) => !!h)
+  const hints = [fromParent ? FAMILY_REPLY_HINT : undefined, loopHint(m.hopsSinceUser)].filter((h) => !!h)
   return buildInjectPrompt({ ...m.from, id: m.fromId }, m.text, {
     title: m.title,
     needsResponse: m.needsResponse,
-    awaited: m.awaited,
     hint: hints.length ? hints.join('\n\n') : undefined
   })
 }
@@ -66,7 +64,7 @@ export interface DeliveryHost {
   mirrorPrompt(sessionId: string, text: string, ids: string[]): void
 }
 
-type MessageDeliveryPorts = Pick<Ports, 'sessionStore' | 'enginePolicy'>
+type MessageDeliveryPorts = Pick<Ports, 'sessionStore'>
 
 export interface MessageDeliveryDeps {
   emit: (event: AgentEvent) => void
@@ -93,7 +91,6 @@ export class MessageDelivery {
   }
 
   public inject(targetId: string, message: InjectedMessage): void {
-    if (this.refusesPrompts(targetId, message)) return
     const prompt = this.announce(targetId, message)
     this.host.runTurn(targetId, prompt, {})
     this.host.mirrorPrompt(targetId, prompt, [message.sendId])
@@ -152,23 +149,7 @@ export class MessageDelivery {
     return result === 'steered' || result === 'started'
   }
 
-  public reaches(childId: string, parentId: string): boolean {
-    const child = this.ports.sessionStore.getSession(childId)
-    const parent = this.ports.sessionStore.getSession(parentId)
-    return !child || !parent || !this.ports.enginePolicy?.refusal(sessionRef(child), sessionRef(parent), 'message')
-  }
-
-  private refusesPrompts(sessionId: string, message: InjectedMessage): boolean {
-    const cut = message.report?.some((r) => !this.reaches(r.childId, sessionId)) === true
-    if (!cut && !takesNoAppPrompts(this.ports, sessionId)) return false
-    const why = cut ? 'a reporting child may not reach it' : 'the session takes no prompts from the app'
-    dlog.warn(`[${sessionId.slice(0, 8)}] ${message.report ? 'report shown, not sent' : 'message dropped'}: ${why}`)
-    if (message.report) this.show(sessionId, message)
-    return true
-  }
-
-  private async carry(sessionId: string, msg: QueuedMessage): Promise<'steered' | 'queued' | 'started' | 'dropped'> {
-    if (this.refusesPrompts(sessionId, msg)) return 'dropped'
+  private async carry(sessionId: string, msg: QueuedMessage): Promise<'steered' | 'queued' | 'started'> {
     const clientMsgId = randomUUID()
     const steering = liveSteering(this.host, sessionId)
     this.emit({

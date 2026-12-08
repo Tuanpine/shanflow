@@ -6,7 +6,7 @@ import type { AppToolServer, Ports } from '../../ports'
 import { BROWSER_SERVER, COMPUTER_SERVER, OWN_BUS_SERVER, TERMINAL_SERVER } from '../../app-mcp-names'
 import { browserToolServer, type BrowserToolDeps } from '../../browser/tools'
 import { clip } from '../../browser/errors'
-import { terminalCwd } from '../../terminal/terminal-cwd'
+import { terminalHome } from '../../terminal/terminal-home'
 import { terminalToolServer, type TerminalToolDeps } from '../../terminal/tools'
 import { ComputerUse, type ComputerAsk, type ComputerUseDeps } from '../../computer/computer-use'
 import { computerToolServer } from '../../computer/tools'
@@ -72,7 +72,7 @@ export function appToolServers(
     terminalToolServer(ports.terminals, {
       modeOf,
       projectOf: (id) => session(id)?.projectPath,
-      rootOf: (id) => terminalCwd(ports.sessionStore, id),
+      rootOf: (id) => terminalHome(ports.sessionStore, id)?.cwd,
       askTerminal: terminalCard(seams.gates, session),
       rules: ports.bashRules
     })

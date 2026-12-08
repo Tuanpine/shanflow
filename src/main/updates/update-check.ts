@@ -6,8 +6,12 @@ import { systemClock, type TimerClock } from "../platform/timer-clock";
 
 const log = logger("updates");
 
+const HOUR = 60 * 60 * 1000;
+
 export const UPDATE_POLICY = {
-  checkEveryMs: 6 * 60 * 60 * 1000,
+  checkEveryMs: 6 * HOUR,
+  minEveryMs: HOUR,
+  maxEveryMs: 24 * HOUR,
   timeoutMs: 10_000,
   linkHosts: ["shanflow.dev", "www.shanflow.dev", "downloads.shanflow.dev"],
 } as const;
@@ -51,10 +55,17 @@ const isLink = (url: string): boolean => {
   }
 };
 
+const fields = (body: unknown): Record<string, unknown> =>
+  (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+
+export function everyMsOf(body: unknown): number | null {
+  const hours = fields(body)["checkEveryHours"];
+  if (typeof hours !== "number" || !Number.isFinite(hours)) return null;
+  return Math.min(UPDATE_POLICY.maxEveryMs, Math.max(UPDATE_POLICY.minEveryMs, hours * HOUR));
+}
+
 function updateOf(body: unknown, running: string): AvailableUpdate | null {
-  const { version, url } = (
-    typeof body === "object" && body !== null ? body : {}
-  ) as Record<string, unknown>;
+  const { version, url } = fields(body);
   if (typeof version !== "string" || typeof url !== "string" || !isLink(url))
     return null;
   return isNewer(version, running) ? { version, url } : null;
@@ -62,6 +73,7 @@ function updateOf(body: unknown, running: string): AvailableUpdate | null {
 
 export class UpdateCheck {
   private found: AvailableUpdate | null = null;
+  private everyMs: number = UPDATE_POLICY.checkEveryMs;
   private cancel = (): void => undefined;
 
   public constructor(
@@ -101,7 +113,9 @@ export class UpdateCheck {
   }
 
   private async latest(): Promise<AvailableUpdate | null> {
-    const update = updateOf(await this.ask(), this.config.appVersion);
+    const body = await this.ask();
+    this.everyMs = everyMsOf(body) ?? this.everyMs;
+    const update = updateOf(body, this.config.appVersion);
     if (update && update.version !== this.found?.version) {
       this.found = update;
       log.info(`a newer version is out: ${update.version}`);
@@ -113,7 +127,7 @@ export class UpdateCheck {
   private schedule(): void {
     this.cancel();
     this.cancel = this.clock.after(
-      UPDATE_POLICY.checkEveryMs,
+      this.everyMs,
       () => void this.check(),
     );
   }

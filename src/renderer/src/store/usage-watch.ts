@@ -5,7 +5,7 @@ import { shownPanel, type ShownAt } from './dock-visibility'
 import type { PanelFacet } from './surface-types'
 import type { State } from './types'
 
-type WatchState = Parameters<typeof shownPanel>[0] & Pick<State, 'settingsOpen' | 'commandPalette' | 'keepAwake'>
+type WatchState = Parameters<typeof shownPanel>[0] & Pick<State, 'settingsOpen' | 'commandPalette' | 'keepAwake' | 'railAuto' | 'railFolded'>
 
 const PANEL: Partial<Record<PanelFacet, UsageDimValue<'panel'>>> = {
   changes: 'changes',
@@ -36,6 +36,7 @@ function countPages(was: WatchState, now: WatchState): void {
 
 export function bindUsageWatch(store: { getState(): WatchState; subscribe(fn: (s: WatchState) => void): () => void }): void {
   let was = store.getState()
+  usage.count('rail.mode', { show: was.railAuto ? 'hover' : 'always', labels: was.railFolded ? 'icons' : 'names' })
   store.subscribe((now) => {
     if (now === was) return
     countPanel(was, now)

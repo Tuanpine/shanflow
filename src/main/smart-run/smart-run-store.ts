@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import { randomUUID } from 'crypto'
-import type { SmartRunGate, SmartRunResult, SmartRunType } from '@shared/protocol'
+import type { SmartRunGate, SmartRunResult, SmartRunType, SmartRunWorktree } from '@shared/protocol'
 import { atomicWriteSync, loadJsonFileSync } from '../platform/atomic-write'
 import { gatesOf } from './risk'
 import { isRunType, typeOfContract } from './run-type'
@@ -8,6 +8,7 @@ import { isRunType, typeOfContract } from './run-type'
 export interface SmartRunRecord {
   id: string
   projectId: string
+  worktree?: SmartRunWorktree
   name: string
   description: string
   type: SmartRunType
@@ -29,9 +30,11 @@ function migrate(raw: Record<string, unknown>): SmartRunRecord {
       : []
   const lastResult = lastResultOf(raw.lastResult as Partial<SmartRunResult> | undefined, steps)
   const consequence = typeof raw.consequence === 'string' ? raw.consequence : ''
+  const wt = raw.worktree as Partial<SmartRunWorktree> | undefined
   return {
     id: String(raw.id),
     projectId: String(raw.projectId),
+    ...(typeof wt?.path === 'string' && { worktree: { path: wt.path, name: String(wt.name ?? '') } }),
     name: typeof raw.name === 'string' ? raw.name : 'Run',
     description: typeof raw.description === 'string' ? raw.description : '',
     type: isRunType(raw.type) ? raw.type : typeOfContract(steps, consequence),
@@ -87,10 +90,11 @@ export class SmartRunStore {
     return this.runs.find((r) => r.id === runId)
   }
 
-  create(projectId: string, name: string, description: string): SmartRunRecord {
+  create(projectId: string, name: string, description: string, worktree?: SmartRunWorktree): SmartRunRecord {
     const run: SmartRunRecord = {
       id: randomUUID(),
       projectId,
+      ...(worktree && { worktree }),
       name,
       description,
       type: 'task',
@@ -120,6 +124,15 @@ export class SmartRunStore {
     run.allowed = run.allowed.filter((s) => run.steps.includes(s))
     this.save()
     return run
+  }
+
+  public copyTo(projectId: string, worktree: SmartRunWorktree): void {
+    const mine = this.runs.filter((r) => r.projectId === projectId && !r.worktree)
+    if (!mine.length) return
+    for (const { lastResult: _last, ...r } of mine) {
+      this.runs.push({ ...structuredClone(r), id: randomUUID(), worktree, createdAt: Date.now() })
+    }
+    this.save()
   }
 
   delete(runId: string): void {

@@ -66,7 +66,7 @@ function TermListBody(): React.JSX.Element {
     )
   return (
     <div className="t-list">
-      <TerminalsGroup sessionId={activeId} />
+      {projectId && <TerminalsGroup sessionId={activeId} projectId={projectId} />}
       {projectId && <SmartRunsGroup projectId={projectId} />}
     </div>
   )

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { SmartRunView } from '@shared/protocol'
 import { useStore } from '../../store'
 import { isShell, termShown } from '../../store/term-items'
+import { inFolder, runWorktreeOf } from './runFolder'
 import { trace } from '../lib/trace'
 import { FactDot } from '../lib/FactDot'
 import { ConfirmSheet } from '../sidebar/FamilySheets'
@@ -15,6 +16,7 @@ export { SmartRunMark } from './SmartRunRowView'
 
 export function SmartRunsGroup({ projectId }: { projectId: string }): React.JSX.Element {
   const runs = useStore((s) => s.smartRuns[projectId])
+  const folder = useStore((s) => runWorktreeOf(s, s.activeId)?.path)
   const loadSmartRuns = useStore((s) => s.loadSmartRuns)
   const openNewSmartRun = useStore((s) => s.openNewSmartRun)
   const selectedId = useStore((s) => {
@@ -26,7 +28,7 @@ export function SmartRunsGroup({ projectId }: { projectId: string }): React.JSX.
     void loadSmartRuns(projectId)
   }, [projectId, loadSmartRuns])
 
-  const list = runs ?? []
+  const list = inFolder(runs ?? [], folder)
   return (
     <div className="srun-group" role="group" aria-label="Smart runs">
       <div className="t-grp">Smart runs</div>

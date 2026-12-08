@@ -3,6 +3,7 @@ import type { SmartRunAgentTool, SmartRunAnswerOption, SmartRunPatch, SmartRunVi
 import { trace } from '../../components/lib/trace'
 import { selectionAfterRemoving } from '../term-items'
 import type { EventHandlers, EventOf, Slice, StoreSet } from './kit'
+import { runWorktreeOf } from '../../components/smartrun/runFolder'
 
 const api = window.api
 const log = trace('store')
@@ -142,7 +143,10 @@ export const createSmartRunSlice: Slice<SmartRunSlice> = (set, get) => ({
   },
   createSmartRun: async (projectId, name, description) => {
     log('createSmartRun', { projectId, name })
-    const res = await api.createSmartRun(projectId, name, description).catch(() => null)
+    const s = get()
+    const own = s.sessions.find((x) => x.id === s.activeId)?.projectId === projectId
+    const worktree = own ? runWorktreeOf(s, s.activeId) : undefined
+    const res = await api.createSmartRun(projectId, name, description, worktree).catch(() => null)
     return res?.runId ?? null
   },
   updateSmartRun: (runId, patch) => {
@@ -179,7 +183,7 @@ export const createSmartRunSlice: Slice<SmartRunSlice> = (set, get) => ({
       smartRunConfirm: s.smartRunConfirm === runId ? null : s.smartRunConfirm
     }))
     void api
-      .runSmartRun(runId, get().activeId ?? undefined)
+      .runSmartRun(runId)
       .catch(() => {})
       .finally(() => settlePending(set, runId, 'starting'))
   },

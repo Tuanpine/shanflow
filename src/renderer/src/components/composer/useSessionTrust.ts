@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { messagingProjectScope } from '@shared/protocol'
 import { familyRelation } from '@shared/nesting'
 import { useStore } from '../../store'
+import { usage } from '../../usage'
 
 const NO_TRUST = { all: false, targets: [] as string[] }
 
@@ -48,12 +49,16 @@ export function useSessionTrust(): {
   const togglePeer = (peerId: string): void => {
     if (!activeId) return
     const next = trusted()
-    if (!next.delete(peerId)) next.add(peerId)
+    if (!next.delete(peerId)) {
+      next.add(peerId)
+      usage.count('trust.enabled')
+    }
     setSendTrust(activeId, false, [...next])
   }
 
   const setMany = (ids: string[], on: boolean): void => {
     if (!activeId) return
+    if (on) usage.count('trust.enabled')
     if (ids.length === peers.length) return setSendTrust(activeId, on, [])
     const next = trusted()
     for (const id of ids) {

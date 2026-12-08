@@ -14,8 +14,8 @@ export function useShellState(terminalId: string): ShellState {
   })
 }
 
-export function useShellsRunning(sessionId: string | null): number {
+export function useShellsRunning(projectId: string | undefined): number {
   return useStore((s) =>
-    sessionId ? (s.terminals[sessionId] ?? []).filter((t) => shellState(t) === 'running').length : 0
+    projectId ? (s.terminals[projectId] ?? []).filter((t) => shellState(t) === 'running').length : 0
   )
 }

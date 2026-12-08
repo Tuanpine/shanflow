@@ -41,6 +41,7 @@ export interface ProjectAdminHost {
 type ProjectAdminPorts = Pick<
   Ports,
   | 'browser'
+  | 'folders'
   | 'chatStore'
   | 'interrupted'
   | 'answeredQuestions'
@@ -143,6 +144,7 @@ export class ProjectAdmin {
     }
     this.host.discardWarmNewFor(projectId)
     this.ports.timeline?.discard?.(projectId)
+    this.ports.folders?.projectRemoved(projectId)
     const project = this.ports.projectStore.getProject(projectId)
     if (project) {
       this.ports.savedSites?.forgetProject(project.path)

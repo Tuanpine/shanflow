@@ -18,7 +18,6 @@ export function wireTerminals(
   const terminalWindow = new TerminalWindowRouter({
     toMain: deps.toMain,
     terminals: (): TerminalManager => terminalManager,
-    projectOf: (sessionId) => ports.sessionStore.getSession(sessionId)?.projectId,
     projectName: (projectId) => ports.projectStore.getProject(projectId)?.name ?? '',
     runs: deps.runs
   })

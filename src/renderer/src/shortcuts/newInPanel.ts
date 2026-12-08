@@ -12,7 +12,7 @@ const BROWSER = '.brw, webview[data-page]'
 const ASIDES = '.asides-panel'
 
 type Panel = 'terminal' | 'browser' | 'asides'
-type PanelState = Pick<State, 'activeId' | 'terminals' | 'browserPages' | 'createTerminal' | 'newBrowserPage' | 'openNewAside'>
+type PanelState = Pick<State, 'activeId' | 'sessions' | 'terminals' | 'browserPages' | 'createTerminal' | 'newBrowserPage' | 'openNewAside'>
 
 function panelOf(el: EventTarget | null): Panel | null {
   if (!(el instanceof Element)) return null
@@ -52,7 +52,8 @@ export function newInPanel(s: PanelState): void {
   const panel = panelOf(document.activeElement) ?? lastPanel
   if (!sessionId || !panel) return
   if (panel === 'terminal') {
-    if (!terminalsFull(s.terminals[sessionId])) void s.createTerminal(sessionId)
+    const projectId = s.sessions.find((x) => x.id === sessionId)?.projectId
+    if (projectId && !terminalsFull(s.terminals[projectId])) void s.createTerminal(sessionId)
   } else if (panel === 'browser') newPageIn(s, sessionId)
   else s.openNewAside()
 }

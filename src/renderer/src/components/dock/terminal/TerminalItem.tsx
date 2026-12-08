@@ -64,7 +64,7 @@ export function TerminalItem({ placement, info, aside }: { placement: InAppPlace
       onPlacement={placeTerminal}
       widthTool="terminal"
       label="Terminal"
-      title={<TermTitle info={info} onRename={(name) => renameTerminal(info.sessionId, info.terminalId, name)} />}
+      title={<TermTitle info={info} onRename={(name) => renameTerminal(info.projectId, info.terminalId, name)} />}
       dockFocusRing
       onDockEscape={focusComposer}
       contentOwnsEscape

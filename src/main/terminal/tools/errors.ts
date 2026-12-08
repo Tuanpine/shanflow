@@ -41,7 +41,7 @@ const OPEN_FAILED: Record<Unavailable, string> = {
   'no-pty': "Terminals aren't available in this app.",
   'session-not-found': 'Terminals are not available right now.',
   limit:
-    'This conversation already has as many open terminals as it can. Use one of them (list_terminals), or ask the user to close one.',
+    'This project already has as many open terminals as it can. Use one of them (list_terminals), or ask the user to close one.',
   'spawn-failed': "The shell didn't start."
 }
 
@@ -53,7 +53,7 @@ export const terminalError = {
       'command must be one line with no control characters. Run one command at a time; send keys such as Ctrl+C with send_keys.'
     ),
   notFound: (terminalId: string) =>
-    fail('not_found', `There is no terminal ${clip(terminalId, 40)} in this conversation. Call list_terminals to see its terminals.`),
+    fail('not_found', `There is no terminal ${clip(terminalId, 40)} in this project. Call list_terminals to see its terminals.`),
   exited: (term: AgentTerminal) =>
     fail('exited', `"${term.name}" has exited${exitNote(term)}. Open a new terminal with open_terminal.`),
   busy: (term: AgentTerminal) => {

@@ -34,9 +34,15 @@ export interface SmartRunPatch {
   allowed?: string[]
 }
 
+export interface SmartRunWorktree {
+  path: string
+  name: string
+}
+
 export interface SmartRunView {
   id: string
   projectId: string
+  worktree?: SmartRunWorktree
   name: string
   description: string
   type: SmartRunType
@@ -88,9 +94,11 @@ export type OpenTerminalResult =
 
 export interface TerminalInfo {
   terminalId: string
+  projectId: string
   sessionId: string
   name: string
   cwd: string
+  worktree?: string
   busy: boolean
   exit?: { code: number | null }
   openedByAgent?: true
@@ -121,7 +129,7 @@ export interface TerminalOutputPart {
 export interface TerminalApi {
   openTerminal(sessionId: string, opts?: { cols: number; rows: number }): Promise<OpenTerminalResult>
   closeTerminal(terminalId: string): Promise<void>
-  listTerminals(sessionId: string): Promise<TerminalInfo[]>
+  listTerminals(projectId: string): Promise<TerminalInfo[]>
   renameTerminal(terminalId: string, name: string): Promise<void>
   attachTerminal(terminalId: string): Promise<TerminalBacklog | null>
   terminalSnapshot(terminalId: string): Promise<TerminalSnapshot | null>
@@ -132,11 +140,11 @@ export interface TerminalApi {
 
 export interface SmartRunApi {
   listSmartRuns(projectId: string): Promise<SmartRunView[]>
-  createSmartRun(projectId: string, name: string, description: string): Promise<{ runId: string }>
+  createSmartRun(projectId: string, name: string, description: string, worktree?: SmartRunWorktree): Promise<{ runId: string }>
   updateSmartRun(runId: string, patch: SmartRunPatch): Promise<void>
   deleteSmartRun(runId: string): Promise<void>
   reanalyzeSmartRun(runId: string): Promise<void>
-  runSmartRun(runId: string, sessionId?: string): Promise<void>
+  runSmartRun(runId: string): Promise<void>
   stopSmartRun(runId: string): Promise<void>
   restartSmartRun(runId: string): Promise<void>
   steerSmartRun(runId: string, text: string): Promise<void>

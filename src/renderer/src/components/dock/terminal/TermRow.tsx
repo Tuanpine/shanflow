@@ -4,6 +4,7 @@ import { RenameableName } from '../../lib/RenameableName'
 import { TerminalToolGlyph } from '../../icons'
 import { RowTrash } from '../../lib/RowTrash'
 import type { ShellState } from './shellState'
+import { WorktreeTag } from './WorktreeTag'
 
 export function TermRow({
   info,
@@ -36,7 +37,12 @@ export function TermRow({
       <span className="t-ic" aria-hidden="true">
         <TerminalToolGlyph />
       </span>
-      <RenameableName name={info.name} editTitle="Rename terminal" onCommit={onRename} />
+      <RenameableName
+        name={info.name}
+        editTitle="Rename terminal"
+        onCommit={onRename}
+        after={<WorktreeTag name={info.worktree} bare={info.worktree === info.name} />}
+      />
       <span className="rt">
         {info.openedByAgent && by && <span className="t-by">by {by}</span>}
         {state !== 'quiet' && <span className={`tstate ${state}`}>{state}</span>}

@@ -3,6 +3,7 @@ import { app, net } from "electron";
 import type { AgentEvent, AvailableUpdate } from "@shared/protocol";
 import type { MachineIdentity } from "../ports";
 import { UpdateCheck } from "../updates/update-check";
+import { UrgentWatch } from "../updates/urgent-watch";
 import { SelfUpdate, updatesItself, type Updater } from "../updates/self-update";
 import { electronMacUpdater } from "../updates/electron-mac-updater";
 import { electronWinUpdater } from "../updates/electron-win-updater";
@@ -50,6 +51,8 @@ export function wireUpdates(
   if (channel !== "dev")
     void app.whenReady().then(() => {
       check.start();
+      const manifest = `${__UPDATE_FEED_URL__.replace(/\/*$/, "/")}release.json`;
+      new UrgentWatch({ manifestUrl: manifest, running: config.appVersion, fetch: ports.fetch }, check).start();
       if (updatesItself(process.platform, channel))
         selfUpdate = new SelfUpdate(platformUpdater(), announce);
     });

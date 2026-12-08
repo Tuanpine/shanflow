@@ -4,6 +4,7 @@ import type { View } from '../types'
 import { trace } from '../../components/lib/trace'
 import type { PlacementMode } from '../../components/lib/placement/mode'
 import type { Slice } from './kit'
+import { usage } from '../../usage'
 
 const log = trace('store')
 
@@ -68,6 +69,7 @@ export const createSearchSlice: Slice<SearchSlice> = (set, get) => ({
     const s = get()
     log('openSearch', { placement: s.searchPlacement, view: s.view })
     if (s.view === 'history') return
+    usage.count('panel.opened', { panel: 'search' })
     if (s.searchPlacement === 'full' || s.view === 'firstrun') {
       set({ searchReturn: { view: s.view, activeId: s.activeId } })
       s.openHistory()

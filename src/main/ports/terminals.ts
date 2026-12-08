@@ -5,6 +5,7 @@ export interface AgentTerminal {
   terminalId: string
   name: string
   cwd: string
+  worktree?: string
   state: 'running' | 'idle' | 'quiet' | 'exited'
   command?: string
   exitCode?: number | null

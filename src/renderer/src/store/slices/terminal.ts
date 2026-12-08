@@ -17,14 +17,14 @@ export interface TerminalSlice {
   termSel: TerminalItemRef | null
   termAt: Exclude<InAppPlacement, 'dock'> | null
 
-  loadTerminals(sessionId: string): Promise<void>
+  loadTerminals(projectId: string): Promise<void>
   resyncTerminals(): Promise<void>
   createTerminal(sessionId: string): Promise<OpenTerminalFailure | null>
-  renameTerminal(sessionId: string, terminalId: string, name: string): void
+  renameTerminal(projectId: string, terminalId: string, name: string): void
   applyTerminalState(terminalId: string, patch: Partial<Pick<TerminalInfo, 'busy' | 'exit' | 'tracked'>>): void
   addTerminal(info: TerminalInfo): void
   revealAgentTerminal(sessionId: string, terminalId: string): void
-  killTerminal(sessionId: string, terminalId: string): void
+  killTerminal(projectId: string, terminalId: string): void
   enterTerminal(terminalId: string): void
   enterSmartRun(runId: string): void
   backToTermList(): void
@@ -39,13 +39,14 @@ export const createTerminalSlice: Slice<TerminalSlice> = (set, get) => ({
   termSel: null,
   termAt: null,
 
-  loadTerminals: async (sessionId) => {
-    const list = await api.listTerminals(sessionId).catch(() => null)
-    if (list) set((s) => ({ terminals: { ...s.terminals, [sessionId]: list } }))
+  loadTerminals: async (projectId) => {
+    const list = await api.listTerminals(projectId).catch(() => null)
+    if (list) set((s) => ({ terminals: { ...s.terminals, [projectId]: list } }))
   },
   resyncTerminals: async () => {
     const s = get()
-    const ids = new Set([...Object.keys(s.terminals), ...(s.activeId ? [s.activeId] : [])])
+    const active = activeProject(s)
+    const ids = new Set([...Object.keys(s.terminals), ...(active ? [active] : [])])
     await Promise.all([...ids].map((id) => s.loadTerminals(id)))
     const { terminals, termSel } = get()
     if (termSel?.kind === 'shell' && !Object.values(terminals).some((l) => l.some((t) => t.terminalId === termSel.id))) set({ termSel: null })
@@ -55,17 +56,18 @@ export const createTerminalSlice: Slice<TerminalSlice> = (set, get) => ({
     const res = await api.openTerminal(sessionId, { cols: 80, rows: 24 }).catch(() => null)
     if (!res) return 'no-pty'
     if ('unavailable' in res) return res.reason
-    await get().loadTerminals(sessionId)
+    const projectId = get().sessions.find((x) => x.id === sessionId)?.projectId
+    if (projectId) await get().loadTerminals(projectId)
     get().enterTerminal(res.terminalId)
     return null
   },
-  renameTerminal: (sessionId, terminalId, name) => {
+  renameTerminal: (projectId, terminalId, name) => {
     log('renameTerminal', { terminalId, name })
     api.renameTerminal(terminalId, name).catch(() => {})
     set((s) => ({
       terminals: {
         ...s.terminals,
-        [sessionId]: (s.terminals[sessionId] ?? []).map((t) =>
+        [projectId]: (s.terminals[projectId] ?? []).map((t) =>
           t.terminalId === terminalId ? { ...t, name } : t
         )
       }
@@ -73,26 +75,26 @@ export const createTerminalSlice: Slice<TerminalSlice> = (set, get) => ({
   },
   applyTerminalState: (terminalId, patch) => {
     const s = get()
-    const sessionId = Object.keys(s.terminals).find((k) => s.terminals[k]!.some((t) => t.terminalId === terminalId))
-    if (!sessionId) return void (s.activeId && s.loadTerminals(s.activeId))
-    const list = s.terminals[sessionId]!.map((t) => (t.terminalId === terminalId ? { ...t, ...patch } : t))
-    set({ terminals: { ...s.terminals, [sessionId]: list } })
+    const projectId = Object.keys(s.terminals).find((k) => s.terminals[k]!.some((t) => t.terminalId === terminalId))
+    if (!projectId) return void (activeProject(s) && s.loadTerminals(activeProject(s)!))
+    const list = s.terminals[projectId]!.map((t) => (t.terminalId === terminalId ? { ...t, ...patch } : t))
+    set({ terminals: { ...s.terminals, [projectId]: list } })
   },
   addTerminal: (info) =>
     set((s) => {
-      const list = s.terminals[info.sessionId] ?? []
+      const list = s.terminals[info.projectId] ?? []
       if (list.some((t) => t.terminalId === info.terminalId)) return s
       log('addTerminal', { terminalId: info.terminalId })
-      return { terminals: { ...s.terminals, [info.sessionId]: [...list, info] } }
+      return { terminals: { ...s.terminals, [info.projectId]: [...list, info] } }
     }),
   revealAgentTerminal: (sessionId, terminalId) => revealAgent(set, get, sessionId, terminalId),
-  killTerminal: (sessionId, terminalId) => {
+  killTerminal: (projectId, terminalId) => {
     log('killTerminal', { terminalId })
     api.closeTerminal(terminalId).catch(() => {})
     set((s) => ({
       terminals: {
         ...s.terminals,
-        [sessionId]: (s.terminals[sessionId] ?? []).filter((t) => t.terminalId !== terminalId)
+        [projectId]: (s.terminals[projectId] ?? []).filter((t) => t.terminalId !== terminalId)
       },
       termSel: selectionAfterRemoving(s, { kind: 'shell', id: terminalId })
     }))
@@ -128,6 +130,10 @@ export const createTerminalSlice: Slice<TerminalSlice> = (set, get) => ({
   },
   closeTerminalTool: () => get().dismissTool('terminal')
 })
+
+function activeProject(s: ReturnType<StoreGet>): string | undefined {
+  return s.sessions.find((x) => x.id === s.activeId)?.projectId
+}
 
 function enter(set: StoreSet, get: StoreGet, item: TerminalItemRef): void {
   log('enterTermItem', item)

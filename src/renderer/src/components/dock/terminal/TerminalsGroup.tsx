@@ -22,16 +22,16 @@ const RETRY_NOTE: Partial<Record<OpenTerminalFailure, string>> = {
   'session-not-found': 'This session isn’t ready for a shell yet'
 }
 
-export function TerminalsGroup({ sessionId }: { sessionId: string }): React.JSX.Element {
-  const list = useStore((s) => s.terminals[sessionId])
+export function TerminalsGroup({ sessionId, projectId }: { sessionId: string; projectId: string }): React.JSX.Element {
+  const list = useStore((s) => s.terminals[projectId])
   const loadTerminals = useStore((s) => s.loadTerminals)
   const createTerminal = useStore((s) => s.createTerminal)
   const [unavailable, setUnavailable] = useState(false)
   const [note, setNote] = useState<string | null>(null)
 
   useEffect(() => {
-    void loadTerminals(sessionId)
-  }, [sessionId, loadTerminals])
+    void loadTerminals(projectId)
+  }, [projectId, loadTerminals])
 
   useEffect(() => {
     if (!note) return
@@ -103,7 +103,7 @@ function TerminalRow({ info }: { info: TerminalInfo }): React.JSX.Element {
         selected={selected}
         by={ENGINE_NAME[engine]}
         onOpen={() => enterTerminal(info.terminalId)}
-        onRename={(name) => renameTerminal(info.sessionId, info.terminalId, name)}
+        onRename={(name) => renameTerminal(info.projectId, info.terminalId, name)}
         onRemove={() => void kill.ask()}
       />
       {kill.sheet}

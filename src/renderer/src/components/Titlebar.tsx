@@ -15,7 +15,7 @@ import { UpdateLink } from './titlebar/UpdateLink'
 import { SessionTitle } from './titlebar/SessionTitle'
 import { TitlebarMessages } from './titlebar/TitlebarMessages'
 import { WorkspaceSwitch } from './titlebar/WorkspaceSwitch'
-import { chordAria, chordLabel, keyTip } from './lib/chords'
+import { keyTip } from './lib/chords'
 
 const offersPhone = (view: View, session: Session | undefined): boolean =>
   view === 'session' && !!session && sessionEngine(session) === 'claude'
@@ -83,10 +83,11 @@ export function Titlebar() {
           <button
             className="tb-btn cmd-btn"
             aria-label="Commands"
-            aria-keyshortcuts={chordAria('palette')}
+            data-tip="Commands"
+            {...keyTip('palette')}
             onClick={() => openCommandPalette()}
           >
-            Commands <span className="key">{chordLabel('palette')}</span>
+            Commands
           </button>
         )}
         {isDockShownView(view) && !railAuto && (

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
 import type { SmartRunView, TerminalInfo, TerminalItemRef } from '@shared/protocol'
 import type { State } from './types'
+import { inFolder, runWorktreeOf } from '../components/smartrun/runFolder'
 
 type ItemsState = Pick<State, 'activeId' | 'sessions' | 'terminals' | 'smartRuns' | 'termSel' | 'termAt'>
 
@@ -9,7 +10,7 @@ export type TermShown = TerminalInfo | SmartRunView
 const NO_SHELLS: TerminalInfo[] = []
 const NO_RUNS: SmartRunView[] = []
 
-const MAX_TERMINALS = 3
+const MAX_TERMINALS = 6
 
 export function terminalsFull(list: readonly TerminalInfo[] = NO_SHELLS): boolean {
   return list.filter((t) => !t.exit).length >= MAX_TERMINALS
@@ -24,9 +25,10 @@ export function refOf(item: TermShown): TerminalItemRef {
 }
 
 function listed(s: ItemsState): { shells: TerminalInfo[]; runs: SmartRunView[] } {
-  if (!s.activeId) return { shells: NO_SHELLS, runs: NO_RUNS }
-  const projectId = s.sessions.find((x) => x.id === s.activeId)?.projectId
-  return { shells: s.terminals[s.activeId] ?? NO_SHELLS, runs: (projectId && s.smartRuns[projectId]) || NO_RUNS }
+  const projectId = s.activeId ? s.sessions.find((x) => x.id === s.activeId)?.projectId : undefined
+  if (!projectId) return { shells: NO_SHELLS, runs: NO_RUNS }
+  const runs = inFolder(s.smartRuns[projectId] ?? NO_RUNS, runWorktreeOf(s, s.activeId)?.path)
+  return { shells: s.terminals[projectId] ?? NO_SHELLS, runs }
 }
 
 export function termShown(s: ItemsState): TermShown | null {

@@ -15,7 +15,7 @@ export function useKill(info: TerminalInfo): { ask: () => Promise<void>; asking:
   const kill = (): void => {
     setAsking(null)
     disposeHost(info.terminalId)
-    killTerminal(info.sessionId, info.terminalId)
+    killTerminal(info.projectId, info.terminalId)
   }
   const ask = async (): Promise<void> => {
     if (info.exit || (!info.busy && knowsForeground(info))) return kill()

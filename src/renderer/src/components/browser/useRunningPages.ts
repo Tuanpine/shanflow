@@ -4,17 +4,19 @@ import { useShallow } from 'zustand/react/shallow'
 import type { BrowserPage, SmartRunView } from '@shared/protocol'
 import { useStore } from './state/bound'
 import { lastServedBy, runningPages, type RunningPage } from './runningPages'
+import { inFolder, runWorktreeOf } from '../smartrun/runFolder'
 
 const NO_RUNS: SmartRunView[] = []
 
 function useProjectRuns(sessionId: string): SmartRunView[] {
   const projectId = useStore((s) => s.sessions.find((x) => x.id === sessionId)?.projectId ?? null)
   const runs = useStore((s) => (projectId ? s.smartRuns[projectId] : undefined))
+  const folder = useStore((s) => runWorktreeOf(s, sessionId)?.path)
   const load = useStore((s) => s.loadSmartRuns)
   useEffect(() => {
     if (projectId && !runs) void load(projectId)
   }, [projectId, runs, load])
-  return runs ?? NO_RUNS
+  return useMemo(() => (runs ? inFolder(runs, folder) : NO_RUNS), [runs, folder])
 }
 
 function useRunOutput(runs: readonly SmartRunView[]): Record<string, string[]> {

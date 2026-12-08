@@ -4,16 +4,15 @@ import type { ToolWindowHooks } from '../ports'
 import type { TerminalHost } from './terminal-output'
 
 export interface RoutedTerminals {
-  sessionOf(terminalId: string): string | undefined
-  listWhere(ofSession: (sessionId: string) => boolean): TerminalInfo[]
-  detachWhere(ofSession: (sessionId: string) => boolean): void
+  projectOf(terminalId: string): string | undefined
+  list(projectId: string): TerminalInfo[]
+  detachWhere(ofProject: (projectId: string) => boolean): void
   input(raw: unknown): void
 }
 
 export interface TerminalWindowDeps {
   toMain(msg: PtyData): boolean
   terminals(): RoutedTerminals
-  projectOf(sessionId: string): string | undefined
   projectName(projectId: string): string
   runs(projectId: string): SmartRunView[]
 }
@@ -75,8 +74,8 @@ export class TerminalWindowRouter implements TerminalHost, ToolWindowHooks {
     return typeof terminalId === 'string' && this.viewsTerminal(terminalId)
   }
 
-  public drawsSession(sessionId: string): boolean {
-    return this.bound !== null && this.deps.projectOf(sessionId) === this.bound.projectId
+  public drawsProject(projectId: string): boolean {
+    return this.bound?.projectId === projectId
   }
 
   private viewsTerminal(terminalId: string): boolean {
@@ -84,16 +83,15 @@ export class TerminalWindowRouter implements TerminalHost, ToolWindowHooks {
   }
 
   private projectOfTerminal(terminalId: string): string | undefined {
-    const sessionId = this.deps.terminals().sessionOf(terminalId)
-    return sessionId === undefined ? undefined : this.deps.projectOf(sessionId)
+    return this.deps.terminals().projectOf(terminalId)
   }
 
   private detachProject(projectId: string): void {
-    this.deps.terminals().detachWhere((sessionId) => this.deps.projectOf(sessionId) === projectId)
+    this.deps.terminals().detachWhere((id) => id === projectId)
   }
 
   private sendRoster(bound: Bound): void {
-    const terminals = this.deps.terminals().listWhere((sessionId) => this.deps.projectOf(sessionId) === bound.projectId)
+    const terminals = this.deps.terminals().list(bound.projectId)
     bound.push({ tool: 'terminal', kind: 'roster', projectName: this.deps.projectName(bound.projectId), terminals })
   }
 }

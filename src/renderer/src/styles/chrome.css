@@ -198,20 +198,11 @@
 .tb-btn.cmd-btn {
   width: auto;
   padding: 0 9px;
-  gap: 6px;
   display: inline-flex;
   align-items: center;
   font-size: var(--fs-label);
   color: var(--text-2);
   white-space: nowrap;
-}
-.tb-btn .key {
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--text-3);
-}
-.tb-btn:hover .key {
-  color: var(--text-2);
 }
 
 .attn-roster {
@@ -574,7 +565,7 @@
 .usage-cluster .ctx {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 3px 7px;
   border: 0;
   background: none;
@@ -585,14 +576,14 @@
 .usage-cluster .ctx .num {
   font-family: var(--font-ui);
   font-size: var(--fs-label);
-  font-weight: var(--fw-semibold);
-  color: var(--text-2);
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
 }
 .usage-cluster .ctx .bar {
-  width: 60px;
-  height: 4px;
+  width: 28px;
+  height: 3px;
   border-radius: 2px;
-  background: var(--border-strong);
+  background: var(--border);
   overflow: hidden;
 }
 .usage-cluster .ctx .bar i {

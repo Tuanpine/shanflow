@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useStore, isDockShownView } from './store'
 import { chordAria } from './components/lib/chords'
+import { inFolder, runWorktreeOf } from './components/smartrun/runFolder'
 
 export type RailTool = 'details' | 'browser' | 'files' | 'changes' | 'terminal'
 export type RailTarget = 'tasks' | RailTool
@@ -70,5 +71,6 @@ export function useRailFlash(nonce: number): boolean {
 
 export function runFailed(s: AppState): boolean {
   const projectId = s.sessions.find((x) => x.id === s.activeId)?.projectId
-  return (projectId ? s.smartRuns[projectId] : undefined)?.some((r) => r.status === 'failed') ?? false
+  const runs = (projectId && s.smartRuns[projectId]) || []
+  return inFolder(runs, runWorktreeOf(s, s.activeId)?.path).some((r) => r.status === 'failed')
 }

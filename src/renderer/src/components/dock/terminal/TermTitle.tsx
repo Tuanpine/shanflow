@@ -5,6 +5,7 @@ import { exitLabel } from './termHosts'
 import { knowsForeground } from './shellState'
 import { keyText } from '../../lib/chords'
 import { Facts } from '../../lib/FactDot'
+import { WorktreeTag } from './WorktreeTag'
 
 type TermState = 'run' | 'idle' | 'wait'
 const STATE_TITLE: Record<TermState, string> = {
@@ -20,7 +21,12 @@ export function TermTitle({ info, onRename }: { info: TerminalInfo; onRename: (n
   return (
     <>
       {state && <span className={`glyph ${state}`} role="img" aria-label={STATE_TITLE[state]} data-tip={STATE_TITLE[state]} />}
-      <RenameableName name={info.name} editTitle="Rename terminal" onCommit={onRename} />
+      <RenameableName
+        name={info.name}
+        editTitle="Rename terminal"
+        onCommit={onRename}
+        after={<WorktreeTag name={info.worktree} bare={info.worktree === info.name} />}
+      />
       {exit && (
         <span className="td-out">
           <span className={`exit-tag${crashed ? ' crash' : ''}`}>

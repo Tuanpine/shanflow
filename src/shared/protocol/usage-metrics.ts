@@ -21,7 +21,8 @@ export const USAGE_DIMENSIONS = {
     'insights',
     'scheduled-tasks',
     'settings',
-    'palette'
+    'palette',
+    'search'
   ],
   placement: ['docked', 'float', 'full', 'window'],
   fork: ['same-engine', 'other-engine', 'compaction'],
@@ -33,7 +34,11 @@ export const USAGE_DIMENSIONS = {
   entry: ['first-run', 'new-session', 'settings', 'thread', 'sidebar'],
   way: ['claude-code', 'console', 'codex-download', 'chatgpt', 'device-code', 'api-key', 'agy-sign-in'],
   result: ['ok', 'failed', 'cancelled', 'install-failed'],
-  via: ['playground', 'picker', 'drop']
+  via: ['playground', 'picker', 'drop'],
+  pick: ['command', 'session', 'file', 'workspace'],
+  how: ['hover', 'summary'],
+  show: ['hover', 'always'],
+  labels: ['names', 'icons']
 } as const
 
 export type UsageDimension = keyof typeof USAGE_DIMENSIONS
@@ -76,7 +81,16 @@ export const USAGE_COUNTERS = {
   'renderer.reloaded': [],
   'engine.startFailed': ['engine'],
   'project.added': ['via'],
-  'computerUse.started': ['engine']
+  'computerUse.started': ['engine'],
+  'group.created': [],
+  'worktree.created': [],
+  'workspace.created': [],
+  'command.ran': ['pick'],
+  'recent.opened': [],
+  'compaction.viewed': ['how'],
+  'trust.enabled': [],
+  'project.focused': [],
+  'rail.mode': ['show', 'labels']
 } as const satisfies Record<string, readonly UsageDimension[]>
 
 export type UsageCountMetric = keyof typeof USAGE_COUNTERS

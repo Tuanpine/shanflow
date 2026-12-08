@@ -12,6 +12,7 @@ import { trace } from '../lib/trace'
 import { keyTip } from '../lib/chords'
 import { recentRows, setRecentOpener, type RecentRow } from './recent-roster'
 import { RecentList } from './RecentList'
+import { usage } from '../../usage'
 
 const log = trace('app')
 
@@ -83,6 +84,7 @@ export function AttentionRoster() {
 
   const jump = (id: string) => {
     log('roster-jump', { sessionId: id })
+    usage.count('recent.opened')
     close()
     void openSession(id)
   }

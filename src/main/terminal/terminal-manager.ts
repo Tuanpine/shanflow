@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { basename } from 'path'
+import { basename, sep } from 'path'
 import type { OpenTerminalResult, TerminalBacklog, TerminalInfo, TerminalSnapshot } from '../../shared/protocol'
 import { excerptTerminal } from '../../shared/terminal-output'
 import type { Pty, PtyCommand, PtyProcess } from '../ports'
@@ -9,6 +9,7 @@ import { ScreenMirror } from './screen-mirror'
 import { ShellMarks } from './shell-marks'
 import { TerminalOutput, type TerminalHost } from './terminal-output'
 import { typingAfter } from './typing-guard'
+import type { TerminalHome } from './terminal-home'
 import { busyShells, type BusyShell } from './busy-shells'
 import type { CommandEnd, TerminalEntry } from './terminal-entry'
 
@@ -17,7 +18,7 @@ export type { TerminalEntry, CommandEnd } from './terminal-entry'
 
 const tlog = logger('terminal')
 
-const MAX_LIVE_PER_SESSION = 3
+const MAX_LIVE_PER_PROJECT = 6
 const POLL_MS = 1000
 const QUIET_MS = 5000
 const AGENT_GRID = { cols: 120, rows: 30 }
@@ -32,12 +33,12 @@ export class TerminalManager {
     private readonly host: TerminalHost
   ) {}
 
-  public open(sessionId: string, cwd: string, cols: number, rows: number): OpenTerminalResult {
-    return this.spawn(sessionId, cwd, { cols, rows })
+  public open(home: TerminalHome, sessionId: string, cols: number, rows: number): OpenTerminalResult {
+    return this.spawn({ ...home, sessionId }, { cols, rows })
   }
 
-  public openForAgent(sessionId: string, cwd: string, name?: string): OpenTerminalResult {
-    const res = this.spawn(sessionId, cwd, AGENT_GRID, { agent: name?.trim() || undefined })
+  public openForAgent(home: TerminalHome, sessionId: string, name?: string): OpenTerminalResult {
+    const res = this.spawn({ ...home, sessionId }, AGENT_GRID, { agent: name?.trim() || undefined })
     const entry = 'terminalId' in res && this.terminals.get(res.terminalId)
     if (entry) this.host.emit({ terminalId: res.terminalId, kind: 'opened', info: this.info(res.terminalId, entry) })
     return res
@@ -49,12 +50,11 @@ export class TerminalManager {
     grid: { cols: number; rows: number },
     run: { command: PtyCommand; onEnd?: (end: CommandEnd) => void }
   ): OpenTerminalResult {
-    return this.spawn(owner, cwd, grid, { command: run.command, onEnd: run.onEnd })
+    return this.spawn({ projectId: owner, sessionId: owner, cwd }, grid, { command: run.command, onEnd: run.onEnd })
   }
 
   private spawn(
-    sessionId: string,
-    cwd: string,
+    home: TerminalHome & { sessionId: string },
     grid: { cols: number; rows: number },
     by?: { agent: string | undefined } | { command: PtyCommand; onEnd: ((end: CommandEnd) => void) | undefined }
   ): OpenTerminalResult {
@@ -62,7 +62,8 @@ export class TerminalManager {
     const command = by && 'command' in by ? by.command : undefined
     const onEnd = by && 'command' in by ? by.onEnd : undefined
     if (!this.pty.available) return { unavailable: true, reason: 'no-pty' }
-    if (this.live(sessionId).length >= MAX_LIVE_PER_SESSION) return { unavailable: true, reason: 'limit' }
+    const { projectId, sessionId, cwd } = home
+    if (this.live(projectId).length >= MAX_LIVE_PER_PROJECT) return { unavailable: true, reason: 'limit' }
     let proc: PtyProcess
     try {
       proc = this.pty.spawn({ cwd, ...grid, ...(command && { command }) })
@@ -70,17 +71,19 @@ export class TerminalManager {
       tlog.error(`${command ? command.file : 'shell'} failed to start in ${cwd}: ${e instanceof Error ? e.message : e}`)
       return { unavailable: true, reason: 'spawn-failed' }
     }
-    const terminalId = command ? `${sessionId}-${++this.seq}` : `term-${++this.seq}`
+    const terminalId = command ? `${projectId}-${++this.seq}` : `term-${++this.seq}`
     const screen = new ScreenMirror(grid.cols, grid.rows)
     const entry: TerminalEntry = {
       pty: proc,
       out: new TerminalOutput(terminalId, proc, this.host),
       screen,
       marks: new ShellMarks(screen, () => this.refresh(terminalId, entry)),
+      projectId,
       sessionId,
       cwd,
+      worktree: home.worktree,
       openedByAgent: agent !== undefined,
-      name: agent?.name ?? this.defaultName(sessionId, cwd),
+      name: agent?.name ?? this.defaultName(projectId, cwd),
       busy: false,
       tracked: false,
       typing: false,
@@ -97,7 +100,7 @@ export class TerminalManager {
       onEnd?.({ code, closed })
     })
     this.startPolling()
-    this.host.roster?.(sessionId)
+    this.host.roster?.(projectId)
     return { terminalId }
   }
 
@@ -111,17 +114,17 @@ export class TerminalManager {
     entry.screen.changed()
   }
 
-  private defaultName(sessionId: string, cwd: string): string {
+  private defaultName(projectId: string, cwd: string): string {
     const base = basename(cwd) || 'shell'
-    const taken = new Set(this.list(sessionId).map((t) => t.name))
+    const taken = new Set(this.list(projectId).map((t) => t.name))
     if (!taken.has(base)) return base
     let n = 2
     while (taken.has(`${base} · ${n}`)) n++
     return `${base} · ${n}`
   }
 
-  private live(sessionId?: string): TerminalEntry[] {
-    return [...this.terminals.values()].filter((e) => !e.exit && (sessionId === undefined || e.sessionId === sessionId))
+  private live(projectId?: string): TerminalEntry[] {
+    return [...this.terminals.values()].filter((e) => !e.exit && (projectId === undefined || e.projectId === projectId))
   }
 
   private startPolling(): void {
@@ -159,35 +162,31 @@ export class TerminalManager {
     this.host.emit({ terminalId, kind: 'state', busy, ...(tracked && { tracked: true as const }) })
   }
 
-  public list(sessionId: string): TerminalInfo[] {
-    return this.listWhere((sid) => sid === sessionId)
+  public list(projectId: string): TerminalInfo[] {
+    return this.entries(projectId).map(([terminalId, e]) => this.info(terminalId, e))
   }
 
-  public listWhere(ofSession: (sessionId: string) => boolean): TerminalInfo[] {
-    const out: TerminalInfo[] = []
-    for (const [terminalId, e] of this.terminals) if (ofSession(e.sessionId)) out.push(this.info(terminalId, e))
-    return out
+  public projectOf(terminalId: string): string | undefined {
+    return this.terminals.get(terminalId)?.projectId
   }
 
-  public sessionOf(terminalId: string): string | undefined {
-    return this.terminals.get(terminalId)?.sessionId
-  }
-
-  public entry(sessionId: string, terminalId: string): TerminalEntry | undefined {
+  public entry(projectId: string, terminalId: string): TerminalEntry | undefined {
     const e = this.terminals.get(terminalId)
-    return e?.sessionId === sessionId ? e : undefined
+    return e?.projectId === projectId ? e : undefined
   }
 
-  public entries(sessionId: string): Array<[string, TerminalEntry]> {
-    return [...this.terminals].filter(([, e]) => e.sessionId === sessionId)
+  public entries(projectId: string): Array<[string, TerminalEntry]> {
+    return [...this.terminals].filter(([, e]) => e.projectId === projectId)
   }
 
   private info(terminalId: string, e: TerminalEntry): TerminalInfo {
     return {
       terminalId,
+      projectId: e.projectId,
       sessionId: e.sessionId,
       name: e.name,
       cwd: e.cwd,
+      ...(e.worktree && { worktree: e.worktree }),
       busy: e.busy,
       ...(e.exit && { exit: e.exit }),
       ...(e.openedByAgent && { openedByAgent: true as const }),
@@ -232,7 +231,7 @@ export class TerminalManager {
     const trimmed = name.trim()
     if (!entry || !trimmed) return
     entry.name = trimmed
-    this.host.roster?.(entry.sessionId)
+    this.host.roster?.(entry.projectId)
   }
 
   public input(raw: unknown): void {
@@ -253,15 +252,15 @@ export class TerminalManager {
     this.detachWhere(() => true)
   }
 
-  public detachWhere(ofSession: (sessionId: string) => boolean): void {
-    for (const e of this.terminals.values()) if (ofSession(e.sessionId)) e.out.detach()
+  public detachWhere(ofProject: (projectId: string) => boolean): void {
+    for (const e of this.terminals.values()) if (ofProject(e.projectId)) e.out.detach()
   }
 
   public close(terminalId: string): void {
     const entry = this.terminals.get(terminalId)
     if (!entry) return
     this.terminals.delete(terminalId)
-    this.host.roster?.(entry.sessionId)
+    this.host.roster?.(entry.projectId)
     const exited = entry.exit
     entry.exit ??= { code: null }
     entry.screen.changed()
@@ -272,8 +271,8 @@ export class TerminalManager {
     entry.pty.kill()
   }
 
-  public closeForSession(sessionId: string): void {
-    for (const [id, entry] of this.terminals) if (entry.sessionId === sessionId) this.close(id)
+  public closeIn(projectId: string, folder?: string): void {
+    for (const [id, e] of this.entries(projectId)) if (!folder || within(e.cwd, folder)) this.close(id)
   }
 
   public disposeAll(): void {
@@ -281,3 +280,5 @@ export class TerminalManager {
     this.stopPolling()
   }
 }
+
+const within = (path: string, folder: string): boolean => path === folder || path.startsWith(folder.endsWith(sep) ? folder : folder + sep)

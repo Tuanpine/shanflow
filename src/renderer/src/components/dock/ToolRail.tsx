@@ -8,6 +8,7 @@ import { RailMore } from './RailMore'
 import { useRailReveal } from './useRailReveal'
 import { useRailToolbar, type RailToolbar } from './useRailToolbar'
 import { useShellsRunning } from './terminal/termLive'
+import { inFolder, runWorktreeOf } from '../smartrun/runFolder'
 import { FilesGlyph, ChangesGlyph, TerminalToolGlyph, GlobeGlyph, DetailsGlyph } from '../icons'
 import {
   activateRail,
@@ -111,8 +112,12 @@ function useRailItems(): Record<RailTool, RailItem> {
     (s) => (activeId ? s.sessions.find((x) => x.id === activeId)?.projectId : undefined) ?? null
   )
   const projectRuns = useStore((s) => (projectId ? s.smartRuns[projectId] : undefined))
-  const runsLive = useMemo(() => projectRuns?.filter((r) => r.status === 'running').length ?? 0, [projectRuns])
-  const termRunning = useShellsRunning(activeId) + runsLive
+  const folder = useStore((s) => runWorktreeOf(s, activeId)?.path)
+  const runsLive = useMemo(
+    () => inFolder(projectRuns ?? [], folder).filter((r) => r.status === 'running').length,
+    [projectRuns, folder]
+  )
+  const termRunning = useShellsRunning(projectId ?? undefined) + runsLive
   const termFailed = useStore(runFailed)
   const browserFlash = useRailFlash(useStore((s) => s.browserFlash))
   return {

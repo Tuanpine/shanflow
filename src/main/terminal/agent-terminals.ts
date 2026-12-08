@@ -3,7 +3,7 @@ import type { OpenTerminalResult } from '@shared/protocol'
 import type { AgentTerminal, SessionStore, TerminalRefusal, TerminalRun, TerminalsPort, TerminalText } from '../ports'
 import { watchFor } from './line-watch'
 import { OUTPUT_QUIET_MS, awaitCompletion, type RunStart } from './run-completion'
-import { terminalCwd } from './terminal-cwd'
+import { terminalHome } from './terminal-home'
 import type { ScreenPin } from './screen-mirror'
 import type { TerminalEntry, TerminalHost, TerminalManager } from './terminal-manager'
 import { parseCursor } from './terminal-text'
@@ -60,16 +60,18 @@ export class AgentTerminals implements TerminalsPort {
 
 
   public list(sessionId: string): Promise<AgentTerminal[]> {
-    return Promise.all(this.terminals.entries(sessionId).map(([id, e]) => this.describe(id, e)))
+    const projectId = this.projectOf(sessionId)
+    const entries = projectId === undefined ? [] : this.terminals.entries(projectId)
+    return Promise.all(entries.map(([id, e]) => this.describe(id, e)))
   }
 
   public async get(sessionId: string, terminalId: string): Promise<AgentTerminal | undefined> {
-    const e = this.terminals.entry(sessionId, terminalId)
+    const e = this.entry(sessionId, terminalId)
     return e && this.describe(terminalId, e)
   }
 
   public read(sessionId: string, terminalId: string, opts: { lines: number; since?: string }): TerminalText | TerminalRefusal {
-    const e = this.terminals.entry(sessionId, terminalId)
+    const e = this.entry(sessionId, terminalId)
     return e ? e.screen.read(opts.lines, parseCursor(opts.since)) : 'not-found'
   }
 
@@ -79,7 +81,7 @@ export class AgentTerminals implements TerminalsPort {
     pattern: RegExp,
     opts: { since?: string; timeoutMs: number; signal: AbortSignal }
   ): Promise<{ matched: boolean; output: TerminalText } | TerminalRefusal> {
-    const e = this.terminals.entry(sessionId, terminalId)
+    const e = this.entry(sessionId, terminalId)
     return e ? watchFor(e, pattern, parseCursor(opts.since), opts) : 'not-found'
   }
 
@@ -89,7 +91,7 @@ export class AgentTerminals implements TerminalsPort {
     command: string,
     opts: { timeoutMs: number; signal: AbortSignal }
   ): Promise<TerminalRun | TerminalRefusal> {
-    const e = this.terminals.entry(sessionId, terminalId)
+    const e = this.entry(sessionId, terminalId)
     if (!e) return 'not-found'
     const refusal = refusalToType(e, this.runs.has(e))
     if (refusal) return refusal
@@ -108,7 +110,7 @@ export class AgentTerminals implements TerminalsPort {
   }
 
   public sendKeys(sessionId: string, terminalId: string, data: string): TerminalRefusal | undefined {
-    const e = this.terminals.entry(sessionId, terminalId)
+    const e = this.entry(sessionId, terminalId)
     if (!e) return 'not-found'
     if (e.exit) return 'exited'
     e.pty.write(data)
@@ -117,12 +119,21 @@ export class AgentTerminals implements TerminalsPort {
   }
 
   public show(sessionId: string, terminalId: string): void {
-    if (this.terminals.entry(sessionId, terminalId)) this.host.emit({ terminalId, kind: 'reveal', sessionId })
+    if (this.entry(sessionId, terminalId)) this.host.emit({ terminalId, kind: 'reveal', sessionId })
   }
 
   public open(sessionId: string, name?: string): OpenTerminalResult {
-    const cwd = terminalCwd(this.sessions, sessionId)
-    return cwd ? this.terminals.openForAgent(sessionId, cwd, name) : { unavailable: true, reason: 'session-not-found' }
+    const home = terminalHome(this.sessions, sessionId)
+    return home ? this.terminals.openForAgent(home, sessionId, name) : { unavailable: true, reason: 'session-not-found' }
+  }
+
+  private projectOf(sessionId: string): string | undefined {
+    return this.sessions.getSession(sessionId)?.projectId
+  }
+
+  private entry(sessionId: string, terminalId: string): TerminalEntry | undefined {
+    const projectId = this.projectOf(sessionId)
+    return projectId === undefined ? undefined : this.terminals.entry(projectId, terminalId)
   }
 
   private async describe(terminalId: string, e: TerminalEntry): Promise<AgentTerminal> {
@@ -133,6 +144,7 @@ export class AgentTerminals implements TerminalsPort {
       terminalId,
       name: e.name,
       cwd: e.cwd,
+      ...(e.worktree && { worktree: e.worktree }),
       state,
       ...(command && { command }),
       ...(e.exit && { exitCode: e.exit.code }),

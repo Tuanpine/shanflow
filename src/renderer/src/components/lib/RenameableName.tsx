@@ -6,11 +6,13 @@ import { isComposing } from './keyboard'
 export function RenameableName({
   name,
   editTitle,
-  onCommit
+  onCommit,
+  after
 }: {
   name: string
   editTitle: string
   onCommit: (name: string) => void
+  after?: React.ReactNode
 }): React.JSX.Element {
   const [draft, setDraft] = useState<string | null>(null)
 
@@ -47,6 +49,7 @@ export function RenameableName({
       >
         {name}
       </span>
+      {after}
       <button
         className="rename-edit"
         data-tip={editTitle}

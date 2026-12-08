@@ -1,11 +1,12 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { CompactMeta } from '../../../store'
 import { fmtBurn } from '../../lib/burn'
 import { useCopyFeedback } from '../../lib/clipboard'
 import { Crest } from '../actions/Crest'
 import { MarkdownText } from '../MarkdownText'
 import { ForkButton } from './ForkChooser'
+import { usage } from '../../../usage'
 
 type Initiator = NonNullable<CompactMeta['initiator']>
 
@@ -61,6 +62,16 @@ export function CompactionDivider({
 }) {
   const [open, setOpen] = useState(false)
   const [all, setAll] = useState(false)
+  const hovered = useRef(false)
+  const hover = (): void => {
+    if (hovered.current) return
+    hovered.current = true
+    usage.count('compaction.viewed', { how: 'hover' })
+  }
+  const toggle = (): void => {
+    if (!open) usage.count('compaction.viewed', { how: 'summary' })
+    setOpen(!open)
+  }
   const { word, tip, sizes } = compactLine(compact)
   const summary = compactSummaryBody(text)
   const { copied, copy } = useCopyFeedback(() => summary)
@@ -81,11 +92,11 @@ export function CompactionDivider({
     </span>
   )
   const mark = !summary ? (
-    <div className="compact-mark is-plain" data-tip={tip}>
+    <div className="compact-mark is-plain" data-tip={tip} onPointerEnter={hover}>
       {caption}
     </div>
   ) : (
-    <button type="button" className={`compact-mark${open ? ' is-open' : ''}`} data-tip={tip} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+    <button type="button" className={`compact-mark${open ? ' is-open' : ''}`} data-tip={tip} aria-expanded={open} onPointerEnter={hover} onClick={toggle}>
       {caption}
     </button>
   )

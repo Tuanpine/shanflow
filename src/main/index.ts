@@ -93,7 +93,6 @@ const manager: SessionManager = new SessionManager(
     closeReviewWindowIfBound(sessionId)
     toolWindows.closeForSession(sessionId)
     watchRegistry.drop(sessionId)
-    terminalManager.closeForSession(sessionId)
   }
 )
 manager.start()
@@ -115,12 +114,20 @@ const smartRuns = new SmartRunManager(
     resolveEnv: resolveLoginShellEnv
   }
 )
+ports.folders = {
+  worktreeAdded: (projectId, path, name) => smartRuns.worktreeAdded(projectId, { path, name }),
+  worktreeRemoved: (projectId, path) => {
+    terminalManager.closeIn(projectId, path)
+    void smartRuns.worktreeRemoved(projectId, path)
+  },
+  projectRemoved: (projectId) => terminalManager.closeIn(projectId)
+}
 
 const usageCache = new UsageStatsCache(join(app.getPath('userData'), 'usage-stats-cache.json'), app.getVersion())
 const quitGate = new QuitGate()
 
 const rendererGone = (): void => {
-  terminalManager.detachWhere((sessionId) => !terminalWindow.drawsSession(sessionId))
+  terminalManager.detachWhere((projectId) => !terminalWindow.drawsProject(projectId))
   watchRegistry.releaseAll()
   manager.asides.releaseAll()
 }

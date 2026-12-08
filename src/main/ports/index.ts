@@ -8,6 +8,7 @@ export * from './project-store'
 export * from './project-links-store'
 export * from './policy-store'
 export * from './worktree-meta-store'
+export * from './folder-lifecycle'
 export * from './workspace-store'
 export * from './group-store'
 export * from './plan-usage-cache-store'
@@ -111,6 +112,7 @@ import type { BrowserPort } from './browser'
 import type { SavedSites } from './saved-sites'
 import type { ScheduleStore } from './schedule-store'
 import type { TerminalsPort } from './terminals'
+import type { FolderLifecycle } from './folder-lifecycle'
 import type { ComputerDesktop } from './computer'
 import type { ComputerHost } from './computer-host'
 import type { BashRules } from './bash-rules'
@@ -164,6 +166,7 @@ export interface Ports {
   savedSites?: SavedSites
   schedules?: ScheduleStore
   terminals?: TerminalsPort
+  folders?: FolderLifecycle
   bashRules?: BashRules
   computer?: ComputerDesktop
   computerHost?: ComputerHost

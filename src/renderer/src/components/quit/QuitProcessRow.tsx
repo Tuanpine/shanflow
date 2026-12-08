@@ -28,7 +28,8 @@ async function showProcess(p: QuitProcess): Promise<void> {
   s.dismissQuitSheet()
   if (p.kind === 'terminal') {
     if (s.activeId !== p.sessionId) await s.openSession(p.sessionId)
-    await s.loadTerminals(p.sessionId)
+    const projectId = s.sessions.find((x) => x.id === p.sessionId)?.projectId
+    if (projectId) await s.loadTerminals(projectId)
     return useStore.getState().enterTerminal(p.terminalId)
   }
   if (p.kind !== 'run') return

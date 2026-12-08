@@ -214,7 +214,7 @@ export function DiffPane({
           onLayout={onLayout}
           ignore={ignore}
           onIgnore={one ? undefined : onIgnore}
-          collapse={(sessionId || full != null) && !one ? opts.collapse && opened.size === 0 : null}
+          collapse={(preview ? full != null : sessionId || full != null) && !one ? opts.collapse && opened.size === 0 : null}
           onCollapse={() => (opts.collapse && opened.size ? setOpened(new Map()) : onOpt('collapse'))}
           sync={split ? opts.syncScroll : null}
           onSync={() => onOpt('syncScroll')}
@@ -241,7 +241,7 @@ export function DiffPane({
       {selected.binary ? (
         <div className="dbody-note">Binary file — not shown. {formatSizeDelta(selected.sizeDelta)}.</div>
       ) : preview ? (
-        <MdBody file={selected} full={full} split={split} one={one} />
+        <MdBody file={selected} full={opts.collapse ? null : full} split={split} one={one} />
       ) : count === 0 && model!.segs.length === 0 ? (
         <div className="dbody-note">
           {ignore !== 'none' ? 'No changes once whitespace is ignored.' : 'No line changes to show.'}

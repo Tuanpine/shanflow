@@ -302,7 +302,9 @@
   transition-duration: var(--t-fast);
 }
 .window:is(.rail-auto, .rail-held) .main .thread {
-  width: min(100% - 2 * var(--dock-rail-w), var(--measure-col) + 2 * 10px + 2 * 6px);
+  align-self: center;
+  width: calc(100% - 2 * var(--dock-rail-w));
+  --col-floor: 0px;
 }
 .window:is(.rail-auto, .rail-held) .composer-wrap:not(.in-landing) .composer {
   padding-inline: calc(var(--dock-rail-w) + 16px);

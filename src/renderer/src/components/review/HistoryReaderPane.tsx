@@ -16,13 +16,13 @@ export function HistoryReaderPane({ maximized }: { maximized: boolean }): React.
   const activeId = useStore((s) => s.activeId)
   const history = useStoreHistory(activeId)
   const file = commitFile(history.state)
-  const { findings, unlisted } = usePickedFindings(activeId, {
+  const { findings } = usePickedFindings(activeId, {
     listed: shownDiff(history.state)?.files,
     picked: history.state?.file,
     shown: file?.path,
     ownHead: true
   })
-  const folds = !unlisted && !!findings?.items.length && !file?.binary && (file?.changeType === 'M' || file?.changeType === 'R')
+  const folds = !file?.binary && (file?.changeType === 'M' || file?.changeType === 'R')
   const text = useTextAtRef(activeId, history.state?.shown?.hash, folds ? file?.path : undefined)
   return (
     <div className={`rev-body md-pane${maximized ? ' maximized' : ''}`}>

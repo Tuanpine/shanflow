@@ -225,6 +225,7 @@ export const createWorkspaceSlice: Slice<WorkspaceSlice> = (set, get, store) => 
 
   async createWorkspace(name) {
     const ws = await api.createWorkspace(name)
+    usage.count('workspace.created')
     set((s) => ({ workspaces: [...s.workspaces, ws] }))
     get().switchWorkspace(ws.id)
   },
@@ -305,6 +306,7 @@ export const createWorkspaceSlice: Slice<WorkspaceSlice> = (set, get, store) => 
   async createGroup(projectId, name) {
     const res = await api.createGroup(projectId, name)
     if (!res.ok) return res.reason
+    usage.count('group.created')
     set((s) => ({ groups: [...s.groups, res.group] }))
     get().putOnTop(projectId, res.group.id)
     return undefined

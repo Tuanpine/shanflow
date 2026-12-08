@@ -11,7 +11,7 @@ import { clearRunPending, markRunPending, selectInWindow, useTerminalWindow } fr
 const NOTE_MS = 4000
 
 const OPEN_NOTE: Record<string, string> = {
-  limit: 'The index is bounded — 3 shells per session, not a multiplexer. Close one to open another.',
+  limit: 'The index is bounded — 6 shells per project, not a multiplexer. Close one to open another.',
   'no-pty': 'Terminal unavailable — the shell isn’t wired up in this build yet.',
   'spawn-failed': 'The shell didn’t start — try again',
   'session-not-found': 'This session isn’t ready for a shell yet'
@@ -19,7 +19,7 @@ const OPEN_NOTE: Record<string, string> = {
 
 export function runSmartRunInWindow(run: SmartRunView): void {
   markRunPending(run.id, 'starting')
-  void window.api.runSmartRun(run.id, useTerminalWindow.getState().scope?.sessionId)
+  void window.api.runSmartRun(run.id)
 }
 
 export function stopSmartRunInWindow(run: SmartRunView): void {
@@ -100,6 +100,7 @@ export function TerminalWindowList(): React.JSX.Element {
             onStop={() => stopSmartRunInWindow(run)}
             onOpenAddress={openRunAddressInWindow}
             runWaiting={asksFirst(run) ? RISK_WAITS : undefined}
+            worktree={run.worktree?.name}
           />
         ))}
       </div>

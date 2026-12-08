@@ -9,8 +9,10 @@ export interface TerminalEntry {
   readonly out: TerminalOutput
   readonly screen: ScreenMirror
   readonly marks: ShellMarks
+  readonly projectId: string
   readonly sessionId: string
   readonly cwd: string
+  readonly worktree: string | undefined
   readonly openedByAgent: boolean
   name: string
   busy: boolean

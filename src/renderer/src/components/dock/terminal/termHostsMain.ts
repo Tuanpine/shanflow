@@ -23,9 +23,8 @@ function undrawn(s: State): (terminalId: string) => boolean {
     s.toolWindows.flatMap((w) => (w.tool === 'terminal' && w.scope.kind === 'project' ? [w.scope.projectId] : []))
   )
   const keep = new Set<string>()
-  for (const [sessionId, list] of Object.entries(s.terminals)) {
-    const projectId = s.sessions.find((x) => x.id === sessionId)?.projectId
-    if (projectId && held.has(projectId)) continue
+  for (const [projectId, list] of Object.entries(s.terminals)) {
+    if (held.has(projectId)) continue
     for (const t of list) keep.add(t.terminalId)
   }
   return (terminalId) => !keep.has(terminalId) && !isSignInTerminal(terminalId)

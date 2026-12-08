@@ -19,7 +19,7 @@ export const listTerminals = terminalTool({
   annotations: { title: TITLE.list_terminals, readOnlyHint: true, openWorldHint: false },
   run: async (call) => {
     const terms = await call.port.list(call.sessionId)
-    if (terms.length === 0) return 'No terminals are open in this conversation. Open one with open_terminal.'
+    if (terms.length === 0) return 'No terminals are open in this project. Open one with open_terminal.'
     return terms.map(terminalLine).join('\n')
   }
 })

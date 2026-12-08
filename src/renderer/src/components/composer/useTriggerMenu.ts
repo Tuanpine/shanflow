@@ -55,6 +55,7 @@ export function useTriggerMenu(
   const [refreshing, setRefreshing] = useState(false)
   const [hi, setHi] = useState(0)
   const activeId = useStore((s) => s.activeId)
+  const activeProject = useStore((s) => s.sessions.find((x) => x.id === s.activeId)?.projectId)
   const allSessions = useStore((s) => s.sessions)
   const liveCommands = useStore((s) => (activeId ? s.commands[activeId] : undefined))
   const seedCommands = useStore((s) => s.seedCommands)
@@ -106,8 +107,8 @@ export function useTriggerMenu(
     if (!activeId) return
     window.api.listPalette(activeId).then((p) => (paletteRef.current = p)).catch(keepPriorListOnFailure)
     window.api.listAgents(activeId).then((a) => (agentsRef.current = a)).catch(keepPriorListOnFailure)
-    window.api.listTerminals(activeId).then((t) => (terminalsRef.current = t)).catch(keepPriorListOnFailure)
-  }, [activeId, newProjectId, engine])
+    if (activeProject) window.api.listTerminals(activeProject).then((t) => (terminalsRef.current = t)).catch(keepPriorListOnFailure)
+  }, [activeId, activeProject, newProjectId, engine])
 
   useEffect(() => {
     if (menu?.kind === 'slash' && !newProjectId) updateMenu(rich.current?.textBeforeCaret() ?? '')
@@ -157,10 +158,10 @@ export function useTriggerMenu(
   }
 
   function terminalMenu(query: string): void {
-    if (!activeId || newProjectId) return setMenu(null)
+    if (!activeId || !activeProject || newProjectId) return setMenu(null)
     if (openTrigger.current !== 'terminal') {
       openTrigger.current = 'terminal'
-      window.api.listTerminals(activeId).then((t) => {
+      window.api.listTerminals(activeProject).then((t) => {
         terminalsRef.current = t
         updateMenu(rich.current?.textBeforeCaret() ?? '')
       }).catch(keepPriorListOnFailure)

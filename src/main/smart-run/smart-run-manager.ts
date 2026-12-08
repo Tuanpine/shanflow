@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Mai Hữu Lợi. Licensed under PolyForm Strict 1.0.0.
-import { SCHEMA_VERSION, sessionRoot, type QuitProcess, type Session, type SmartRunPatch, type SmartRunView } from '@shared/protocol'
+import { SCHEMA_VERSION, type QuitProcess, type SmartRunPatch, type SmartRunView, type SmartRunWorktree } from '@shared/protocol'
 import type { SmartRunStore, SmartRunRecord } from './smart-run-store'
 import { SmartRunStdin } from './smart-run-stdin'
 import { SmartRunNarrative } from './smart-run-narrative'
@@ -14,8 +14,6 @@ import type { SmartRunDeps } from './smart-run-types'
 
 export { fallbackAnswers } from './smart-run-stdin'
 export type { SmartRunDeps, LiveRun } from './smart-run-types'
-
-export type RunSession = Pick<Session, 'projectId' | 'projectPath' | 'worktree'>
 
 export class SmartRunManager {
   private readonly analyzing = new Map<string, AbortController>()
@@ -80,8 +78,8 @@ export class SmartRunManager {
     }))
   }
 
-  public create(projectId: string, name: string, description: string): { runId: string } {
-    const run = this.store.create(projectId, name.trim() || 'New run', description.trim())
+  public create(projectId: string, name: string, description: string, worktree?: SmartRunWorktree): { runId: string } {
+    const run = this.store.create(projectId, name.trim() || 'New run', description.trim(), worktree)
     this.startAnalysis(run, name.trim())
     return { runId: run.id }
   }
@@ -119,13 +117,22 @@ export class SmartRunManager {
     this.startAnalysis(run, run.name)
   }
 
-  public async run(runId: string, session?: RunSession): Promise<void> {
+  public worktreeAdded(projectId: string, worktree: SmartRunWorktree): void {
+    this.store.copyTo(projectId, worktree)
+    this.snapshot(projectId)
+  }
+
+  public async worktreeRemoved(projectId: string, path: string): Promise<void> {
+    const runs = this.store.list(projectId).filter((r) => r.worktree?.path === path)
+    await Promise.all(runs.map((r) => this.delete(r.id)))
+  }
+
+  public async run(runId: string): Promise<void> {
     const reading = this.engine.envReady()
     if (reading) await reading
     const run = this.store.get(runId)
     if (!run || this.analyzing.has(runId)) return
-    const cwd =
-      session?.projectId === run.projectId ? sessionRoot(session) : this.deps.getProjectPath(run.projectId)
+    const cwd = this.folderOf(run)
     if (cwd) this.engine.run(runId, cwd)
   }
 
@@ -154,11 +161,16 @@ export class SmartRunManager {
     this.engine.disposeAll()
   }
 
+  private folderOf(run: SmartRunRecord): string | undefined {
+    return run.worktree?.path ?? this.deps.getProjectPath(run.projectId)
+  }
+
   private view(r: SmartRunRecord): SmartRunView {
     const entry = this.engine.getLive(r.id)
     return {
       id: r.id,
       projectId: r.projectId,
+      ...(r.worktree && { worktree: r.worktree }),
       name: r.name,
       description: r.description,
       type: r.type,
@@ -222,7 +234,7 @@ export class SmartRunManager {
     onFrame: (frame: AgentFrame) => void
   ): Promise<SmartRunAnalysis | null> {
     const run = this.store.get(runId)
-    const path = run && this.deps.getProjectPath(run.projectId)
+    const path = run && this.folderOf(run)
     if (!run || !path || signal.aborted) return Promise.resolve(null)
     const brief = { name: run.name, description: run.description }
     return this.deps.analyze(path, this.deps.helperModel(), brief, onFrame, signal)

@@ -38,5 +38,6 @@ function stateOf(term: AgentTerminal): string {
 
 export function terminalLine(term: AgentTerminal): string {
   const opened = term.openedByAgent ? ', opened by the agent' : ''
-  return `${term.terminalId} "${term.name}" in ${term.cwd}: ${stateOf(term)}${opened}`
+  const worktree = term.worktree ? ` (worktree "${term.worktree}")` : ''
+  return `${term.terminalId} "${term.name}" in ${term.cwd}${worktree}: ${stateOf(term)}${opened}`
 }

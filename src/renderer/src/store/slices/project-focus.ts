@@ -3,6 +3,7 @@ import type { ProjectId } from '@shared/protocol'
 import type { State } from '../types'
 import type { Slice } from './kit'
 import { trace } from '../../components/lib/trace'
+import { usage } from '../../usage'
 
 const log = trace('sidebar')
 const KEY = 'projectFocus'
@@ -52,6 +53,7 @@ export const createProjectFocusSlice: Slice<ProjectFocusSlice> = (set, get, stor
       const s = get()
       log('focus', { projectId: id })
       if (!id) return set({ projectFocus: without(s.projectFocus, s.activeWorkspaceId) })
+      usage.count('project.focused')
       set({ projectFocus: { ...s.projectFocus, [s.activeWorkspaceId]: id }, expanded: { ...s.expanded, [id]: true } })
       s.selectProject(id)
     }

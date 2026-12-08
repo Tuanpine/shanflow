@@ -14,8 +14,17 @@ import type { Row } from './palette/commandRows'
 import { escTailTakes } from './lib/overlay/escape'
 import { PaletteIcon } from './palette/icons'
 import { filesRoot } from '../store/files-root'
+import { usage } from '../usage'
+import type { UsageDimValue } from '@shared/protocol'
 
 const log = trace('kbar')
+
+const PICKS = [
+  ['sess-', 'session'],
+  ['file-', 'file'],
+  ['ws-', 'workspace']
+] as const
+const pickOf = (id: string): UsageDimValue<'pick'> => PICKS.find(([prefix]) => id.startsWith(prefix))?.[1] ?? 'command'
 
 export function CommandPalette(): React.JSX.Element | null {
   const open = useStore((s) => s.commandPalette)
@@ -98,6 +107,7 @@ function Palette(): React.JSX.Element {
       return setScope(row.scope)
     }
     close()
+    usage.count('command.ran', { pick: pickOf(row.id) })
     row.run()
   }
   const type = (v: string): void => {

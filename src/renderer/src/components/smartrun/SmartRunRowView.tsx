@@ -6,6 +6,7 @@ import { Facts } from '../lib/FactDot'
 import { RowTrash } from '../lib/RowTrash'
 import { useNow } from '../lib/useNow'
 import { fmtElapsed, readyAddress, runDisabledReason, runVerb, settledEnd, stopRunTip, UNSEEN_TIP } from './runMeta'
+import { WorktreeTag } from '../dock/terminal/WorktreeTag'
 
 export function SmartRunMark(props: SVGProps<SVGSVGElement>): React.JSX.Element {
   return (
@@ -42,7 +43,8 @@ export function SmartRunRowView({
   onOpenAddress,
   onRename,
   onRemove,
-  runWaiting
+  runWaiting,
+  worktree
 }: {
   run: SmartRunView
   pending: RunPending | undefined
@@ -54,6 +56,7 @@ export function SmartRunRowView({
   onRename?: ((name: string) => void) | undefined
   onRemove?: (() => void) | undefined
   runWaiting?: string | undefined
+  worktree?: string | undefined
 }): React.JSX.Element {
   const unseen = run.status === 'running' && run.service?.state === 'unseen'
   return (
@@ -71,7 +74,14 @@ export function SmartRunRowView({
       <span className="t-ic" aria-hidden="true">
         <SmartRunMark />
       </span>
-      {onRename ? <RenameableName name={run.name} editTitle="Rename run" onCommit={onRename} /> : <span className="nm">{run.name}</span>}
+      {onRename ? (
+        <RenameableName name={run.name} editTitle="Rename run" onCommit={onRename} after={<WorktreeTag name={worktree} />} />
+      ) : (
+        <span className="nm">
+          <span className="pname">{run.name}</span>
+          <WorktreeTag name={worktree} />
+        </span>
+      )}
       <span className="rt">
         <RunControl run={run} pending={pending} onRun={onRun} onStop={onStop} onOpenAddress={onOpenAddress} waiting={runWaiting} />
       </span>

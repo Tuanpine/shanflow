@@ -28,7 +28,7 @@ export class SmartRunNarrative {
 
   public async steer(runId: string, text: string): Promise<void> {
     const run = this.host.getRun(runId)
-    const path = run && this.host.getProjectPath(run.projectId)
+    const path = run && (run.worktree?.path ?? this.host.getProjectPath(run.projectId))
     if (!run || !path) return
     const say = openReply(this.host.emit, { projectId: run.projectId, runId }, 'steer')
     const result = await this.host.steer(

@@ -4,6 +4,7 @@ import { worktreeBranch } from '@shared/worktree-names'
 import type { EventHandlers, Slice } from './kit'
 import { moveImpl, startMoveImpl } from './worktree-move-actions'
 import { api, quietly, refusalOf, withOne, type WorktreeRetry } from './worktree-shared'
+import { usage } from '../../usage'
 
 export { NAME_USED, type WorktreeRetry } from './worktree-shared'
 
@@ -81,6 +82,7 @@ export const createWorktreeSlice: Slice<WorktreeSlice> = (set, get) => ({
       return res
     }
     const { worktree } = res
+    usage.count('worktree.created')
     set((s) => ({ wtMaking: null, worktrees: { ...s.worktrees, [projectId]: withOne(s.worktrees[projectId], worktree) } }))
     const s = get()
     s.putOnTop(projectId, worktree.path)
